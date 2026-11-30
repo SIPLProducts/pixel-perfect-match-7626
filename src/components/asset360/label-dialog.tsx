@@ -7,24 +7,36 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { buildLabelsPdf, buildLabelsPrintDocument, labelQr, labelSizes, printLabelsInFrame, type LabelAsset, type LabelSize } from "@/lib/asset-labels";
+import { buildLabelsPdf, buildLabelsPrintDocument, labelLayout, labelMetaLines, labelQr, labelSizes, printLabelsInFrame, type LabelAsset, type LabelSize } from "@/lib/asset-labels";
 import { recordQrPrints } from "@/lib/asset360.functions";
 import { deliverTrackedLabels } from "@/lib/qr-print-tracking";
 
 export function LabelDialog({ open, onOpenChange, assets, organization }: { open: boolean; onOpenChange: (value: boolean) => void; assets: LabelAsset[]; organization: string }) {
-  const [size, setSize] = useState<LabelSize>("standard");
-  const [preview, setPreview] = useState("");
+  const [size, setSize] = useState<LabelSize>("compact");
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const inProgress = useRef(false);
   const record = useServerFn(recordQrPrints);
   const queryClient = useQueryClient();
   const ready = assets.filter(asset => asset.asset_qr_codes?.token);
   const first = ready[0];
+  const layout = labelLayout(size);
+  const scale = size === "compact" ? 7.2 : size === "standard" ? 5.6 : 4.2;
   useEffect(() => {
-    let cancelled = false; setPreview("");
-    if (open && first) labelQr(first).then(value => { if (!cancelled) setPreview(value); }).catch(() => toast.error("Could not prepare QR preview"));
+    let cancelled = false;
+    if (!open || !ready.length) { setPreviews({}); return; }
+    setPreviews({});
+    (async () => {
+      const batchSize = 12;
+      for (let i = 0; i < ready.length; i += batchSize) {
+        const slice = ready.slice(i, i + batchSize);
+        const entries = await Promise.all(slice.map(async asset => [asset.id, await labelQr(asset)] as const));
+        if (cancelled) return;
+        setPreviews(prev => ({ ...prev, ...Object.fromEntries(entries) }));
+      }
+    })().catch(() => { if (!cancelled) toast.error("Could not prepare QR preview"); });
     return () => { cancelled = true; };
-  }, [open, first]);
+  }, [open, assets]);
   async function exportLabels(print: boolean) {
     if (inProgress.current || !ready.length) return;
     if (ready.length > 500) { toast.error("Select up to 500 assets per label batch."); return; }
@@ -59,7 +71,18 @@ export function LabelDialog({ open, onOpenChange, assets, organization }: { open
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>QR labels</DialogTitle></DialogHeader>
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{ready.length} {ready.length === 1 ? "asset" : "assets"} selected</p><Select value={size} onValueChange={value => setSize(value as LabelSize)}><SelectTrigger className="w-full sm:w-60" aria-label="Label size"><SelectValue/></SelectTrigger><SelectContent>{Object.entries(labelSizes).map(([key, value]) => <SelectItem key={key} value={key}>{value.name}</SelectItem>)}</SelectContent></Select></div>
     {assets.length !== ready.length && <p role="status" className="text-sm text-warning">{assets.length - ready.length} assets have no QR token and will not be included.</p>}
-    {first ? <div className="rounded-lg border border-auth-border bg-auth-surface p-5"><div className="flex flex-col items-center gap-4 sm:flex-row">{preview ? <img src={preview} alt={`QR code for ${first.asset_id}`} width={180} height={180} className="size-44 shrink-0"/> : <div className="grid size-44 shrink-0 place-items-center"><LoaderCircle className="animate-spin"/></div>}<div className="min-w-0 text-sm"><p className="font-mono font-bold text-primary break-all">{first.asset_id}</p><p className="mt-1 break-words font-semibold">{first.name}</p><p className="mt-3 break-words text-muted-foreground">{organization}</p>{first.plant && <p className="mt-1 break-words">Plant: {first.plant}</p>}{first.company_code && <p className="mt-1">Company: {first.company_code}</p>}{first.capitalization_date && <p className="mt-1">Capitalization year: {first.capitalization_date.slice(0, 4)}</p>}</div></div></div> : <div className="py-10 text-center text-muted-foreground"><QrCode className="mx-auto mb-3"/>No QR labels available for this selection.</div>}
+    {ready.length ? <div className="max-h-[52vh] space-y-3 overflow-y-auto pr-1">{ready.map(asset => {
+      const src = previews[asset.id];
+      const meta = labelMetaLines(asset, organization);
+      return <div key={asset.id} className="mx-auto overflow-hidden rounded border border-border bg-card shadow-xs" style={{ width: `${layout.width * scale}px`, maxWidth: "100%", aspectRatio: `${layout.width} / ${layout.height}`, padding: `${layout.paddingY * scale}px ${layout.paddingX * scale}px`, display: "grid", gridTemplateColumns: `${layout.qrSize * scale}px minmax(0, 1fr)`, alignItems: "center", columnGap: `${layout.gap * scale}px` }}>
+        {src ? <img src={src} alt={`QR code for ${asset.asset_id}`} style={{ width: `${layout.qrSize * scale}px`, height: `${layout.qrSize * scale}px` }} className="block shrink-0"/> : <div style={{ width: `${layout.qrSize * scale}px`, height: `${layout.qrSize * scale}px` }} className="grid shrink-0 place-items-center"><LoaderCircle className="animate-spin"/></div>}
+        <div className="min-w-0 max-h-full overflow-hidden leading-tight text-foreground">
+          <p className="truncate font-bold" style={{ fontSize: `${layout.idPt * scale * 0.3528}px` }}>{asset.asset_id}</p>
+          <p className="line-clamp-2 font-semibold" style={{ marginTop: `${0.5 * scale}px`, fontSize: `${layout.namePt * scale * 0.3528}px` }}>{asset.name}</p>
+          {meta.map(line => <p key={line} className="truncate text-muted-foreground" style={{ marginTop: `${0.4 * scale}px`, fontSize: `${layout.metaPt * scale * 0.3528}px` }}>{line}</p>)}
+        </div>
+      </div>;
+    })}</div> : <div className="py-10 text-center text-muted-foreground"><QrCode className="mx-auto mb-3"/>No QR labels available for this selection.</div>}
     <div className="flex flex-wrap justify-end gap-2">{ready.length === 1 && <Button variant="outline" onClick={downloadPng} disabled={busy}><Download/>QR PNG</Button>}<Button variant="outline" onClick={() => exportLabels(false)} disabled={busy || !ready.length}><Download/>Download PDF</Button><Button onClick={() => exportLabels(true)} disabled={busy || !ready.length}>{busy ? <LoaderCircle className="animate-spin"/> : <Printer/>}Print labels</Button></div>
   </DialogContent></Dialog>;
 }

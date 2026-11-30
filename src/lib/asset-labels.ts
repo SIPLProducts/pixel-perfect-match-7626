@@ -13,11 +13,41 @@ export type LabelAsset = {
 };
 
 export const labelSizes = {
-  compact: { name: "Compact · 50 × 30 mm", width: 50, height: 30 },
+  compact: { name: "Compact · 50 × 25 mm", width: 50, height: 25 },
   standard: { name: "Standard · 70 × 40 mm", width: 70, height: 40 },
   large: { name: "Large · 100 × 60 mm", width: 100, height: 60 },
 } as const;
 export type LabelSize = keyof typeof labelSizes;
+
+export type LabelLayout = {
+  width: number;
+  height: number;
+  paddingX: number;
+  paddingY: number;
+  gap: number;
+  qrSize: number;
+  idPt: number;
+  namePt: number;
+  metaPt: number;
+  lineHeightMm: number;
+  nameLines: number;
+};
+
+export function labelLayout(size: LabelSize): LabelLayout {
+  const { width, height } = labelSizes[size];
+  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2 };
+  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2 };
+  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 2 };
+}
+
+export function labelMetaLines(asset: LabelAsset, organization: string) {
+  return [
+    organization,
+    asset.plant ? `Plant: ${asset.plant}` : "",
+    asset.company_code ? `Company: ${asset.company_code}` : "",
+    asset.capitalization_date ? `Capitalized: ${asset.capitalization_date.slice(0, 4)}` : "",
+  ].filter(Boolean);
+}
 
 export const ASSET_PUBLIC_ORIGIN = "https://qrmyassets.siplproducts.com";
 
@@ -28,39 +58,46 @@ export function assetVerificationUrl(_origin: string, token: string) {
 
 export async function labelQr(asset: LabelAsset) {
   if (!asset.asset_qr_codes?.token) throw new Error(`${asset.asset_id} has no QR token`);
-  return QRCode.toDataURL(assetVerificationUrl(window.location.origin, asset.asset_qr_codes.token), { width: 600, margin: 4, errorCorrectionLevel: "M" });
+  const origin = typeof window !== "undefined" ? window.location.origin : ASSET_PUBLIC_ORIGIN;
+  return QRCode.toDataURL(assetVerificationUrl(origin, asset.asset_qr_codes.token), { width: 600, margin: 1, errorCorrectionLevel: "M" });
+}
+
+function fitPdfLines(pdf: jsPDF, text: string, maxWidth: number, maxLines: number) {
+  const lines = pdf.splitTextToSize(text, maxWidth) as string[];
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1] ?? "";
+  while (last.length > 1 && pdf.getTextWidth(`${last}…`) > maxWidth) last = last.slice(0, -1);
+  kept[maxLines - 1] = `${last.trimEnd()}…`;
+  return kept;
 }
 
 export async function buildLabelsPdf(assets: LabelAsset[], size: LabelSize, organization: string) {
   if (!assets.length) throw new Error("Select at least one asset");
-  const { width, height } = labelSizes[size];
-  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-  const margin = 10, gap = 3;
-  const columns = Math.floor((210 - margin * 2 + gap) / (width + gap));
-  const rows = Math.floor((297 - margin * 2 + gap) / (height + gap));
-  const perPage = columns * rows;
+  const layout = labelLayout(size);
+  const orientation = layout.width >= layout.height ? "landscape" : "portrait";
+  const pdf = new jsPDF({ orientation, unit: "mm", format: [layout.width, layout.height], compress: true });
   for (let index = 0; index < assets.length; index++) {
     const asset = assets[index];
     if (!asset) continue;
-    if (index > 0 && index % perPage === 0) pdf.addPage();
-    const position = index % perPage;
-    const x = margin + (position % columns) * (width + gap);
-    const y = margin + Math.floor(position / columns) * (height + gap);
-    const qrSize = height - 8;
-    pdf.rect(x, y, width, height);
-    pdf.addImage(await labelQr(asset), "PNG", x + 2, y + 4, qrSize, qrSize);
-    const textX = x + qrSize + 4, textWidth = width - qrSize - 6;
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(size === "compact" ? 6 : 8);
-    pdf.text(pdf.splitTextToSize(asset.asset_id, textWidth), textX, y + 6);
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(size === "compact" ? 5 : 7);
-    const lines = [organization, asset.name, asset.plant ? `Plant: ${asset.plant}` : "", asset.company_code ? `Company: ${asset.company_code}` : "", asset.capitalization_date ? `Capitalized: ${asset.capitalization_date.slice(0, 4)}` : ""].filter(Boolean);
-    let textY = y + 11;
-    for (const line of lines) {
-      const wrapped = pdf.splitTextToSize(line, textWidth) as string[];
-      const maxLines = Math.floor((y + height - 2 - textY) / 3);
-      if (maxLines <= 0) break;
-      const visible = wrapped.slice(0, maxLines);
-      pdf.text(visible, textX, textY); textY += visible.length * 3 + 1;
+    if (index > 0) pdf.addPage([layout.width, layout.height], orientation);
+    const qrY = (layout.height - layout.qrSize) / 2;
+    pdf.addImage(await labelQr(asset), "PNG", layout.paddingX, qrY, layout.qrSize, layout.qrSize);
+    const textX = layout.paddingX + layout.qrSize + layout.gap;
+    const textWidth = layout.width - textX - layout.paddingX;
+    let textY = layout.paddingY + layout.lineHeightMm;
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(layout.idPt);
+    pdf.text(fitPdfLines(pdf, asset.asset_id, textWidth, 1), textX, textY);
+    textY += layout.lineHeightMm + 0.5;
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(layout.namePt);
+    const nameLines = fitPdfLines(pdf, asset.name, textWidth, layout.nameLines);
+    pdf.text(nameLines, textX, textY);
+    textY += nameLines.length * layout.lineHeightMm + 0.5;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(layout.metaPt);
+    for (const line of labelMetaLines(asset, organization)) {
+      if (textY > layout.height - layout.paddingY) break;
+      pdf.text(fitPdfLines(pdf, line, textWidth, 1), textX, textY);
+      textY += layout.lineHeightMm;
     }
   }
   return pdf;
@@ -72,31 +109,24 @@ function escapeHtml(value: string) {
 
 export async function buildLabelsPrintDocument(assets: LabelAsset[], size: LabelSize, organization: string) {
   if (!assets.length) throw new Error("Select at least one asset");
-  const { width, height } = labelSizes[size];
-  const margin = 10, gap = 3;
-  const columns = Math.floor((210 - margin * 2 + gap) / (width + gap));
-  const rows = Math.floor((297 - margin * 2 + gap) / (height + gap));
-  const perPage = columns * rows;
-  const qrSize = height - 8;
+  const layout = labelLayout(size);
   const qrImages = await Promise.all(assets.map(labelQr));
   const labels = assets.map((asset, index) => {
-    const lines = [organization, asset.name, asset.plant ? `Plant: ${asset.plant}` : "", asset.company_code ? `Company: ${asset.company_code}` : "", asset.capitalization_date ? `Capitalized: ${asset.capitalization_date.slice(0, 4)}` : ""].filter(Boolean);
-    return `<article class="label"><img src="${qrImages[index]}" alt=""/><div class="details"><div class="asset-id">${escapeHtml(asset.asset_id)}</div>${lines.map(line => `<div class="meta">${escapeHtml(line)}</div>`).join("")}</div></article>`;
+    const meta = labelMetaLines(asset, organization);
+    return `<article class="label"><img src="${qrImages[index]}" alt=""/><div class="details"><div class="asset-id">${escapeHtml(asset.asset_id)}</div><div class="asset-name">${escapeHtml(asset.name)}</div>${meta.map(line => `<div class="meta">${escapeHtml(line)}</div>`).join("")}</div></article>`;
   });
-  const pages: string[] = [];
-  for (let start = 0; start < labels.length; start += perPage) pages.push(`<section class="sheet">${labels.slice(start, start + perPage).join("")}</section>`);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    @page { size: A4 portrait; margin: 0; }
+    @page { size: ${layout.width}mm ${layout.height}mm; margin: 0; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    .sheet { width: 210mm; height: 297mm; padding: ${margin}mm; display: grid; grid-template-columns: repeat(${columns}, ${width}mm); grid-auto-rows: ${height}mm; gap: ${gap}mm; align-content: start; break-after: page; }
-    .sheet:last-child { break-after: auto; }
-    .label { width: ${width}mm; height: ${height}mm; border: 0.2mm solid #000; display: grid; grid-template-columns: ${qrSize}mm minmax(0, 1fr); column-gap: 2mm; padding: 4mm 2mm 2mm; overflow: hidden; }
-    .label img { display: block; width: ${qrSize}mm; height: ${qrSize}mm; }
-    .details { min-width: 0; overflow: hidden; font-family: Arial, sans-serif; line-height: 1.2; color: #000; }
-    .asset-id { font-size: ${size === "compact" ? 6 : 8}pt; font-weight: 700; overflow-wrap: anywhere; }
-    .meta { margin-top: 1mm; font-size: ${size === "compact" ? 5 : 7}pt; overflow-wrap: anywhere; }
-  </style></head><body>${pages.join("")}</body></html>`;
+    html, body { margin: 0; padding: 0; width: ${layout.width}mm; background: #fff; }
+    .label { width: ${layout.width}mm; height: ${layout.height}mm; display: grid; grid-template-columns: ${layout.qrSize}mm minmax(0, 1fr); align-items: center; column-gap: ${layout.gap}mm; padding: ${layout.paddingY}mm ${layout.paddingX}mm; overflow: hidden; break-after: page; page-break-after: always; }
+    .label:last-child { break-after: auto; page-break-after: auto; }
+    .label img { display: block; width: ${layout.qrSize}mm; height: ${layout.qrSize}mm; }
+    .details { min-width: 0; max-height: 100%; overflow: hidden; font-family: Arial, sans-serif; line-height: 1.2; color: #000; }
+    .asset-id { font-size: ${layout.idPt}pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .asset-name { margin-top: 0.5mm; font-size: ${layout.namePt}pt; font-weight: 600; display: -webkit-box; -webkit-line-clamp: ${layout.nameLines}; -webkit-box-orient: vertical; overflow: hidden; }
+    .meta { margin-top: 0.4mm; font-size: ${layout.metaPt}pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style></head><body>${labels.join("")}</body></html>`;
 }
 
 export function printLabelsInFrame(html: string) {
