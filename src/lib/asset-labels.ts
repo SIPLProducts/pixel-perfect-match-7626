@@ -51,9 +51,40 @@ export function labelMetaLines(asset: LabelAsset, organization: string) {
 
 export const ASSET_PUBLIC_ORIGIN = "https://qrmyassets.siplproducts.com";
 
-export function assetVerificationUrl(_origin: string, token: string) {
-  // Printed labels must never encode an editor-only or localhost address.
-  return new URL(`/a/${encodeURIComponent(token)}`, ASSET_PUBLIC_ORIGIN).href;
+function isPreviewOrDevHost(hostname: string) {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0" ||
+    host.endsWith(".lovable.app") ||
+    host.endsWith(".lovableproject.com")
+  );
+}
+
+function parseHttpOrigin(value: string | undefined): URL | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveAssetPublicOrigin(origin: string, configuredOrigin?: string) {
+  const envOrigin = configuredOrigin ?? (import.meta as { env?: Record<string, string | undefined> }).env?.["VITE_PUBLIC_ASSET_ORIGIN"];
+  const configured = parseHttpOrigin(envOrigin);
+  if (configured) return configured.origin;
+  const browser = parseHttpOrigin(origin);
+  if (browser && !isPreviewOrDevHost(browser.hostname)) return browser.origin;
+  return ASSET_PUBLIC_ORIGIN;
+}
+
+export function assetVerificationUrl(origin: string, token: string, configuredOrigin?: string) {
+  // Self-hosted builds use their configured or browser origin; preview/dev hosts fall back to the canonical public origin.
+  return new URL(`/a/${encodeURIComponent(token)}`, resolveAssetPublicOrigin(origin, configuredOrigin)).href;
 }
 
 export async function labelQr(asset: LabelAsset) {

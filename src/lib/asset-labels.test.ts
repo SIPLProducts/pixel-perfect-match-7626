@@ -3,13 +3,25 @@ import assert from "node:assert/strict";
 import { assetVerificationUrl, buildLabelsPrintDocument, labelSizes, type LabelAsset } from "./asset-labels";
 
 const token = "11111111-1111-4111-8111-111111111111";
-test("QR labels open the public asset profile even when generated in preview", () => {
-  assert.equal(assetVerificationUrl("https://id-preview--7dc2fda9-8481-4a39-8a5b-00318a1132c0.lovable.app", token), `https://qrmyassets.siplproducts.com/a/${token}`);
-});
-test("local and published label generation preserve the same public QR identity", () => {
-  for (const origin of ["http://localhost:8080", "https://pixel-perfect-match-7626.lovable.app", "https://qrmyassets.siplproducts.com"]) {
+test("preview and local dev hosts fall back to the canonical public asset origin", () => {
+  for (const origin of [
+    "https://id-preview--7dc2fda9-8481-4a39-8a5b-00318a1132c0.lovable.app",
+    "http://localhost:8080",
+    "https://pixel-perfect-match-7626.lovable.app",
+    "https://qrmyassets.siplproducts.com",
+  ]) {
     assert.equal(assetVerificationUrl(origin, token), `https://qrmyassets.siplproducts.com/a/${token}`);
   }
+});
+test("self-hosted browser origin is used when VITE_PUBLIC_ASSET_ORIGIN is not set", () => {
+  assert.equal(assetVerificationUrl("http://10.10.4.165:8085", token), `http://10.10.4.165:8085/a/${token}`);
+  assert.equal(assetVerificationUrl("https://assets.hbl.in", token), `https://assets.hbl.in/a/${token}`);
+});
+test("configured VITE_PUBLIC_ASSET_ORIGIN overrides browser origin", () => {
+  assert.equal(
+    assetVerificationUrl("http://10.10.4.165:8085", token, "https://qr.hbl.in/"),
+    `https://qr.hbl.in/a/${token}`,
+  );
 });
 test("compact label size is 50 x 25 mm", () => {
   assert.equal(labelSizes.compact.width, 50);
