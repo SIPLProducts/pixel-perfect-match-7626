@@ -84,7 +84,7 @@ export function MultiSelectFilter({
         {visible.length === 0 && <p className="p-2 text-xs text-muted-foreground">{emptyLabel}</p>}
         {visible.map(o => (
           <label key={o.value} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
-            <Checkbox checked={value.includes(o.value)} onCheckedChange={() => toggle(o.value)} />
+            <Checkbox className="rounded-[3px]" checked={value.includes(o.value)} onCheckedChange={() => toggle(o.value)} />
             <span className="truncate" title={o.label}>{o.label}</span>
           </label>
         ))}
