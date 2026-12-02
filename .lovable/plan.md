@@ -17,3 +17,7 @@
 
 ## Also covers
 The QR code shown in the QR labels window in Quality (`10.10.4.165:8085`) has the same cause. The on-screen QR, PNG, PDF and printed label all come from one shared label address. Fixing that address fixes all of them together.
+
+## Also: remove the Company code column
+- Remove the "Company code" heading and its cell from the Asset master table (`AssetTable` in `src/components/asset360/workspace.tsx`).
+- Search, exports, the asset form and the asset data itself stay as they are.
