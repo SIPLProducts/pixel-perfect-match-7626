@@ -14,3 +14,6 @@
 ## Deployment notes
 - Rebuild Quality and Production with their own `VITE_PUBLIC_ASSET_ORIGIN`. Each address must be reachable from the phones that scan the labels. `10.10.4.165` only works on the office network or Wi-Fi.
 - Stickers already printed from Quality or Production point at the wrong site. They have to be printed again after the deploy. Their tokens stay the same, so only the sticker changes.
+
+## Also covers
+The QR code shown in the QR labels window in Quality (`10.10.4.165:8085`) has the same cause. The on-screen QR, PNG, PDF and printed label all come from one shared label address. Fixing that address fixes all of them together.
