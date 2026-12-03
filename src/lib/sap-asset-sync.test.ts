@@ -9,6 +9,7 @@ it("maps plant, description and book value", () => { const r = mapSapRow({ ANLN1
 it("limits SAP sync batches to 100", () => assert.equal(SAP_SYNC_BATCH, 100));
 it("maps ZASSET_TYPE", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_TYPE: " Equipment " })?.asset_type, "Equipment"));
 it("maps ZASSET_CAT ahead of the legacy asset class", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_CAT: "0010", ANLKL: "0020" })?.subcategory, "0010"));
+it("ignores ZASSET_CAT when 0 and falls back to the legacy asset class", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_CAT: 0, ANLKL: "0020" })?.subcategory, "0020"));
 it("retains the asset class when the new category is absent", () => assert.equal(mapSapRow({ ANLN1: "7", ANLKL: "0020" })?.subcategory, "0020"));
 it("preserves the original SAP status without setting application status", () => {
   const mapped = mapSapRow({ ANLN1: "7", ZASSET_STAT: " REL " });

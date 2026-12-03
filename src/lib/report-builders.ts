@@ -6,6 +6,27 @@ export function assetActivityStatus(status: string): "active" | "inactive" {
   return ["active", "assigned", "in_stock"].includes(status) ? "active" : "inactive";
 }
 
+function sapFieldText(sapFields: unknown, key: string): string | null {
+  if (!sapFields || typeof sapFields !== "object" || Array.isArray(sapFields)) return null;
+  const raw = (sapFields as Record<string, unknown>)[key];
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim();
+  return text || null;
+}
+
+/** Uses SAP ZASSET_STAT when present, falling back to app Active/Inactive grouping. */
+export function assetSapStatus(asset: { status: string; sap_fields?: unknown }): string {
+  const sapStatus = sapFieldText(asset.sap_fields, "ZASSET_STAT");
+  return sapStatus ? sapStatus.toLowerCase() : assetActivityStatus(asset.status);
+}
+
+/** Uses SAP ZASSET_CAT (ignoring "0" and blanks), falling back to the app category name. */
+export function assetSapCategory(asset: { sap_fields?: unknown; asset_categories?: { name?: string | null } | null }): string | null {
+  const sapCat = sapFieldText(asset.sap_fields, "ZASSET_CAT");
+  if (sapCat && sapCat !== "0") return sapCat;
+  return asset.asset_categories?.name?.trim() || null;
+}
+
 export function openServiceRequestCount(rows: readonly { status: string }[]) {
   return rows.filter((row) => !closedServiceStatuses.has(String(row.status).toLowerCase())).length;
 }

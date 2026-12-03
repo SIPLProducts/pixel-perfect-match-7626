@@ -21,6 +21,7 @@ export function sapAssetId(row: SapRow): string | null {
 export function mapSapRow(row: SapRow) {
   const asset_id = sapAssetId(row); if (!asset_id) return null;
   const nonNeg = (v: unknown) => { const n = num(v); return n === null ? null : Math.abs(n); };
+  const zCat = text(row["ZASSET_CAT"]);
   return {
     asset_id, name: text(row["TXT50"], 120) ?? asset_id, plant: text(row["WERKS"]), company_code: text(row["BUKRS"], 50),
     purchase_value: nonNeg(row["ZZACCQ"] ?? row["KANSW"]), current_value: nonNeg(row["BUCHWERT"]),
@@ -29,7 +30,7 @@ export function mapSapRow(row: SapRow) {
     depreciation_key: text(row["AFASL"]), depreciation_start_date: sapDate(row["AFABG"]), external_asset_number: text(row["ANLN1"]),
     asset_subnumber: text(row["ANLN2"]), currency: text(row["WAERS"]), accumulated_depreciation: num(row["KNAFA"]),
     special_depreciation: num(row["KSAFA"]), planned_depreciation: num(row["NAFAP"]),
-    asset_type: text(row["ZASSET_TYPE"]), subcategory: text(row["ZASSET_CAT"]) ?? text(row["ANLKL"]), sap_fields: row,
+    asset_type: text(row["ZASSET_TYPE"]), subcategory: (zCat && zCat !== "0" ? zCat : null) ?? text(row["ANLKL"]), sap_fields: row,
   };
 }
 export function mapSapRows(rows: SapRow[]) { return rows.map(mapSapRow).filter((r): r is NonNullable<typeof r> => r !== null); }

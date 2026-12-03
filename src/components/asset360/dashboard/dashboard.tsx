@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { categoryPath } from "@/lib/category-schema";
 import { exportDashboardCsv, exportDashboardPdf, exportDashboardXlsx, type DashboardReport } from "@/lib/dashboard-export";
-import { assetActivityStatus, categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
+import { assetSapStatus, categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
 import { Kpi, EmptyState, type Tone } from "../kpi-card";
 import type { WorkspaceData } from "../workspace";
 
@@ -54,7 +54,7 @@ export function Dashboard({ data, setActive, onAsset }: { data: WorkspaceData; s
   const plants = useMemo(() => [...new Set(data.assets.map((a) => a.plant?.trim()).filter(Boolean) as string[])].sort(), [data.assets]);
   const assets = useMemo(() => data.assets.filter((a) => {
     const months = assetAgeMonths(a);
-    const statusOk = status === "all" || status === assetActivityStatus(a.status);
+    const statusOk = status === "all" || status === assetSapStatus(a);
     const ageOk = age === "all" || (age === "under-1" && months < 12) || (age === "1-3" && months >= 12 && months < 36) || (age === "3-5" && months >= 36 && months < 60) || (age === "5-plus" && months >= 60);
     return categoryMatches(a, category) && (location === "all" || a.locations?.name === location) && (plant === "all" || a.plant?.trim() === plant) && statusOk && ageOk && inDateRange(a.created_at, from, to);
   }), [age, category, data.assets, from, location, plant, status, to]);
@@ -89,7 +89,7 @@ export function Dashboard({ data, setActive, onAsset }: { data: WorkspaceData; s
     const ages = assets.map(assetAgeMonths);
     const avg = ages.length ? Math.round(ages.reduce((s, x) => s + x, 0) / ages.length) : 0;
     const ageData: Array<[string, number]> = [["< 1 year", ages.filter((x) => x < 12).length], ["1–3 years", ages.filter((x) => x >= 12 && x < 36).length], ["3–5 years", ages.filter((x) => x >= 36 && x < 60).length], ["5+ years", ages.filter((x) => x >= 60).length]];
-    const active = assets.filter((a) => assetActivityStatus(a.status) === "active").length;
+    const active = assets.filter((a) => assetSapStatus(a) === "active").length;
     return {
       organization: data.organization?.name ?? "Organization",
       generatedAt: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date()),

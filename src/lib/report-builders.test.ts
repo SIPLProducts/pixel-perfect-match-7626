@@ -1,11 +1,25 @@
 import { test as it } from "node:test";
 import assert from "node:assert/strict";
-import { assetActivityStatus, categoryMatches, countBy, inDateRange, openServiceRequestCount, warrantyWithin } from "./report-builders";
+import { assetActivityStatus, assetSapCategory, assetSapStatus, categoryMatches, countBy, inDateRange, openServiceRequestCount, warrantyWithin } from "./report-builders";
 import { reportHeaderRows } from "./report-export";
 
 it("groups asset statuses into active and inactive without changing lifecycle values", () => {
   for (const status of ["active", "assigned", "in_stock"]) assert.equal(assetActivityStatus(status), "active");
   for (const status of ["inactive", "under_maintenance", "under_repair", "missing", "damaged", "retired", "disposed"]) assert.equal(assetActivityStatus(status), "inactive");
+});
+
+it("reads ZASSET_STAT for status and falls back to app activity grouping", () => {
+  assert.equal(assetSapStatus({ status: "active", sap_fields: { ZASSET_STAT: "Inactive" } }), "inactive");
+  assert.equal(assetSapStatus({ status: "retired", sap_fields: { ZASSET_STAT: "Active" } }), "active");
+  assert.equal(assetSapStatus({ status: "active", sap_fields: { ZASSET_STAT: "" } }), "active");
+  assert.equal(assetSapStatus({ status: "retired", sap_fields: null }), "inactive");
+});
+
+it("reads ZASSET_CAT for category, ignores 0 and blanks, and falls back to app category", () => {
+  assert.equal(assetSapCategory({ sap_fields: { ZASSET_CAT: "IT Hardware" }, asset_categories: { name: "Laptops" } }), "IT Hardware");
+  assert.equal(assetSapCategory({ sap_fields: { ZASSET_CAT: 0 }, asset_categories: { name: "Laptops" } }), "Laptops");
+  assert.equal(assetSapCategory({ sap_fields: { ZASSET_CAT: "0" }, asset_categories: null }), null);
+  assert.equal(assetSapCategory({ sap_fields: { ZASSET_CAT: " " }, asset_categories: { name: "Printers" } }), "Printers");
 });
 
 
