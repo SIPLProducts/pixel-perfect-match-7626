@@ -16,6 +16,7 @@ export const sapReportFields: ReadonlyArray<readonly [string, string]> = [
   ["ZZDADDITION","Depreciation Addition"],["ZZDTRANS_OUT","Depreciation Transfer-Out (ZZ)"],["ZZDTRANS_IN","Depreciation Transfer-In (ZZ)"],
   ["ZZDSCARP","Depreciation Scrap"],["ZZDSALES","Depreciation Sales"],["TXA50","Asset Description (Additional Text)"],["SERNR","Serial Number"],
   ["INVNR","Inventory Number"],["PRCTR","Profit Center"],["NAME1","Supplier Name"],["EXP_LIFE","Expected Useful Life"],["REM_LIFE","Remaining Useful Life"],
+  ["ZASSET_TYPE","Asset Type"],["ZASSET_CAT","Asset Category"],["ZASSET_STAT","Asset Status (SAP)"],
 ];
 export function sapFieldValue(fields: unknown, key: string): string {
   if (!fields || typeof fields !== "object") return "—";

@@ -1,5 +1,7 @@
 # Sharvi Asset360 roadmap
 
+- [x] Optimize SAP sync to 100-record CTE batches, preserve identities/manual assets, map new SAP fields, and verify atomic retry checkpoints without a full sync
+
 - [x] Add six-hour all-plant SAP sync for every configured workspace, with overlap protection, run history, Assets status, manual-sync tracking, and self-hosted scheduling
 
 - [x] Resolve SAP fetch failure and verify large report loading in the signed-in workspace without syncing records.

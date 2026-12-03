@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PlantMultiSelect } from "@/components/asset360/shared/plant-multi-select";
 import { Progress } from "@/components/ui/progress";
 import { fetchSapData, finishSapSyncRun, getSapSettings, startSapSyncRun, syncSapAssets } from "@/lib/sap-api.functions";
-import { mapSapRows, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
+import { mapSapRows, retrySapBatch, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
 import { selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
 import type { SapDataResult } from "@/lib/sap-api";
 
@@ -26,6 +26,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const [phase, setPhase] = useState<Phase>("idle"); const [rows, setRows] = useState<SapRow[]>([]);
   const [plantSel, setPlantSel] = useState<string[]>([]); const [done, setDone] = useState(0); const [totals, setTotals] = useState({ inserted: 0, updated: 0, skipped: 0 });
   const cancel = useRef(false);
+  const resume = useRef<{ id: string; rows: ReturnType<typeof mapSapRows> } | null>(null);
   const plants = useMemo(() => Array.from(new Set(rows.map(r => String(r["WERKS"] ?? "").trim()).filter(Boolean))).sort(), [rows]);
   const selected = useMemo(() => mapSapRows(plantSel.length === 0 ? rows : rows.filter(r => plantSel.includes(String(r["WERKS"] ?? "").trim()))), [rows, plantSel]);
 
@@ -44,12 +45,19 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     cancel.current = false; setPhase("syncing"); setDone(0); setTotals({ inserted: 0, updated: 0, skipped: 0 });
     const t = { inserted: 0, updated: 0, skipped: 0 }; let runId: string | undefined;
     try {
-      runId = (await startRun({ data: { totalRecords: selected.length } })).id;
-      for (let i = 0; i < selected.length && !cancel.current; i += SAP_SYNC_BATCH) {
-        const r = await sync({ data: { rows: selected.slice(i, i + SAP_SYNC_BATCH), runId } });
+      const previous = resume.current?.rows === selected ? resume.current : null;
+      const started = await startRun({ data: { totalRecords: selected.length, ...(previous ? { resumeId: previous.id } : {}) } });
+      runId = started.id;
+      resume.current = { id: runId, rows: selected };
+      Object.assign(t, { inserted: started.inserted, updated: started.updated, skipped: started.skipped });
+      setTotals({ ...t }); setDone(started.processed);
+      for (let i = started.nextBatchIndex * SAP_SYNC_BATCH; i < selected.length && !cancel.current; i += SAP_SYNC_BATCH) {
+        const batchRunId = runId;
+        const r = await retrySapBatch(() => sync({ data: { rows: selected.slice(i, i + SAP_SYNC_BATCH), runId: batchRunId, batchIndex: i / SAP_SYNC_BATCH } }));
         t.inserted += r.inserted; t.updated += r.updated; t.skipped += r.skipped; setTotals({ ...t }); setDone(Math.min(selected.length, i + SAP_SYNC_BATCH));
       }
       await finishRun({ data: { runId, status: cancel.current ? "cancelled" : "completed" } });
+      if (!cancel.current) resume.current = null;
       toast.success(`SAP sync ${cancel.current ? "stopped" : "finished"}: ${t.inserted} added, ${t.updated} updated`);
     } catch (e) {
       const message = (e as Error).message;
@@ -75,7 +83,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             <PlantMultiSelect plants={plants} value={plantSel} onChange={setPlantSel} disabled={phase === "syncing"} prefix="Plant " />
             {phase !== "ready" && <div className="space-y-2"><Progress value={selected.length ? (done / selected.length) * 100 : 0} /><p className="text-xs text-muted-foreground">{done.toLocaleString()} of {selected.length.toLocaleString()} · {totals.inserted} added · {totals.updated} updated{totals.skipped ? ` · ${totals.skipped} skipped (ID used by a manual asset)` : ""}</p></div>}
             {phase === "syncing" ? <Button variant="outline" className="w-full" onClick={() => { cancel.current = true; }}>Stop after this batch</Button>
-              : <Button variant="hero" className="w-full" onClick={start} disabled={!selected.length}>{phase === "done" ? "Sync again" : `Sync ${selected.length.toLocaleString()} assets`}</Button>}
+              : <Button variant="hero" className="w-full" onClick={start} disabled={!selected.length}>{phase === "done" ? (resume.current?.rows === selected ? "Resume sync" : "Sync again") : `Sync ${selected.length.toLocaleString()} assets`}</Button>}
           </>}
         </div>}
     </DialogContent>

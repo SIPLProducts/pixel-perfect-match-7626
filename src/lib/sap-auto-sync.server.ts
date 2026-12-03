@@ -1,8 +1,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { callSapEndpoint, findSapRows } from "@/lib/sap-api.server";
-import { mapSapRows, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
+import { mapSapRows, retrySapBatch, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
 import { selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
-import { beginSapSyncRun, finishSapSyncRun, recordSapSyncBatch, setSapSyncRunTotal, type SapSyncRun } from "@/lib/sap-sync-runs.server";
+import { beginSapSyncRun, finishSapSyncRun, setSapSyncRunTotal, type SapSyncRun } from "@/lib/sap-sync-runs.server";
 
 export type SapAutoSyncSummary = {
   organization_id: string;
@@ -55,13 +55,15 @@ export async function runAutomaticSapSync(): Promise<SapAutoSyncSummary[]> {
 
       for (let index = 0; index < mapped.length; index += SAP_SYNC_BATCH) {
         const batch = mapped.slice(index, index + SAP_SYNC_BATCH);
-        const { data: saved, error: syncError } = await supabaseAdmin.rpc("sync_sap_asset_rows", { _organization_id: org, _rows: batch as never });
-        if (syncError) throw new Error(`SAP sync batch was not saved: ${syncError.message}`);
-        const resultCounts = saved as { inserted: number; updated: number; skipped: number };
+        const runId = run.id;
+        const resultCounts = await retrySapBatch(async () => {
+          const { data: saved, error: syncError } = await supabaseAdmin.rpc("sync_sap_asset_batch", { _organization_id: org, _rows: batch as never, _run_id: runId, _batch_index: index / SAP_SYNC_BATCH });
+          if (syncError) throw new Error(`SAP sync batch was not saved: ${syncError.message}`);
+          return saved as { inserted: number; updated: number; skipped: number };
+        });
         totals.inserted += resultCounts.inserted;
         totals.updated += resultCounts.updated;
         totals.skipped += resultCounts.skipped;
-        await recordSapSyncBatch(run.id, org, batch.length, resultCounts);
       }
 
       await finishSapSyncRun(run.id, org, "completed");

@@ -1,6 +1,6 @@
 /** Maps SAP Asset QR report rows onto asset register columns for sync_sap_asset_rows. Pure; safe on client and server. */
 export type SapRow = Record<string, string | number | boolean | null | undefined>;
-export const SAP_SYNC_BATCH = 500;
+export const SAP_SYNC_BATCH = 100;
 
 const text = (v: unknown, max = 100) => { const s = v === null || v === undefined ? "" : String(v).trim(); return s ? s.slice(0, max) : null; };
 const num = (v: unknown) => { if (v === null || v === undefined || String(v).trim() === "") return null; const raw = String(v).trim(); const neg = raw.endsWith("-"); const n = Number(raw.replace(/,/g, "").replace(/-$/, "")); return Number.isFinite(n) ? (neg ? -n : n) : null; };
@@ -28,7 +28,20 @@ export function mapSapRow(row: SapRow) {
     base_unit: text(row["MEINS"]), erp_location: text(row["STORT"]), wbs_element: text(row["POSNR"]), planned_life: text(row["DAUER"]),
     depreciation_key: text(row["AFASL"]), depreciation_start_date: sapDate(row["AFABG"]), external_asset_number: text(row["ANLN1"]),
     asset_subnumber: text(row["ANLN2"]), currency: text(row["WAERS"]), accumulated_depreciation: num(row["KNAFA"]),
-    special_depreciation: num(row["KSAFA"]), planned_depreciation: num(row["NAFAP"]), subcategory: text(row["ANLKL"]), sap_fields: row,
+    special_depreciation: num(row["KSAFA"]), planned_depreciation: num(row["NAFAP"]),
+    asset_type: text(row["ZASSET_TYPE"]), subcategory: text(row["ZASSET_CAT"]) ?? text(row["ANLKL"]), sap_fields: row,
   };
 }
 export function mapSapRows(rows: SapRow[]) { return rows.map(mapSapRow).filter((r): r is NonNullable<typeof r> => r !== null); }
+
+/** Only retry atomic, receipt-backed batch saves; never repeat the SAP API call. */
+export async function retrySapBatch<T>(save: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await save(); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 2 || !/statement timeout|lock timeout|deadlock|could not serialize|fetch failed|failed to fetch|network|connection reset/i.test(message)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+}

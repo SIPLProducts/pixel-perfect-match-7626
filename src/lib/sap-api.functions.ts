@@ -6,7 +6,7 @@ import { requireAppAuth } from "@/lib/app-auth";
 import type { Database } from "@/integrations/supabase/types";
 import { canManageSap, changedFields, sapAuthTypes, sapMethods, sapModules, sapDataResponse } from "@/lib/sap-api";
 import { callSapEndpoint, findSapRows, middlewareBase, readSapSecret, sapBasicAuth, timedSapFetch, type SapCallResult } from "@/lib/sap-api.server";
-import { beginSapSyncRun, finishSapSyncRun as finishTrackedSapSyncRun, recordSapSyncBatch } from "@/lib/sap-sync-runs.server";
+import { beginSapSyncRun, finishSapSyncRun as finishTrackedSapSyncRun } from "@/lib/sap-sync-runs.server";
 import { nextSapSyncBoundary, selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
 
 type Client = SupabaseClient<Database>;
@@ -168,11 +168,13 @@ export const getSapSyncStatus = createServerFn({ method: "GET" }).middleware([re
 });
 
 export const startSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])
-  .inputValidator((d: { totalRecords: number }) => z.object({ totalRecords: z.number().int().min(1).max(1_000_000) }).parse(d))
+  .inputValidator((d: { totalRecords: number; resumeId?: string }) => z.object({ totalRecords: z.number().int().min(1).max(1_000_000), resumeId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ context, data }) => {
     const org = await callerAdmin(context.supabase, context.userId);
-    const run = await beginSapSyncRun(org, "manual", data.totalRecords, context.userId);
-    return { id: run.id };
+    const run = await beginSapSyncRun(org, "manual", data.totalRecords, context.userId, data.resumeId);
+    const { count, error } = await context.supabase.from("sap_sync_batches").select("batch_index", { count: "exact", head: true }).eq("run_id", run.id).eq("organization_id", org);
+    if (error) throw new Error("Could not read committed SAP batches");
+    return { id: run.id, nextBatchIndex: count ?? 0, processed: run.processed_records, inserted: run.inserted_count, updated: run.updated_count, skipped: run.skipped_count };
   });
 
 export const finishSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])
@@ -184,12 +186,11 @@ export const finishSapSyncRun = createServerFn({ method: "POST" }).middleware([r
   });
 
 export const syncSapAssets = createServerFn({ method: "POST" }).middleware([requireAppAuth])
-  .inputValidator((d: { rows: unknown[]; runId?: string }) => z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(SAP_SYNC_BATCH), runId: z.string().uuid().optional() }).parse(d))
+  .inputValidator((d: { rows: unknown[]; runId: string; batchIndex: number }) => z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(SAP_SYNC_BATCH), runId: z.string().uuid(), batchIndex: z.number().int().min(0) }).parse(d))
   .handler(async ({ context, data }) => {
     const org = await callerAdmin(context.supabase, context.userId);
-    const { data: result, error } = await context.supabase.rpc("sync_sap_asset_rows", { _organization_id: org, _rows: data.rows as never });
+    const { data: result, error } = await context.supabase.rpc("sync_sap_asset_batch", { _organization_id: org, _rows: data.rows as never, _run_id: data.runId, _batch_index: data.batchIndex });
     if (error) throw new Error(`SAP sync batch was not saved: ${error.message}`);
     const counts = result as { inserted: number; updated: number; skipped: number };
-    if (data.runId) await recordSapSyncBatch(data.runId, org, data.rows.length, counts);
     return counts;
   });
