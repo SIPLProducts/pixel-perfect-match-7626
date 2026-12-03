@@ -40,12 +40,15 @@ export function labelLayout(size: LabelSize): LabelLayout {
   return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 2 };
 }
 
-export function labelMetaLines(asset: LabelAsset, organization: string) {
+export function labelMetaLines(asset: LabelAsset, _organization: string) {
+  const date = asset.capitalization_date?.slice(0, 10);
+  const capitalizedOn = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? date.split("-").reverse().join("/")
+    : date;
   return [
-    organization,
     asset.plant ? `Plant: ${asset.plant}` : "",
-    asset.company_code ? `Company: ${asset.company_code}` : "",
-    asset.capitalization_date ? `Capitalized: ${asset.capitalization_date.slice(0, 4)}` : "",
+    `Capitalized on: ${capitalizedOn || "—"}`,
+    `S.NO: ${asset.serial_number?.trim() || "—"}`,
   ].filter(Boolean);
 }
 
