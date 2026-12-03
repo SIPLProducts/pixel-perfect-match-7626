@@ -1,6 +1,11 @@
 // Pure report helpers built only from live, tenant-scoped workspace rows.
 export const closedServiceStatuses = new Set(["completed", "cancelled", "closed", "rejected"]);
 
+/** Presentation grouping only; never rewrites stored lifecycle statuses. */
+export function assetActivityStatus(status: string): "active" | "inactive" {
+  return ["active", "assigned", "in_stock"].includes(status) ? "active" : "inactive";
+}
+
 export function openServiceRequestCount(rows: readonly { status: string }[]) {
   return rows.filter((row) => !closedServiceStatuses.has(String(row.status).toLowerCase())).length;
 }

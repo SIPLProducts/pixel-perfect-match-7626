@@ -8,14 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { categoryPath } from "@/lib/category-schema";
 import { exportDashboardCsv, exportDashboardPdf, exportDashboardXlsx, type DashboardReport } from "@/lib/dashboard-export";
-import { categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
+import { assetActivityStatus, categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
 import { Kpi, EmptyState, type Tone } from "../kpi-card";
 import type { WorkspaceData } from "../workspace";
 
 type Asset = WorkspaceData["assets"][number];
 
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-const activeStatuses = new Set(["active", "assigned", "in_stock"]);
 const assetStartDate = (a: Asset) => a.capitalization_date ?? a.purchase_date ?? a.created_at;
 const assetAgeMonths = (a: Asset) => Math.max(0, Math.floor((Date.now() - new Date(assetStartDate(a)).getTime()) / 2629800000));
 const formatAge = (m: number) => (m < 12 ? `${m} mo` : `${Math.floor(m / 12)} yr${Math.floor(m / 12) === 1 ? "" : "s"} ${m % 12} mo`);
@@ -53,10 +52,9 @@ export function Dashboard({ data, setActive, onAsset }: { data: WorkspaceData; s
   const [to, setTo] = useState("");
 
   const plants = useMemo(() => [...new Set(data.assets.map((a) => a.plant?.trim()).filter(Boolean) as string[])].sort(), [data.assets]);
-  const assetStatuses = useMemo(() => [...new Set(data.assets.map((a) => a.status))].sort(), [data.assets]);
   const assets = useMemo(() => data.assets.filter((a) => {
     const months = assetAgeMonths(a);
-    const statusOk = status === "all" || (status === "active" ? activeStatuses.has(a.status) : status === "inactive" ? !activeStatuses.has(a.status) : a.status === status.slice(2));
+    const statusOk = status === "all" || status === assetActivityStatus(a.status);
     const ageOk = age === "all" || (age === "under-1" && months < 12) || (age === "1-3" && months >= 12 && months < 36) || (age === "3-5" && months >= 36 && months < 60) || (age === "5-plus" && months >= 60);
     return categoryMatches(a, category) && (location === "all" || a.locations?.name === location) && (plant === "all" || a.plant?.trim() === plant) && statusOk && ageOk && inDateRange(a.created_at, from, to);
   }), [age, category, data.assets, from, location, plant, status, to]);
@@ -91,7 +89,7 @@ export function Dashboard({ data, setActive, onAsset }: { data: WorkspaceData; s
     const ages = assets.map(assetAgeMonths);
     const avg = ages.length ? Math.round(ages.reduce((s, x) => s + x, 0) / ages.length) : 0;
     const ageData: Array<[string, number]> = [["< 1 year", ages.filter((x) => x < 12).length], ["1–3 years", ages.filter((x) => x >= 12 && x < 36).length], ["3–5 years", ages.filter((x) => x >= 36 && x < 60).length], ["5+ years", ages.filter((x) => x >= 60).length]];
-    const active = assets.filter((a) => activeStatuses.has(a.status)).length;
+    const active = assets.filter((a) => assetActivityStatus(a.status) === "active").length;
     return {
       organization: data.organization?.name ?? "Organization",
       generatedAt: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date()),
@@ -147,7 +145,7 @@ export function Dashboard({ data, setActive, onAsset }: { data: WorkspaceData; s
         <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{data.categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.parent_id ? `↳ ${c.name}` : c.name}</SelectItem>)}</SelectContent></Select>
         <Select value={location} onValueChange={setLocation}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by location"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All locations</SelectItem>{data.locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
         <Select value={plant} onValueChange={setPlant}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by plant"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All plants</SelectItem>{plants.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
-        <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active (in use)</SelectItem><SelectItem value="inactive">Inactive</SelectItem>{assetStatuses.map((s) => <SelectItem key={s} value={`s:${s}`}>{pretty(s)}</SelectItem>)}</SelectContent></Select>
+        <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>
         <Select value={age} onValueChange={setAge}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by installation age"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All installation ages</SelectItem><SelectItem value="under-1">Under 1 year</SelectItem><SelectItem value="1-3">1–3 years</SelectItem><SelectItem value="3-5">3–5 years</SelectItem><SelectItem value="5-plus">5+ years</SelectItem></SelectContent></Select>
         <Input type="date" aria-label="Added from" value={from} onChange={(e) => setFrom(e.target.value)} className="bg-glass-strong" />
         <Input type="date" aria-label="Added to" value={to} onChange={(e) => setTo(e.target.value)} className="bg-glass-strong" />

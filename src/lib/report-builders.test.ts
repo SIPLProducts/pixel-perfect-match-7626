@@ -1,7 +1,12 @@
 import { test as it } from "node:test";
 import assert from "node:assert/strict";
-import { categoryMatches, countBy, inDateRange, openServiceRequestCount, warrantyWithin } from "./report-builders";
+import { assetActivityStatus, categoryMatches, countBy, inDateRange, openServiceRequestCount, warrantyWithin } from "./report-builders";
 import { reportHeaderRows } from "./report-export";
+
+it("groups asset statuses into active and inactive without changing lifecycle values", () => {
+  for (const status of ["active", "assigned", "in_stock"]) assert.equal(assetActivityStatus(status), "active");
+  for (const status of ["inactive", "under_maintenance", "under_repair", "missing", "damaged", "retired", "disposed"]) assert.equal(assetActivityStatus(status), "inactive");
+});
 
 
   it("counts only service requests that are not closed or completed", () => {
