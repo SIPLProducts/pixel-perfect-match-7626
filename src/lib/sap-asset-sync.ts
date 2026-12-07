@@ -22,8 +22,11 @@ export function mapSapRow(row: SapRow) {
   const asset_id = sapAssetId(row); if (!asset_id) return null;
   const nonNeg = (v: unknown) => { const n = num(v); return n === null ? null : Math.abs(n); };
   const zCat = text(row["ZASSET_CAT"]);
+  const plantCode = text(row["WERKS"]);
+  const plantName = text(row["PLT_NAME"]);
+  const plant = plantCode && plantName ? `${plantCode} - ${plantName}` : plantCode ?? plantName;
   return {
-    asset_id, name: text(row["TXT50"], 120) ?? asset_id, plant: text(row["WERKS"]), company_code: text(row["BUKRS"], 50),
+    asset_id, name: text(row["TXT50"], 120) ?? asset_id, plant, company_code: text(row["BUKRS"], 50),
     purchase_value: nonNeg(row["ZZACCQ"] ?? row["KANSW"]), current_value: nonNeg(row["BUCHWERT"]),
     capitalization_date: sapDate(row["AKTIV"]), cost_center: text(row["KOSTL"]), supplier: text(row["LIFNR"]), quantity: num(row["MENGE"]),
     base_unit: text(row["MEINS"]), erp_location: text(row["STORT"]), wbs_element: text(row["POSNR"]), planned_life: text(row["DAUER"]),

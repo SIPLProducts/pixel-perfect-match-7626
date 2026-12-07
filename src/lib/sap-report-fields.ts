@@ -11,6 +11,7 @@ export const sapReportFields: ReadonlyArray<readonly [string, string]> = [
   ["BTR21","Cumulative Acquisition Value"],["BTR22","Accumulated Depreciation (BTR22)"],["BTR23","Planned Depreciation (BTR23)"],["BTR24","Depreciation Transfer-Out"],
   ["BTR25","Depreciation Transfer-In"],["WAERS","Currency"],["AFASL","Depreciation Key"],["AFABG","Depreciation Calculation Start Date"],
   ["SAFBG","Special Depreciation Start Date"],["DAUER","Useful Life"],["MENGE","Asset Quantity"],["MEINS","Base Unit of Measure"],["WERKS","Plant"],
+  ["PLT_NAME","Plant - Short Name"],
   ["KOSTL","Cost Center"],["STORT","Asset Location"],["LIFNR","Supplier Number"],["POSNR","WBS Element"],["ZZACCQ","Acquisition Amount"],
   ["ZZTRANS_OUT","Transfer-Out Amount"],["ZZTRANS_IN","Transfer-In Amount"],["ZZSCARP","Scrap Amount"],["ZZSALES","Sales Amount"],
   ["ZZDADDITION","Depreciation Addition"],["ZZDTRANS_OUT","Depreciation Transfer-Out (ZZ)"],["ZZDTRANS_IN","Depreciation Transfer-In (ZZ)"],
