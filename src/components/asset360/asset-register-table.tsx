@@ -1,19 +1,19 @@
 import { useMemo, useState } from "react";
-import { Pencil, Search, Settings, X, QrCode } from "lucide-react";
+import { Download, Pencil, Search, Settings, X, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MultiSelectFilter } from "@/components/asset360/shared/plant-multi-select";
-import { assetRegisterColumns, registerDisplayValue, registerFilterOptions } from "@/lib/asset-register-columns";
+import { assetRegisterColumns, exportAssetRegisterXlsx, registerDisplayValue, registerFilterOptions } from "@/lib/asset-register-columns";
 import { assetSapStatus } from "@/lib/report-builders";
 
 type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | null; sap_fields?: unknown } & Record<string, unknown>;
 const headings = assetRegisterColumns.map((c) => c.heading);
 const PRIMARY = ["Plant", "Asset Class", "Location"];
 
-export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels }: {
+export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels, workspace }: {
   assets: T[]; allAssets: T[]; search: string; setSearch: (s: string) => void; hidden: string[]; onHiddenChange: (n: string[]) => void;
-  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void;
+  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void; workspace?: string;
 }) {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [status, setStatus] = useState<string[]>([]);
@@ -43,6 +43,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
+        <Button variant="glass" onClick={() => void exportAssetRegisterXlsx(shown, { columns: visible, workspace, status: (a) => assetSapStatus(a as never) })}><Download />Export</Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline"><Settings />Columns{hidden.length ? ` (${headings.length - hidden.length}/${headings.length})` : ""}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto"><div className="px-2 py-1"><Button size="sm" variant="ghost" onClick={() => onHiddenChange([])}>Show all</Button></div><DropdownMenuSeparator />
             {headings.map((h) => <label key={h} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent/60"><input type="checkbox" className="size-4 accent-primary" checked={!hidden.includes(h)} onChange={(e) => onHiddenChange(e.target.checked ? hidden.filter((x) => x !== h) : [...hidden, h])} />{h}</label>)}
@@ -53,9 +54,9 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
     </div>
     <div className="max-h-[70vh] overflow-auto">
       <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
-        <thead className="sticky top-0 z-10 bg-muted text-[10px] uppercase tracking-wider text-muted-foreground"><tr>
-          <th className="sticky left-0 z-20 bg-muted px-3 py-3"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
-          <th className="sticky left-10 z-20 border-r border-border bg-muted px-3 py-3 font-semibold">Asset ID</th>
+        <thead className="sticky top-0 z-10 bg-brand-gradient text-[10px] uppercase tracking-wider text-white"><tr>
+          <th className="sticky left-0 z-20 bg-[#2563EB] px-3 py-3"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
+          <th className="sticky left-10 z-20 border-r border-white/20 bg-[#2563EB] px-3 py-3 font-semibold">Asset ID</th>
           {visible.map((c) => <th key={c.heading} className={`whitespace-nowrap px-3 py-3 font-semibold ${c.kind === "number" ? "text-right" : ""}`}>{c.heading}</th>)}
           <th className="px-3 py-3 text-right font-semibold">QR prints</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3" />
         </tr></thead>

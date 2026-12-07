@@ -30,3 +30,11 @@ describe("asset register columns", () => {
     assert.equal(registerRawValue(a, col("Cum.acq.value")), 100);
   });
 });
+
+describe("asset register export headings", () => {
+  it("keeps only the visible columns in table order, with Asset ID first and Status last", async () => {
+    const { registerExportHeadings } = await import("./asset-register-columns");
+    assert.deepEqual(registerExportHeadings([col("Location"), col("Plant")], true), ["Asset ID", "Location", "Plant", "Status"]);
+    assert.deepEqual(registerExportHeadings([col("Asset Class")], false), ["Asset ID", "Asset Class"]);
+  });
+});
