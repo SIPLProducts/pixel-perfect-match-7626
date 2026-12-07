@@ -35,5 +35,3 @@
 - SAP API Settings (src/lib/sap-api*.ts, components/asset360/sap-api/) is Super Admin/Admin only; SAP passwords and proxy secrets live in sap_secrets (service-role only) and the browser only sees saved flags, so credentials never reach the client.
 - SAP sync uses ≤100-row CTE upserts and atomic tenant/run/index receipts for retries. Preserve SAP-number keys, manual assets and QR tokens; generate QR only on insert. Raw SAP status stays in sap_fields.
 - Self-hosted builds use Nitro node-server; a Node-only plugin schedules six-hour all-plant SAP syncs, while hosted builds omit the timer.
-- Asset Master plant filter groups by plant code with a shared code→name lookup (plantNamesByCode/resolvedPlant), so code-only legacy rows never duplicate an entry.
-- Asset Master hidden columns persist per user in profiles.preferences.asset_hidden_columns (merged, never overwriting other preference keys) and are hidden via nth-child CSS from the shared assetColumns list.
