@@ -18,3 +18,10 @@
 - `workspace.tsx`: drop `<TemplateDownload>` from the assets header (the component file stays; Bulk Upload is unaffected). Export receives the table's filtered rows and visible columns from `AssetRegister` via callback/lifted state.
 - `asset-register-columns.ts`: `exportAssetRegisterXlsx(assets, { columns, title, workspace })`; exceljs gradient fill on header, banding, borders, autoFilter, status fills, frozen pane at row/col. Extend its test to cover column subset/order.
 - `src/styles.css`: update `--primary`, `--primary-strong`, `--accent`, `--ring`, sidebar tokens to the palette; add `--gradient-brand` and apply to primary/glass button variants and table header. Save palette to memory as a design rule.
+
+## 5. Clear Asset Master data before a fresh SAP sync
+Current data: 13,911 assets (9,579 from SAP, 4,332 added manually or by Excel), 277 QR print records.
+- Take a copy of the asset rows first so they can be restored.
+- Delete the assets chosen below; their QR codes, print history, events, assignments and attachments go with them. Assets that have transfers or breakdown requests block deletion, so those records are removed first (or those assets are kept).
+- Warning: QR labels already printed for deleted assets will stop working. The resync creates new QR codes, so those labels must be reprinted.
+- Categories, locations, employees, users and SAP settings stay. You run Sync SAP afterwards.
