@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pencil, Search, Settings, SlidersHorizontal, X, QrCode } from "lucide-react";
+import { Pencil, Search, Settings, X, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -9,7 +9,7 @@ import { assetSapStatus } from "@/lib/report-builders";
 
 type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | null; sap_fields?: unknown } & Record<string, unknown>;
 const headings = assetRegisterColumns.map((c) => c.heading);
-const PRIMARY = ["Plant", "Asset Class", "Location", "Cost Center"];
+const PRIMARY = ["Plant", "Asset Class", "Location"];
 
 export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels }: {
   assets: T[]; allAssets: T[]; search: string; setSearch: (s: string) => void; hidden: string[]; onHiddenChange: (n: string[]) => void;
@@ -17,7 +17,6 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
 }) {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [status, setStatus] = useState<string[]>([]);
-  const [more, setMore] = useState(false);
   const [page, setPage] = useState(0);
   const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => c.kind !== "number").map((c) => {
     let values = registerFilterOptions(allAssets, c);
@@ -43,7 +42,6 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
     <div className="sticky top-0 z-20 border-b border-glass-border bg-card/80 p-4 backdrop-blur">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
-        <Button variant={more ? "secondary" : "outline"} onClick={() => setMore(!more)}><SlidersHorizontal />More filters{active.length ? ` (${active.length})` : ""}</Button>
         <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline"><Settings />Columns{hidden.length ? ` (${headings.length - hidden.length}/${headings.length})` : ""}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto"><div className="px-2 py-1"><Button size="sm" variant="ghost" onClick={() => onHiddenChange([])}>Show all</Button></div><DropdownMenuSeparator />
@@ -51,8 +49,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
           </DropdownMenuContent></DropdownMenu>
         <Button variant="outline" onClick={() => onLabels(picked)} disabled={!picked.length}><QrCode />QR labels ({picked.length})</Button>
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
-      {more && <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-5">{assetRegisterColumns.filter((c) => c.kind !== "number" && !PRIMARY.includes(c.heading)).map((c) => filterFor(c.heading))}</div>}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
     </div>
     <div className="max-h-[70vh] overflow-auto">
       <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
