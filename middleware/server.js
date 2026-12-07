@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT || 3002);
 const SECRET = process.env.PROXY_SECRET || "";
 const ALLOWED = (process.env.ALLOWED_SAP_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 const MAX_BODY = 1024 * 1024;
-const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 180000;
+const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 600000;
 // Characters of payload printed to the terminal; 0 prints everything.
 const MAX_LOG_BODY = Number(process.env.MAX_LOG_BODY ?? 4000);
 const clip = (t) => (MAX_LOG_BODY > 0 && t.length > MAX_LOG_BODY ? `${t.slice(0, MAX_LOG_BODY)}\n... (${t.length - MAX_LOG_BODY} more chars)` : t);

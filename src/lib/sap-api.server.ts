@@ -7,7 +7,7 @@ type Client = SupabaseClient<Database>;
 export type SapCallResult = { status: number; latency: number; body: string; ok: boolean; message: string };
 
 // Large SAP reports can take minutes; the server deployment can override this without changing code.
-const timeoutMs = () => Number(process.env["SAP_TEST_TIMEOUT_MS"]) || 180000;
+const timeoutMs = () => Number(process.env["SAP_TIMEOUT_MS"] ?? process.env["SAP_TEST_TIMEOUT_MS"]) || 600000;
 
 export async function timedSapFetch(url: string, init: RequestInit, limit = 20000): Promise<SapCallResult> {
   const started = Date.now();
@@ -23,6 +23,7 @@ export async function timedSapFetch(url: string, init: RequestInit, limit = 2000
 export const sapBasicAuth = (user: string, password: string) => `Basic ${btoa(`${user}:${password}`)}`;
 
 export function middlewareBase(url: string, port: number) {
+  url = url.trim().replace(/^(https?:\/\/)\s*(?=https?:\/\/)/i, "");
   const parsed = new URL(/^https?:\/\//i.test(url) ? url : `http://${url}`);
   // HTTPS reverse proxies already use their standard port; plain HTTP hosts use the configured port.
   if (!parsed.port && parsed.protocol === "http:") parsed.port = String(port);
