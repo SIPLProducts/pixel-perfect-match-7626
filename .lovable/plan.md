@@ -22,6 +22,6 @@
 ## 5. Clear Asset Master data before a fresh SAP sync
 Current data: 13,911 assets (9,579 from SAP, 4,332 added manually or by Excel), 277 QR print records.
 - Take a copy of the asset rows first so they can be restored.
-- Delete the assets chosen below; their QR codes, print history, events, assignments and attachments go with them. Assets that have transfers or breakdown requests block deletion, so those records are removed first (or those assets are kept).
+- Delete all 13,911 assets (SAP, manual and Excel); their QR codes, print history, events, assignments and attachments go with them. Their transfers, breakdown requests and verifications are removed first, since they would otherwise block the delete.
 - Warning: QR labels already printed for deleted assets will stop working. The resync creates new QR codes, so those labels must be reprinted.
 - Categories, locations, employees, users and SAP settings stay. You run Sync SAP afterwards.
