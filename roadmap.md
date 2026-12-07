@@ -1,5 +1,7 @@
 # Sharvi Asset360 roadmap
 
+- [x] Show ANLKL Asset Type in the Asset Master filter/table and combined plant filter with separate plant code/name columns; verified live filtering and 23 tests without syncing or deploying (existing plant names await SAP data)
+
 - [x] Optimize SAP sync to 100-record CTE batches, preserve identities/manual assets, map new SAP fields, and verify atomic retry checkpoints without a full sync
 
 - [x] Add six-hour all-plant SAP sync for every configured workspace, with overlap protection, run history, Assets status, manual-sync tracking, and self-hosted scheduling

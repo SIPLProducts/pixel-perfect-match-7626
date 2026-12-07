@@ -25,3 +25,25 @@ export function sapFieldValue(fields: unknown, key: string): string {
   if (v === null || v === undefined || v === "") return "—";
   return typeof v === "number" ? new Intl.NumberFormat("en-IN", { maximumFractionDigits: 6 }).format(v) : String(v);
 }
+
+type AssetClassification = { source?: string; asset_type?: string | null; plant?: string | null; sap_fields?: unknown };
+const fieldText = (fields: unknown, key: string): string => {
+  if (!fields || typeof fields !== "object") return "";
+  const value = (fields as Record<string, unknown>)[key];
+  return value == null ? "" : String(value).trim();
+};
+/** Presentation only: read stored SAP values without rewriting asset identities or classifications. */
+export function assetRegisterType(asset: AssetClassification): string {
+  return (asset.source === "sap" ? fieldText(asset.sap_fields, "ANLKL") : "") || asset.asset_type?.trim() || "";
+}
+export function assetRegisterPlant(asset: AssetClassification): { code: string; name: string; label: string } {
+  const stored = asset.plant?.trim() || "";
+  const separator = stored.indexOf(" - ");
+  const storedCode = separator < 0 ? stored : stored.slice(0, separator).trim();
+  const storedName = separator < 0 ? "" : stored.slice(separator + 3).trim();
+  const sapCode = asset.source === "sap" ? fieldText(asset.sap_fields, "WERKS") : "";
+  const sapName = asset.source === "sap" ? fieldText(asset.sap_fields, "PLT_NAME") : "";
+  const code = sapCode || (sapName && stored === sapName ? "" : storedCode);
+  const name = sapName || storedName;
+  return { code, name, label: code && name ? `${code} - ${name}` : code || name };
+}
