@@ -37,9 +37,10 @@ The Asset Master table shows exactly the 27 headings of the uploaded "Format for
 Value-bucket keys (BTR…) are read from your sample record (51,500 acquisition, −35,106 accumulated dep., 16,394 start, 13,131 end). Trns.AccDep is unclear; I'll take it from BTR7 unless you confirm otherwise. Each mapping lives in one list, so changing a bucket later is a single edit.
 
 ## Steps
-1. Save the new SAP keys (PRCTR_NAME, KOSTL_NAME, SUP_NAME, ASSTYP_DESC, INVNR, BTR values) from every synced record. Existing asset IDs, QR codes and manual assets stay untouched.
-2. Asset Master table: the 27 Excel columns in the same order, then the QR count, status and actions. The existing Columns chooser still lets each user hide columns.
-3. Excel download of the Asset Master uses the same 27 headings in the same order.
+1. Database: store every key of the SAP response for each asset (the full record, including all BTR1–BTR25, ZZ… and name fields), so nothing from SAP is lost. Existing asset IDs, QR codes and manual assets stay untouched.
+2. Asset Master table: only the 27 Excel columns in the same order (other SAP keys stay in the database, not on screen), then the QR count, status and actions. The existing Columns chooser still lets each user hide columns.
+3. Excel download of the Asset Master uses exactly the same 27 headings in the same order.
+3a. Filters: a dropdown for each Excel column (Plant shows "code - name"), with only values that exist in the data, each value listed once.
 4. Look and feel: sticky header and first column, right-aligned amounts in Indian number format (₹), dates as DD-MM-YYYY, alternating row shading, compact status chips, horizontal scroll that keeps the filters in view, and a cleaner filter bar (Plant "code - name", Asset Type, Location, Status).
 5. Tests for the mapping (sample record → expected column values).
 6. You run Sync SAP; older records get the new columns filled on that sync.
