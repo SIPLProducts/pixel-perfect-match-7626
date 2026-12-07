@@ -1,3 +1,4 @@
+import { readAllRows } from "./read-all-rows";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -172,9 +173,11 @@ export const startSapSyncRun = createServerFn({ method: "POST" }).middleware([re
   .handler(async ({ context, data }) => {
     const org = await callerAdmin(context.supabase, context.userId);
     const run = await beginSapSyncRun(org, "manual", data.totalRecords, context.userId, data.resumeId);
-    const { count, error } = await context.supabase.from("sap_sync_batches").select("batch_index", { count: "exact", head: true }).eq("run_id", run.id).eq("organization_id", org);
+    const { data: committed, error } = await readAllRows((from, to) => context.supabase.from("sap_sync_batches").select("batch_index").eq("run_id", run.id).eq("organization_id", org).order("batch_index").range(from, to));
     if (error) throw new Error("Could not read committed SAP batches");
-    return { id: run.id, nextBatchIndex: count ?? 0, processed: run.processed_records, inserted: run.inserted_count, updated: run.updated_count, skipped: run.skipped_count };
+    // Batches save in parallel, so committed indexes may have gaps; the client skips exactly these.
+    const committedIndexes = committed.map(b => b.batch_index);
+    return { id: run.id, committedIndexes, nextBatchIndex: committedIndexes.length, processed: run.processed_records, inserted: run.inserted_count, updated: run.updated_count, skipped: run.skipped_count };
   });
 
 export const finishSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])

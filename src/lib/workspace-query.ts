@@ -27,8 +27,11 @@ export const workspaceAssetsQueryOptions = (userId: string) => queryOptions({
     if (!response.ok) throw new Error("Assets could not be loaded");
     return (await response.json()).assets;
   },
-  staleTime: 60_000,
-  refetchInterval: WORKSPACE_FALLBACK_MS,
+  // The register is large: keep showing cached rows between screens and refresh quietly every 5 minutes.
+  staleTime: 5 * 60_000,
+  gcTime: 30 * 60_000,
+  placeholderData: (previous) => previous,
+  refetchInterval: 5 * WORKSPACE_FALLBACK_MS,
   refetchIntervalInBackground: false,
   refetchOnWindowFocus: false,
   retry: 1,

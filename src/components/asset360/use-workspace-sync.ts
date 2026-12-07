@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { workspaceSubscriptions } from "@/lib/workspace-sync";
+import { isBulkSyncing, workspaceSubscriptions } from "@/lib/workspace-sync";
 
 export function useWorkspaceSync(organizationId: string | undefined, userId: string) {
   const client = useQueryClient();
@@ -14,7 +14,7 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
     let refreshing = false;
     let dirty = false;
     const refresh = async () => {
-      if (disposed || !navigator.onLine) return;
+      if (disposed || !navigator.onLine || isBulkSyncing()) return;
       dirty = true;
       if (refreshing) return;
       refreshing = true;

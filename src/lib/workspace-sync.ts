@@ -9,3 +9,8 @@ export function workspaceSubscriptions(organizationId: string, userId: string) {
     { table: "user_roles", filter: `user_id=eq.${userId}` },
   ];
 }
+/** While a SAP sync writes batches, live asset changes skip full-register reloads; the sync refreshes once at the end. */
+let bulkSyncDepth = 0;
+export const beginBulkSync = () => { bulkSyncDepth += 1; };
+export const endBulkSync = () => { bulkSyncDepth = Math.max(0, bulkSyncDepth - 1); };
+export const isBulkSyncing = () => bulkSyncDepth > 0;

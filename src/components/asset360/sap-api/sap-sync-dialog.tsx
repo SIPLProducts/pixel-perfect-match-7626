@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { LoaderCircle, RefreshCw } from "lucide-react";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PlantMultiSelect } from "@/components/asset360/shared/plant-multi-select";
 import { Progress } from "@/components/ui/progress";
 import { fetchSapData, finishSapSyncRun, getSapSettings, startSapSyncRun, syncSapAssets } from "@/lib/sap-api.functions";
+import { beginBulkSync, endBulkSync } from "@/lib/workspace-sync";
 import { mapSapRows, retrySapBatch, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
 import { selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
 import type { SapDataResult } from "@/lib/sap-api";
@@ -26,12 +27,15 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const [phase, setPhase] = useState<Phase>("idle"); const [rows, setRows] = useState<SapRow[]>([]);
   const [plantSel, setPlantSel] = useState<string[]>([]); const [done, setDone] = useState(0); const [totals, setTotals] = useState({ inserted: 0, updated: 0, skipped: 0 });
   const cancel = useRef(false);
+  const [fetchStart, setFetchStart] = useState(0); const [now, setNow] = useState(0);
+  useEffect(() => { if (phase !== "fetching") return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [phase]);
+  const elapsed = Math.max(0, Math.floor((now - fetchStart) / 1000));
   const resume = useRef<{ id: string; rows: ReturnType<typeof mapSapRows> } | null>(null);
   const plants = useMemo(() => Array.from(new Set(rows.map(r => String(r["WERKS"] ?? "").trim()).filter(Boolean))).sort(), [rows]);
   const selected = useMemo(() => mapSapRows(plantSel.length === 0 ? rows : rows.filter(r => plantSel.includes(String(r["WERKS"] ?? "").trim()))), [rows, plantSel]);
 
   async function fetchRows() {
-    if (!endpoint) return; setPhase("fetching");
+    if (!endpoint) return; setPhase("fetching"); setFetchStart(Date.now());
     try {
       const response = await run({ data: { endpointId: endpoint.id } });
       if (!response.ok) throw new Error("SAP results could not be loaded. Please try again.");
@@ -42,7 +46,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     catch (e) { toast.error((e as Error).message); setPhase("idle"); }
   }
   async function start() {
-    cancel.current = false; setPhase("syncing"); setDone(0); setTotals({ inserted: 0, updated: 0, skipped: 0 });
+    cancel.current = false; setPhase("syncing"); beginBulkSync(); setDone(0); setTotals({ inserted: 0, updated: 0, skipped: 0 });
     const t = { inserted: 0, updated: 0, skipped: 0 }; let runId: string | undefined;
     try {
       const previous = resume.current?.rows === selected ? resume.current : null;
@@ -51,11 +55,18 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       resume.current = { id: runId, rows: selected };
       Object.assign(t, { inserted: started.inserted, updated: started.updated, skipped: started.skipped });
       setTotals({ ...t }); setDone(started.processed);
-      for (let i = started.nextBatchIndex * SAP_SYNC_BATCH; i < selected.length && !cancel.current; i += SAP_SYNC_BATCH) {
-        const batchRunId = runId;
-        const r = await retrySapBatch(() => sync({ data: { rows: selected.slice(i, i + SAP_SYNC_BATCH), runId: batchRunId, batchIndex: i / SAP_SYNC_BATCH } }));
-        t.inserted += r.inserted; t.updated += r.updated; t.skipped += r.skipped; setTotals({ ...t }); setDone(Math.min(selected.length, i + SAP_SYNC_BATCH));
-      }
+      // Batch receipts are keyed by run and index, so up to 3 batches can save at once safely.
+      const batchRunId = runId; const committed = new Set(started.committedIndexes); let next = 0; let processed = started.processed;
+      const total = Math.ceil(selected.length / SAP_SYNC_BATCH);
+      const worker = async () => {
+        while (!cancel.current && next < total) {
+          const index = next++; if (committed.has(index)) continue; const slice = selected.slice(index * SAP_SYNC_BATCH, (index + 1) * SAP_SYNC_BATCH);
+          const r = await retrySapBatch(() => sync({ data: { rows: slice, runId: batchRunId, batchIndex: index } }));
+          t.inserted += r.inserted; t.updated += r.updated; t.skipped += r.skipped; processed += slice.length;
+          setTotals({ ...t }); setDone(Math.min(selected.length, processed));
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
       await finishRun({ data: { runId, status: cancel.current ? "cancelled" : "completed" } });
       if (!cancel.current) resume.current = null;
       toast.success(`SAP sync ${cancel.current ? "stopped" : "finished"}: ${t.inserted} added, ${t.updated} updated`);
@@ -64,7 +75,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       if (runId) await finishRun({ data: { runId, status: "failed", error: message.slice(0, 500) } }).catch(() => undefined);
       toast.error(message);
     } finally {
-      setPhase("done");
+      endBulkSync(); setPhase("done");
       void queryClient.invalidateQueries({ queryKey: ["workspace"] });
       void queryClient.invalidateQueries({ queryKey: ["sap-sync-status"] });
     }
@@ -77,12 +88,12 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         : !endpoint ? <p className="text-sm text-muted-foreground">No active SAP API. Add one in SAP API Settings.</p>
         : <div className="space-y-4">
           <p className="text-sm">Source: <b>{endpoint.name}</b></p>
-          {(phase === "idle" || phase === "fetching") && <Button variant="hero" className="w-full" onClick={fetchRows} disabled={phase === "fetching"}>{phase === "fetching" ? <><LoaderCircle className="animate-spin" />Loading from SAP… this can take a minute</> : <><RefreshCw />Load assets from SAP</>}</Button>}
+          {(phase === "idle" || phase === "fetching") && <Button variant="hero" className="w-full" onClick={fetchRows} disabled={phase === "fetching"}>{phase === "fetching" ? <><LoaderCircle className="animate-spin" />Fetching from SAP… {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")} (large registers take 3–5 min)</> : <><RefreshCw />Load assets from SAP</>}</Button>}
           {phase !== "idle" && phase !== "fetching" && <>
             <p className="text-sm text-muted-foreground">{rows.length.toLocaleString()} records received from SAP.</p>
             <PlantMultiSelect plants={plants} value={plantSel} onChange={setPlantSel} disabled={phase === "syncing"} prefix="Plant " />
             {phase !== "ready" && <div className="space-y-2"><Progress value={selected.length ? (done / selected.length) * 100 : 0} /><p className="text-xs text-muted-foreground">{done.toLocaleString()} of {selected.length.toLocaleString()} · {totals.inserted} added · {totals.updated} updated{totals.skipped ? ` · ${totals.skipped} skipped (ID used by a manual asset)` : ""}</p></div>}
-            {phase === "syncing" ? <Button variant="outline" className="w-full" onClick={() => { cancel.current = true; }}>Stop after this batch</Button>
+            {phase === "syncing" ? <Button variant="outline" className="w-full" onClick={() => { cancel.current = true; }}>Stop after current batches</Button>
               : <Button variant="hero" className="w-full" onClick={start} disabled={!selected.length}>{phase === "done" ? (resume.current?.rows === selected ? "Resume sync" : "Sync again") : `Sync ${selected.length.toLocaleString()} assets`}</Button>}
           </>}
         </div>}
