@@ -1,0 +1,78 @@
+import { useMemo, useState } from "react";
+import { Pencil, Search, Settings, SlidersHorizontal, X, QrCode } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { MultiSelectFilter } from "@/components/asset360/shared/plant-multi-select";
+import { assetRegisterColumns, registerDisplayValue, registerFilterOptions } from "@/lib/asset-register-columns";
+import { assetSapStatus } from "@/lib/report-builders";
+
+type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | null; sap_fields?: unknown } & Record<string, unknown>;
+const headings = assetRegisterColumns.map((c) => c.heading);
+const PRIMARY = ["Plant", "Asset Class", "Location", "Cost Center"];
+
+export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels }: {
+  assets: T[]; allAssets: T[]; search: string; setSearch: (s: string) => void; hidden: string[]; onHiddenChange: (n: string[]) => void;
+  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void;
+}) {
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [status, setStatus] = useState<string[]>([]);
+  const [more, setMore] = useState(false);
+  const [page, setPage] = useState(0);
+  const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => c.kind !== "number").map((c) => {
+    let values = registerFilterOptions(allAssets, c);
+    if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const name = registerDisplayValue(a, assetRegisterColumns[1]!); if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
+    return [c.heading, values.map((v) => ({ value: v, label: v }))];
+  })) as Record<string, { value: string; label: string }[]>, [allAssets]);
+  const statusOptions = useMemo(() => Array.from(new Set(allAssets.map((a) => assetSapStatus(a as never)))).sort().map((s) => ({ value: s, label: s.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase()) })), [allAssets]);
+  const active = Object.entries(filters).filter(([, v]) => v.length);
+  const q = search.toLowerCase();
+  const shown = assets.filter((a) => (!q || [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a, c))].some((v) => String(v).toLowerCase().includes(q)))
+    && (status.length === 0 || status.includes(assetSapStatus(a as never)))
+    && active.every(([h, vals]) => vals.includes(registerDisplayValue(a, assetRegisterColumns.find((c) => c.heading === h)!))));
+  const pageCount = Math.max(1, Math.ceil(shown.length / 100)); const current = Math.min(page, pageCount - 1);
+  const rows = shown.slice(current * 100, current * 100 + 100);
+  const visible = assetRegisterColumns.filter((c) => !hidden.includes(c.heading));
+  const setFilter = (h: string, v: string[]) => { setFilters((f) => ({ ...f, [h]: v })); setPage(0); };
+  const hasFilters = Boolean(search) || status.length > 0 || active.length > 0;
+  const reset = () => { setSearch(""); setFilters({}); setStatus([]); setPage(0); };
+  const picked = shown.filter((a) => selected.includes(a.id));
+  const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" />;
+
+  return <div className="overflow-hidden rounded-xl border border-glass-border bg-glass soft-enter">
+    <div className="sticky top-0 z-20 border-b border-glass-border bg-card/80 p-4 backdrop-blur">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
+        <Button variant={more ? "secondary" : "outline"} onClick={() => setMore(!more)}><SlidersHorizontal />More filters{active.length ? ` (${active.length})` : ""}</Button>
+        <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
+        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline"><Settings />Columns{hidden.length ? ` (${headings.length - hidden.length}/${headings.length})` : ""}</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto"><div className="px-2 py-1"><Button size="sm" variant="ghost" onClick={() => onHiddenChange([])}>Show all</Button></div><DropdownMenuSeparator />
+            {headings.map((h) => <label key={h} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent/60"><input type="checkbox" className="size-4 accent-primary" checked={!hidden.includes(h)} onChange={(e) => onHiddenChange(e.target.checked ? hidden.filter((x) => x !== h) : [...hidden, h])} />{h}</label>)}
+          </DropdownMenuContent></DropdownMenu>
+        <Button variant="outline" onClick={() => onLabels(picked)} disabled={!picked.length}><QrCode />QR labels ({picked.length})</Button>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
+      {more && <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-5">{assetRegisterColumns.filter((c) => c.kind !== "number" && !PRIMARY.includes(c.heading)).map((c) => filterFor(c.heading))}</div>}
+    </div>
+    <div className="max-h-[70vh] overflow-auto">
+      <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
+        <thead className="sticky top-0 z-10 bg-muted text-[10px] uppercase tracking-wider text-muted-foreground"><tr>
+          <th className="sticky left-0 z-20 bg-muted px-3 py-3"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
+          <th className="sticky left-10 z-20 border-r border-border bg-muted px-3 py-3 font-semibold">Asset ID</th>
+          {visible.map((c) => <th key={c.heading} className={`whitespace-nowrap px-3 py-3 font-semibold ${c.kind === "number" ? "text-right" : ""}`}>{c.heading}</th>)}
+          <th className="px-3 py-3 text-right font-semibold">QR prints</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3" />
+        </tr></thead>
+        <tbody>{rows.map((a, i) => { const st = assetSapStatus(a as never); const zebra = i % 2 ? "bg-card/40" : "bg-card"; return <tr key={a.id} onClick={() => onAsset(a)} className={`group cursor-pointer ${zebra} hover:bg-accent/50`}>
+          <td className={`sticky left-0 z-[1] border-t border-border px-3 py-2.5 ${zebra} group-hover:bg-accent`} onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${a.asset_id}`} className="size-4 accent-primary" checked={selected.includes(a.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, a.id] : selected.filter((id) => id !== a.id))} /></td>
+          <td className={`sticky left-10 z-[1] whitespace-nowrap border-r border-t border-border px-3 py-2.5 font-mono font-semibold text-primary ${zebra} group-hover:bg-accent`}>{a.asset_id}</td>
+          {visible.map((c) => { const v = registerDisplayValue(a, c); return <td key={c.heading} className={`border-t border-border px-3 py-2.5 ${c.kind === "number" ? "whitespace-nowrap text-right tabular-nums" : c.heading === "Asset Description" ? "min-w-72 font-medium" : "whitespace-nowrap"} ${v === "—" ? "text-muted-foreground/60" : ""} ${c.kind === "number" && v.startsWith("-") ? "text-destructive" : ""}`}>{v}</td>; })}
+          <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">{a.qr_print_count ?? 0}</td>
+          <td className="border-t border-border px-3 py-2.5"><span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${st === "active" ? "bg-success/15 text-success" : st === "inactive" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>{st.replace(/_/g, " ")}</span></td>
+          <td className="border-t border-border px-3 py-2.5" onClick={(e) => e.stopPropagation()}><Button size="sm" variant="ghost" aria-label={`Edit ${a.asset_id}`} onClick={() => onEdit(a)}><Pencil /></Button></td>
+        </tr>; })}
+        {rows.length === 0 && <tr><td colSpan={visible.length + 5} className="p-10 text-center text-sm text-muted-foreground">No assets match these filters.</td></tr>}</tbody>
+      </table>
+    </div>
+    <div className="flex items-center justify-between border-t border-border p-4 text-xs text-muted-foreground"><span>{shown.length} of {allAssets.length} assets · page {current + 1} of {pageCount}</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={current + 1 >= pageCount} onClick={() => setPage(current + 1)}>Next</Button></div></div>
+  </div>;
+}
