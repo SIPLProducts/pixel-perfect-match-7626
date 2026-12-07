@@ -28,3 +28,12 @@ describe("Asset register classification", () => {
     assert.deepEqual(assetRegisterPlant({ source: "sap", plant: "Hyderabad", sap_fields: { PLT_NAME: "Hyderabad" } }), { code: "", name: "Hyderabad", label: "Hyderabad" });
   });
 });
+
+import { plantNamesByCode, resolvedPlant } from "./sap-report-fields";
+it("code-only plant rows reuse the short name from another asset with the same code", () => {
+  const assets = [{ plant: "1100" }, { plant: "1100 - HBL NCPP-SHPT" }];
+  const names = plantNamesByCode(assets);
+  const labels = new Set(assets.map(a => resolvedPlant(a, names).label));
+  assert.deepEqual([...labels], ["1100 - HBL NCPP-SHPT"]);
+  assert.equal(resolvedPlant({ plant: "1100" }, names).key, "1100");
+});

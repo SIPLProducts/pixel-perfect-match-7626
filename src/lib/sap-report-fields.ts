@@ -47,3 +47,21 @@ export function assetRegisterPlant(asset: AssetClassification): { code: string; 
   const name = sapName || storedName;
   return { code, name, label: code && name ? `${code} - ${name}` : code || name };
 }
+
+/** Plant code → short name, taken from any asset that carries the name, so code-only rows share one entry. */
+export function plantNamesByCode(assets: AssetClassification[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const asset of assets) {
+    const plant = assetRegisterPlant(asset);
+    if (plant.code && plant.name && !names.has(plant.code)) names.set(plant.code, plant.name);
+  }
+  return names;
+}
+
+/** Resolves a plant using the shared code→name lookup; filter key is the code (or name when no code). */
+export function resolvedPlant(asset: AssetClassification, names: Map<string, string>): { key: string; code: string; name: string; label: string } {
+  const plant = assetRegisterPlant(asset);
+  const name = plant.name || (plant.code ? names.get(plant.code) ?? "" : "");
+  const label = plant.code && name ? `${plant.code} - ${name}` : plant.code || name;
+  return { key: plant.code || name, code: plant.code, name, label };
+}
