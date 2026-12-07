@@ -35,3 +35,7 @@ it("preserves the original SAP status without setting application status", () =>
   assert.equal(mapped.sap_fields["ZASSET_STAT"], " REL ");
   assert.equal("status" in mapped, false);
 });
+it("maps SERNR to serial_number and ignores blank values", () => {
+  assert.equal(mapSapRow({ ANLN1: "7", SERNR: " SN-9901 " })?.serial_number, "SN-9901");
+  assert.equal(mapSapRow({ ANLN1: "7", SERNR: "   " })?.serial_number, null);
+});
