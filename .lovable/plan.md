@@ -22,3 +22,7 @@ For SAP assets, fields like Asset type and Profit center are stored only inside 
 - In `AssetDetail` (`workspace.tsx`), render section 2 from `assetRegisterColumns` + `registerDisplayValue`, using full `sap_fields` from `getWorkspaceAssetSapDetails` (falls back to the list projection, then typed columns via existing `fallback`).
 - Section 3 reads SAP keys `ASSTYP_DESC`/`ZASSET_TYPE`, `ZASSET_CAT`, `ZASSET_STAT`, `BUKRS`, with typed-column fallback; filter out empty values.
 - No database, sync or save changes; edit form untouched.
+
+## No duplicate fields
+- Every field appears only once in the panel. If a value is already in the header or the Asset register section (for example Asset Description, Serial Number, Plant, Supplier Name, values and dates), it is not repeated in Other details.
+- Duplicates are removed by field meaning, not just by name, so "Installation date" and "Capitalized On" or "Supplier" and "Supplier Name" don't both appear.
