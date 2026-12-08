@@ -154,4 +154,4 @@ function Info({label,value}:{label:string;value:string|null|undefined}){return <
 
 function pretty(value:string){return value.replaceAll("_"," ").replace(/\b\w/g,char=>char.toUpperCase())}
 
-function SapSyncButton(){const [open,setOpen]=useState(false);const {user}=getRouteApi("/_authenticated").useRouteContext();const busy=useSyncExternalStore(subscribeBulkSync,()=>isBulkSyncing(user.id),()=>false);return <><Button variant="outline" disabled={busy} onClick={()=>setOpen(true)}><RefreshCw/>Sync SAP</Button><SapSyncDialog open={open} onOpenChange={setOpen}/></>}
+function SapSyncButton(){const [open,setOpen]=useState(false);const {user}=getRouteApi("/_authenticated").useRouteContext();const busy=useSyncExternalStore(subscribeBulkSync,()=>isBulkSyncing(user.id),()=>false);return <><Button disabled={busy} onClick={()=>setOpen(true)}><RefreshCw/>Sync SAP</Button><SapSyncDialog open={open} onOpenChange={setOpen}/></>}

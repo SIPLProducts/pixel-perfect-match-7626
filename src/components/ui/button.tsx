@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        gradientOutline:
+          "border border-transparent text-primary shadow-sm [background:linear-gradient(var(--color-background),var(--color-background))_padding-box,linear-gradient(90deg,#2563EB,#7C3AED)_border-box] hover:text-primary-foreground hover:[background:linear-gradient(90deg,#2563EB,#7C3AED)_border-box]",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
