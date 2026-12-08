@@ -2,3 +2,5 @@
 - First-login changes use server-only app_metadata.must_change_password (not user-editable); protected server functions use requireAppAuth (src/lib/app-auth.ts) to refuse flagged accounts.
 - getWorkspaceData (no assets) and getWorkspaceAssets return plain JSON Responses parsed in workspace-query.ts; assets load in a separate background query so the workspace opens without waiting for 25k+ rows, which also exceed the serializer's output limit.
 - Asset Master classification uses pure helpers in sap-report-fields.ts for both filter values and table cells, so stored SAP codes and names stay consistent without rewriting records.
+- Load large asset registers through lean authenticated tenant pages, with a separate first-page preview and user/tenant-keyed expiring device cache cleared on logout; only complete collections drive exports and reports.
+- Manual SAP saves use a three-slot pool, gap-aware receipts and settled failure drainage while the database run lock keeps each receipt atomic; this prevents finalization racing unfinished writes.

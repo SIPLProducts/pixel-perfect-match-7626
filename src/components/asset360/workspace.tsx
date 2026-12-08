@@ -74,26 +74,33 @@ export function Workspace({ carPage = false }: { carPage?: boolean }) {
   const [active, setActive] = useState("dashboard"); const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const [importOpen, setImportOpen] = useState(false); const [editingAsset, setEditingAsset] = useState<Asset | null>(null); const [search, setSearch] = useState(""); const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
+  const filtered = useMemo(() => {
+    const assets = assetsQuery.data ?? previewQuery.data ?? [];
+    if (!search) return assets;
+    const q = search.toLowerCase();
+    return assets.filter(asset => [asset.asset_id, asset.name, asset.serial_number, asset.manufacturer, asset.model, assetRegisterType(asset), assetRegisterPlant(asset).label, asset.company_code, ...assetErpFields.map(field => String(asset[field.column] ?? ""))].some(field => field?.toLowerCase().includes(q)));
+  }, [assetsQuery.data, previewQuery.data, search]);
   if (query.isLoading) return <LoadingScreen />;
    if (query.error && !query.data) return <ErrorScreen message={query.error.message} retry={() => query.refetch()} />;
   if (query.data?.needsOnboarding) return query.data.deactivated ? <DeactivatedScreen /> : <Onboarding />;
   const data = { ...(query.data as WorkspaceData), assets: assetsQuery.data ?? [] } as WorkspaceData;
-  const assetsLoading = assetsQuery.isPending;
+  const assetsLoading = assetsQuery.data === undefined;
   const title = carPage ? ["QRmyCAR", "Vehicle register and parking messages."] : pageCopy[active] ?? pageCopy["dashboard"] ?? ["Dashboard", "Your asset operations at a glance."];
-  const filtered = (active === "assets" ? assetsQuery.data ?? previewQuery.data ?? [] : data.assets).filter((asset) => [asset.asset_id, asset.name, asset.serial_number, asset.manufacturer, asset.model, assetRegisterType(asset), assetRegisterPlant(asset).label, asset.company_code, ...assetErpFields.map(field => String(asset[field.column] ?? ""))].some((field) => field?.toLowerCase().includes(search.toLowerCase())));
+
   return <div className="app-backdrop min-h-screen">
     <Sidebar data={data} active={carPage ? "qrmycar" : active} setActive={(id) => {if (carPage) { void navigate({to:"/dashboard"}); } else setActive(id);setMobileOpen(false)}} collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}/>
     <div className={`min-h-screen transition-[margin] duration-200 ${collapsed ? "lg:ml-[76px]" : "lg:ml-[248px]"}`}>
-      <Topbar data={data} assets={data.assets} syncStatus={bulkSyncing ? "Syncing assets…" : assetsLoading ? "Loading assets…" : query.isRefetchError || assetsQuery.isError ? "Updates unavailable" : query.isFetching || assetsQuery.isFetching ? "Updating…" : syncStatus} onMenu={() => setMobileOpen(true)} onSelectAsset={(asset) => { setSelectedAsset(asset); setActive("assets"); }} />
+      <Topbar data={data} assets={data.assets} syncStatus={bulkSyncing ? "Syncing assets…" : assetsQuery.isError ? "Updates unavailable" : assetsLoading ? "Loading assets…" : query.isRefetchError || assetsQuery.isError ? "Updates unavailable" : query.isFetching || assetsQuery.isFetching ? "Updating…" : syncStatus} onMenu={() => setMobileOpen(true)} onSelectAsset={(asset) => { setSelectedAsset(asset); setActive("assets"); }} />
       <main className="mx-auto max-w-[1600px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Operations center</p><h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]}</h1>{!editingAsset && !importOpen && <p className="mt-1 text-sm text-muted-foreground">{title[1]}</p>}</div>{!carPage && !editingAsset && !importOpen && <PageActions active={active} onImport={()=>setImportOpen(true)} data={data} assets={data.assets}/>}</div>
+        {assetsQuery.isError && <div role="alert" className="mb-4 flex items-center gap-3 text-sm text-destructive">Assets could not be refreshed.<Button variant="outline" onClick={() => void assetsQuery.refetch()}>Retry</Button></div>}
         {importOpen && <AssetImport data={data} onClose={()=>setImportOpen(false)}/>}
         {editingAsset && <AssetForm key={editingAsset.id} data={data} asset={editingAsset} onClose={()=>setEditingAsset(null)}/>}
-        <div hidden={Boolean(editingAsset) || importOpen}>{active === "dashboard" ? <Dashboard data={data} setActive={setActive} onAsset={setSelectedAsset}/> : active === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : active === "maintenance" ? <ServiceRequests data={data}/> : active === "transfers" ? <Transfers data={data}/> : active === "categories" ? <Categories data={data}/> : active === "locations" ? <Locations data={data}/> : active === "employees" ? <Employees data={data}/> : <ModulePage id={active} data={data}/>}</div> 
+        <div hidden={Boolean(editingAsset) || importOpen}>{active === "dashboard" ? (assetsLoading ? <div className="grid min-h-72 place-items-center" role="status"><LoaderCircle className="size-6 animate-spin text-primary"/><span className="text-sm text-muted-foreground">Loading assets…</span></div> : <Dashboard data={data} setActive={setActive} onAsset={setSelectedAsset}/>) : active === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : active === "maintenance" ? <ServiceRequests data={data}/> : active === "transfers" ? <Transfers data={data}/> : active === "categories" ? <Categories data={data}/> : active === "locations" ? <Locations data={data}/> : active === "employees" ? <Employees data={data}/> : <ModulePage id={active} data={data}/>}</div> 
       </main>
     </div>
     {carPage ? <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden"><Button asChild variant="secondary" className="w-full"><Link to="/dashboard">Back to Asset360</Link></Button></div> : <MobileNav active={active} setActive={setActive}/>}
-    <AssetDetail printHistory={data.qrPrintHistory} attachments={data.attachments} asset={data.assets.find(asset=>asset.id===selectedAsset?.id) ?? null} onClose={() => setSelectedAsset(null)} onEdit={asset=>{setSelectedAsset(null);setEditingAsset(asset);setActive("assets");}}/>
+    <AssetDetail printHistory={data.qrPrintHistory} attachments={data.attachments} asset={data.assets.find(asset=>asset.id===selectedAsset?.id) ?? selectedAsset} onClose={() => setSelectedAsset(null)} onEdit={asset=>{setSelectedAsset(null);setEditingAsset(asset);setActive("assets");}}/>
   </div>;
 }
 
@@ -139,4 +146,4 @@ function Info({label,value}:{label:string;value:string|null|undefined}){return <
 
 function pretty(value:string){return value.replaceAll("_"," ").replace(/\b\w/g,char=>char.toUpperCase())}
 
-function SapSyncButton(){const [open,setOpen]=useState(false);return <><Button variant="outline" onClick={()=>setOpen(true)}><RefreshCw/>Sync SAP</Button><SapSyncDialog open={open} onOpenChange={setOpen}/></>}
+function SapSyncButton(){const [open,setOpen]=useState(false);const {user}=getRouteApi("/_authenticated").useRouteContext();const busy=useSyncExternalStore(subscribeBulkSync,()=>isBulkSyncing(user.id),()=>false);return <><Button variant="outline" disabled={busy} onClick={()=>setOpen(true)}><RefreshCw/>Sync SAP</Button><SapSyncDialog open={open} onOpenChange={setOpen}/></>}

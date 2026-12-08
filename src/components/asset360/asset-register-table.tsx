@@ -40,7 +40,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
 
   return <div className="overflow-hidden rounded-xl border border-glass-border bg-glass soft-enter">
     <div className="sticky top-0 z-20 border-b border-glass-border bg-card/80 p-4 backdrop-blur">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
         <Button variant="glass" disabled={loading} onClick={() => void exportAssetRegisterXlsx(shown, { columns: visible, workspace: workspace ?? "HBL Asset360", status: (a) => assetSapStatus(a as never) })}><Download />Export</Button>
@@ -50,14 +50,14 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
           </DropdownMenuContent></DropdownMenu>
         <Button variant="outline" onClick={() => onLabels(picked)} disabled={loading || !picked.length}><QrCode />QR labels ({picked.length})</Button>
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter disabled={loading} label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
     </div>
     {loading && <p role="status" className="border-b border-border px-4 py-2 text-xs text-muted-foreground">Loading remaining assets…</p>}
     <div className="max-h-[70vh] overflow-auto">
       <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
-        <thead className="sticky top-0 z-10 bg-brand-gradient text-[10px] uppercase tracking-wider text-white"><tr>
-          <th className="sticky left-0 z-20 bg-[#2563EB] px-3 py-3"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
-          <th className="sticky left-10 z-20 border-r border-white/20 bg-[#2563EB] px-3 py-3 font-semibold">Asset ID</th>
+        <thead className="sticky top-0 z-10 bg-brand-gradient text-[10px] uppercase tracking-wider text-primary-foreground"><tr>
+          <th className="sticky left-0 z-20 bg-primary px-3 py-3"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
+          <th className="sticky left-10 z-20 border-r border-primary-foreground/20 bg-primary px-3 py-3 font-semibold">Asset ID</th>
           {visible.map((c) => <th key={c.heading} className={`whitespace-nowrap px-3 py-3 font-semibold ${c.kind === "number" ? "text-right" : ""}`}>{c.heading}</th>)}
           <th className="px-3 py-3 text-right font-semibold">QR prints</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3" />
         </tr></thead>

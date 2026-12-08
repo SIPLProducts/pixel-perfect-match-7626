@@ -5,9 +5,9 @@ import { assetRegisterColumns, registerRawValue } from "./asset-register-columns
 
 test("all 27 exported SAP values survive the lean register projection", () => {
   const input: Record<string, unknown> = { id: "asset-a", asset_id: "00017" };
-  for (const column of assetRegisterColumns) input[`sap_${column.sapKey}`] = `000-${column.sapKey}`;
+  for (const column of assetRegisterColumns) input[`sap_${column.sapKey}`] = column.kind === "number" ? 1250.5 : `000-${column.sapKey}`;
   const row = restoreListSapFields(input);
-  for (const column of assetRegisterColumns) assert.equal(registerRawValue(row, column), `000-${column.sapKey}`);
+  for (const column of assetRegisterColumns) assert.equal(registerRawValue(row, column), column.kind === "number" ? 1250.5 : `000-${column.sapKey}`);
   assert.equal(row["asset_id"], "00017");
   assert.equal(Object.keys(row).some(key => key.startsWith("sap_") && key !== "sap_fields"), false);
   assert.ok(assetSapSelect.includes("sap_WERKS:sap_fields->WERKS"));

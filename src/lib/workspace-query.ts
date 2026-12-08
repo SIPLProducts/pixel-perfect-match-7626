@@ -45,7 +45,7 @@ export const workspaceAssetsQueryOptions = (userId: string, organizationId: stri
     }
     const first = await page(0, 100);
     if (signal.aborted) throw new Error("Asset loading cancelled");
-    client.setQueryData(assetPreviewKey(userId), first.assets);
+    if (!cached) client.setQueryData(assetPreviewKey(userId), first.assets);
     const assets = [...first.assets]; const total = first.total ?? first.assets.length;
     for (let offset = 100; offset < total; offset += 1500) {
       const offsets = [offset, offset + 500, offset + 1000].filter(value => value < total);
