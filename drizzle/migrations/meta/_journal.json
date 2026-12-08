@@ -260,6 +260,13 @@
       "when": 1796692410333,
       "tag": "0036_faster_sap_sync_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796695132320,
+      "tag": "0037_sap_batch_receipt_limit_250",
+      "breakpoints": true
     }
   ]
 }

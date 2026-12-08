@@ -1,0 +1,2 @@
+ALTER TABLE public.sap_sync_batches DROP CONSTRAINT sap_sync_batches_processed_records_check;
+ALTER TABLE public.sap_sync_batches ADD CONSTRAINT sap_sync_batches_processed_records_check CHECK (processed_records >= 1 AND processed_records <= 250);

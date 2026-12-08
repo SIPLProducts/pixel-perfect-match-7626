@@ -33,7 +33,7 @@ before(async () => {
     CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO authenticated,service_role;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.user_id',true),'')::uuid $$;
     CREATE FUNCTION public.is_org_admin(uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT auth.uid() IS NOT NULL $$;`);
-  for (const name of ["0000_create_asset360_core", "0003_add_asset_company_code", "0008_asset_erp_register_fields", "0029_sap_asset_sync", "0030_sap_fields", "0031_sap_sync_runs", "0032_assets_org_created_index", "0033_optimize_sap_sync_batches"]) {
+  for (const name of ["0000_create_asset360_core", "0003_add_asset_company_code", "0008_asset_erp_register_fields", "0029_sap_asset_sync", "0030_sap_fields", "0031_sap_sync_runs", "0032_assets_org_created_index", "0033_optimize_sap_sync_batches", "0034_sap_sync_serial_number", "0035_parallel_sap_batch_receipts", "0036_faster_sap_sync_batches", "0037_sap_batch_receipt_limit_250"]) {
     await db.exec(await readFile(new URL(`../../drizzle/migrations/${name}.sql`, import.meta.url), "utf8"));
   }
   await db.exec(`ALTER TABLE public.user_roles ADD COLUMN active boolean NOT NULL DEFAULT true;
@@ -65,11 +65,20 @@ describe("SAP database batch safety", () => {
     } finally { await db.exec("ROLLBACK; RESET ROLE"); }
   });
 
-  it("rejects 101 records without saving any assets", async () => {
+  it("saves a full 250-row batch and its receipt", async () => {
     await db.exec("BEGIN");
     try {
-      await run(101);
-      await assert.rejects(save(Array.from({ length: 101 }, (_, i) => row(`NEW-${i}`))), /Invalid SAP batch/);
+      await run(250);
+      assert.deepEqual(await save(Array.from({ length: 250 }, (_, i) => row(`FULL-${i}`))), { inserted: 250, updated: 0, skipped: 0 });
+      assert.equal(await scalar<number>("SELECT processed_records AS value FROM public.sap_sync_batches WHERE batch_index=0"), 250);
+    } finally { await db.exec("ROLLBACK; RESET ROLE"); }
+  });
+
+  it("rejects 251 records without saving any assets", async () => {
+    await db.exec("BEGIN");
+    try {
+      await run(251);
+      await assert.rejects(save(Array.from({ length: 251 }, (_, i) => row(`NEW-${i}`))), /Invalid SAP batch/);
     } finally { await db.exec("ROLLBACK; RESET ROLE"); }
     assert.equal(await scalar<number>("SELECT count(*)::int AS value FROM public.assets WHERE asset_id LIKE 'NEW-%'"), 0);
   });
@@ -92,7 +101,7 @@ describe("SAP database batch safety", () => {
   });
 
   it("commits the first batch independently, rolls back a failed second batch and retries it once", async () => {
-    await run(2);
+    await run(251);
     assert.deepEqual(await save([row("COMMITTED-1")]), { inserted: 1, updated: 0, skipped: 0 });
     await db.exec(`RESET ROLE;
       CREATE FUNCTION public.test_fail_receipt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.batch_index=1 THEN RAISE EXCEPTION 'Simulated receipt failure'; END IF; RETURN NEW; END $$;
