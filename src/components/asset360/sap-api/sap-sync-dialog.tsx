@@ -1,3 +1,6 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { saveSapBatches } from "@/lib/sap-sync-pool";
+import { clearRegisterCache } from "@/lib/asset-device-cache";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,6 +21,8 @@ type Phase = "idle" | "fetching" | "ready" | "syncing" | "done";
 
 /** Pulls the ASSET QR API from SAP API Settings and saves rows into the asset register with QR codes. */
 export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
+  const busy = useRef(false);
   const load = useServerFn(getSapSettings); const run = useServerFn(fetchSapData); const sync = useServerFn(syncSapAssets);
   const startRun = useServerFn(startSapSyncRun); const finishRun = useServerFn(finishSapSyncRun);
   const queryClient = useQueryClient();
@@ -35,7 +40,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const selected = useMemo(() => mapSapRows(plantSel.length === 0 ? rows : rows.filter(r => plantSel.includes(String(r["WERKS"] ?? "").trim()))), [rows, plantSel]);
 
   async function fetchRows() {
-    if (!endpoint) return; setPhase("fetching"); setFetchStart(Date.now());
+    if (!endpoint || busy.current) return; busy.current = true; setPhase("fetching"); const began = Date.now(); setFetchStart(began); setNow(began);
     try {
       const response = await run({ data: { endpointId: endpoint.id } });
       if (!response.ok) throw new Error("SAP results could not be loaded. Please try again.");
@@ -44,29 +49,32 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       setRows(r.rows); setPhase("ready");
     }
     catch (e) { toast.error((e as Error).message); setPhase("idle"); }
+    finally { busy.current = false; }
   }
   async function start() {
-    cancel.current = false; setPhase("syncing"); beginBulkSync(); setDone(0); setTotals({ inserted: 0, updated: 0, skipped: 0 });
+    if (busy.current) return; busy.current = true;
+    cancel.current = false; setPhase("syncing"); beginBulkSync(user.id); setDone(0); setTotals({ inserted: 0, updated: 0, skipped: 0 });
     const t = { inserted: 0, updated: 0, skipped: 0 }; let runId: string | undefined;
     try {
+      await queryClient.cancelQueries({ queryKey: ["workspace", user.id] });
+      await clearRegisterCache();
       const previous = resume.current?.rows === selected ? resume.current : null;
       const started = await startRun({ data: { totalRecords: selected.length, ...(previous ? { resumeId: previous.id } : {}) } });
       runId = started.id;
       resume.current = { id: runId, rows: selected };
       Object.assign(t, { inserted: started.inserted, updated: started.updated, skipped: started.skipped });
       setTotals({ ...t }); setDone(started.processed);
-      // Batch receipts are keyed by run and index, so up to 3 batches can save at once safely.
-      const batchRunId = runId; const committed = new Set(started.committedIndexes); let next = 0; let processed = started.processed;
-      const total = Math.ceil(selected.length / SAP_SYNC_BATCH);
-      const worker = async () => {
-        while (!cancel.current && next < total) {
-          const index = next++; if (committed.has(index)) continue; const slice = selected.slice(index * SAP_SYNC_BATCH, (index + 1) * SAP_SYNC_BATCH);
+      const batchRunId = runId; let processed = started.processed;
+      await saveSapBatches({
+        count: Math.ceil(selected.length / SAP_SYNC_BATCH), committed: started.committedIndexes,
+        stopped: () => cancel.current,
+        save: async index => {
+          const slice = selected.slice(index * SAP_SYNC_BATCH, (index + 1) * SAP_SYNC_BATCH);
           const r = await retrySapBatch(() => sync({ data: { rows: slice, runId: batchRunId, batchIndex: index } }));
           t.inserted += r.inserted; t.updated += r.updated; t.skipped += r.skipped; processed += slice.length;
           setTotals({ ...t }); setDone(Math.min(selected.length, processed));
-        }
-      };
-      await Promise.all([worker(), worker(), worker()]);
+        },
+      });
       await finishRun({ data: { runId, status: cancel.current ? "cancelled" : "completed" } });
       if (!cancel.current) resume.current = null;
       toast.success(`SAP sync ${cancel.current ? "stopped" : "finished"}: ${t.inserted} added, ${t.updated} updated`);
@@ -75,20 +83,20 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       if (runId) await finishRun({ data: { runId, status: "failed", error: message.slice(0, 500) } }).catch(() => undefined);
       toast.error(message);
     } finally {
-      endBulkSync(); setPhase("done");
-      void queryClient.invalidateQueries({ queryKey: ["workspace"] });
+      endBulkSync(user.id); busy.current = false; setPhase("done");
+      void queryClient.invalidateQueries({ queryKey: ["workspace", user.id] });
       void queryClient.invalidateQueries({ queryKey: ["sap-sync-status"] });
     }
   }
 
-  return <Dialog open={open} onOpenChange={v => { if (phase !== "syncing") onOpenChange(v); }}>
+  return <Dialog open={open} onOpenChange={v => { if (phase !== "syncing" && phase !== "fetching") onOpenChange(v); }}>
     <DialogContent className="sm:max-w-lg">
       <DialogHeader><DialogTitle>Sync assets from SAP</DialogTitle><DialogDescription>New SAP assets are added with a QR code. Existing SAP assets are updated and keep their QR code. Manually added assets are never changed.</DialogDescription></DialogHeader>
       {settings.isLoading ? <LoaderCircle className="mx-auto size-6 animate-spin text-primary" />
         : !endpoint ? <p className="text-sm text-muted-foreground">No active SAP API. Add one in SAP API Settings.</p>
         : <div className="space-y-4">
           <p className="text-sm">Source: <b>{endpoint.name}</b></p>
-          {(phase === "idle" || phase === "fetching") && <Button variant="hero" className="w-full" onClick={fetchRows} disabled={phase === "fetching"}>{phase === "fetching" ? <><LoaderCircle className="animate-spin" />Fetching from SAP… {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")} (large registers take 3–5 min)</> : <><RefreshCw />Load assets from SAP</>}</Button>}
+          {(phase === "idle" || phase === "fetching") && <Button variant="hero" className="w-full" onClick={fetchRows} disabled={phase === "fetching"}>{phase === "fetching" ? <><LoaderCircle className="animate-spin" />Fetching from SAP… {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")} </> : <><RefreshCw />Load assets from SAP</>}</Button>}
           {phase !== "idle" && phase !== "fetching" && <>
             <p className="text-sm text-muted-foreground">{rows.length.toLocaleString()} records received from SAP.</p>
             <PlantMultiSelect plants={plants} value={plantSel} onChange={setPlantSel} disabled={phase === "syncing"} prefix="Plant " />

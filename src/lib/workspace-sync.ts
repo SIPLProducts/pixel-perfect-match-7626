@@ -9,8 +9,10 @@ export function workspaceSubscriptions(organizationId: string, userId: string) {
     { table: "user_roles", filter: `user_id=eq.${userId}` },
   ];
 }
-/** While a SAP sync writes batches, live asset changes skip full-register reloads; the sync refreshes once at the end. */
-let bulkSyncDepth = 0;
-export const beginBulkSync = () => { bulkSyncDepth += 1; };
-export const endBulkSync = () => { bulkSyncDepth = Math.max(0, bulkSyncDepth - 1); };
-export const isBulkSyncing = () => bulkSyncDepth > 0;
+/** Browser-local, user-keyed sync state; auth remains enforced by every server function. */
+const activeSyncs = new Set<string>();
+const listeners = new Set<() => void>();
+export const subscribeBulkSync = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const beginBulkSync = (userId: string) => { activeSyncs.add(userId); listeners.forEach(listener => listener()); };
+export const endBulkSync = (userId: string) => { activeSyncs.delete(userId); listeners.forEach(listener => listener()); };
+export const isBulkSyncing = (userId: string) => activeSyncs.has(userId);

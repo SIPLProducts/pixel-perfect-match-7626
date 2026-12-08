@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { workspaceSubscriptions } from "./workspace-sync";
+import { beginBulkSync, endBulkSync, isBulkSyncing, workspaceSubscriptions } from "./workspace-sync";
 import { readAllRows } from "./read-all-rows";
 
 test("asset, service and reference updates subscribe only to the active organization", () => {
@@ -25,4 +25,11 @@ test("QRmyCAR subscribes to both saved cars and parking messages exactly once pe
 });
 test("a failed page never returns a misleading partial register", async () => {
   await assert.rejects(readAllRows(async () => ({ data: null, error: { message: "Unavailable" } })), /Unavailable/);
+});
+test("bulk-sync refresh suppression is scoped to the signed-in account and ends cleanly", () => {
+  beginBulkSync("user-a");
+  assert.equal(isBulkSyncing("user-a"), true);
+  assert.equal(isBulkSyncing("user-b"), false);
+  endBulkSync("user-a");
+  assert.equal(isBulkSyncing("user-a"), false);
 });

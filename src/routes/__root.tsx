@@ -1,3 +1,4 @@
+import { clearRegisterCache } from "@/lib/asset-device-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -135,7 +136,7 @@ function RootComponent() {
     });
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") queryClient.removeQueries({ queryKey: ["workspace"] });
+      if (event === "SIGNED_OUT") { queryClient.removeQueries({ queryKey: ["workspace"] }); void clearRegisterCache(); }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

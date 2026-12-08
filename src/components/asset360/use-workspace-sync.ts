@@ -14,12 +14,12 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
     let refreshing = false;
     let dirty = false;
     const refresh = async () => {
-      if (disposed || !navigator.onLine || isBulkSyncing()) return;
+      if (disposed || !navigator.onLine || isBulkSyncing(userId)) return;
       dirty = true;
       if (refreshing) return;
       refreshing = true;
       try {
-        while (dirty && !disposed) {
+        while (dirty && !disposed && !isBulkSyncing(userId)) {
           dirty = false;
           await client.invalidateQueries({ queryKey: ["workspace", userId] }, { cancelRefetch: false });
         }

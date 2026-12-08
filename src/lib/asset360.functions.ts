@@ -1,3 +1,4 @@
+import { assetSapSelect, restoreListSapFields } from "./asset-list-projection";
 import { parentCategoryName } from "@/lib/category-schema";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
@@ -97,6 +98,37 @@ export const bootstrapWorkspace = createServerFn({ method: "POST" })
     return { organizationId };
   });
 
+function assetRowsQuery(supabase: SupabaseClient<Database>, organizationId: string) {
+  return supabase.from("assets").select("id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,sap_fields,asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id");
+}
+type AssetListRow = NonNullable<Awaited<ReturnType<typeof assetRowsQuery>>["data"]>[number];
+
+export const getWorkspaceAssetPage = createServerFn({ method: "GET" })
+  .middleware([requireAppAuth])
+  .inputValidator(input => z.object({ offset: z.number().int().min(0), limit: z.number().int().min(1).max(500) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const membership = await getMembership(context.supabase, context.userId);
+    if (!membership) throw new Error("Workspace not found");
+    const select: string = "id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,__SAP__,asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)".replace("__SAP__", assetSapSelect);
+    const result = await context.supabase.from("assets")
+      .select(select, data.offset === 0 ? { count: "exact" } : {})
+      .eq("organization_id", membership.organization_id).order("created_at", { ascending: false }).order("id")
+      .range(data.offset, data.offset + data.limit - 1).returns<AssetListRow[]>();
+    if (result.error) throw new Error("Assets could not be loaded");
+    return Response.json({ assets: (result.data ?? []).map(restoreListSapFields), total: result.count }, { headers: { "Cache-Control": "no-store" } });
+  });
+
+export const getWorkspaceAssetSapDetails = createServerFn({ method: "GET" })
+  .middleware([requireAppAuth])
+  .inputValidator(input => z.object({ assetId: z.string().uuid() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const membership = await getMembership(context.supabase, context.userId);
+    if (!membership) throw new Error("Workspace not found");
+    const result = await context.supabase.from("assets").select("sap_fields").eq("id", data.assetId).eq("organization_id", membership.organization_id).single();
+    if (result.error) throw new Error("Asset details could not be loaded");
+    return result.data;
+  });
+
 type AppAuthContext = { supabase: SupabaseClient<Database>; userId: string };
 
 // Large registers (25k+ SAP assets) exceed the server-function serializer's output limit,
@@ -120,7 +152,7 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
     const membership = memberships.find((m) => m.active) ?? null;
     if (!membership) return { needsOnboarding: true as const, deactivated: memberships.length > 0 };
     const organizationId = membership.organization_id;
-    const loadAssets = () => readAllRows((from, to) => context.supabase.from("assets").select("id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,sap_fields,asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id").range(from, to));
+    const loadAssets = () => readAllRows((from, to) => assetRowsQuery(context.supabase, organizationId).range(from, to));
     const [organization, profile, assets, categories, locations, departments] = await Promise.all([
       context.supabase.from("organizations").select("id,name,mode").eq("id", organizationId).single(),
       context.supabase.from("profiles").select("full_name,job_title,avatar_url,preferences").eq("id", context.userId).maybeSingle(),

@@ -246,6 +246,13 @@
       "when": 1796635212476,
       "tag": "0034_sap_sync_serial_number",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796690335668,
+      "tag": "0035_parallel_sap_batch_receipts",
+      "breakpoints": true
     }
   ]
 }

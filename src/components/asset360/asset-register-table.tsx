@@ -11,24 +11,24 @@ type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | nul
 const headings = assetRegisterColumns.map((c) => c.heading);
 const PRIMARY = ["Plant", "Asset Class", "Location"];
 
-export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels, workspace }: {
+export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels, workspace, loading = false }: {
   assets: T[]; allAssets: T[]; search: string; setSearch: (s: string) => void; hidden: string[]; onHiddenChange: (n: string[]) => void;
-  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void; workspace?: string;
+  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void; workspace?: string; loading?: boolean;
 }) {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [status, setStatus] = useState<string[]>([]);
   const [page, setPage] = useState(0);
-  const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => c.kind !== "number").map((c) => {
+  const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => PRIMARY.includes(c.heading)).map((c) => {
     let values = registerFilterOptions(allAssets, c);
-    if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const name = registerDisplayValue(a, assetRegisterColumns[1]!); if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
+    if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const name = (assetRegisterColumns[1] ? registerDisplayValue(a, assetRegisterColumns[1]) : "—"); if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
     return [c.heading, values.map((v) => ({ value: v, label: v }))];
   })) as Record<string, { value: string; label: string }[]>, [allAssets]);
   const statusOptions = useMemo(() => Array.from(new Set(allAssets.map((a) => assetSapStatus(a as never)))).sort().map((s) => ({ value: s, label: s.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase()) })), [allAssets]);
   const active = Object.entries(filters).filter(([, v]) => v.length);
   const q = search.toLowerCase();
-  const shown = assets.filter((a) => (!q || [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a, c))].some((v) => String(v).toLowerCase().includes(q)))
+  const shown = useMemo(() => assets.filter((a) => (!q || [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a, c))].some((v) => String(v).toLowerCase().includes(q)))
     && (status.length === 0 || status.includes(assetSapStatus(a as never)))
-    && active.every(([h, vals]) => vals.includes(registerDisplayValue(a, assetRegisterColumns.find((c) => c.heading === h)!))));
+    && active.every(([h, vals]) => { const column = assetRegisterColumns.find((c) => c.heading === h); return column ? vals.includes(registerDisplayValue(a, column)) : true; })), [assets, search, status, filters]);
   const pageCount = Math.max(1, Math.ceil(shown.length / 100)); const current = Math.min(page, pageCount - 1);
   const rows = shown.slice(current * 100, current * 100 + 100);
   const visible = assetRegisterColumns.filter((c) => !hidden.includes(c.heading));
@@ -36,22 +36,23 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const hasFilters = Boolean(search) || status.length > 0 || active.length > 0;
   const reset = () => { setSearch(""); setFilters({}); setStatus([]); setPage(0); };
   const picked = shown.filter((a) => selected.includes(a.id));
-  const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" />;
+  const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" disabled={loading} />;
 
   return <div className="overflow-hidden rounded-xl border border-glass-border bg-glass soft-enter">
     <div className="sticky top-0 z-20 border-b border-glass-border bg-card/80 p-4 backdrop-blur">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
-        <Button variant="glass" onClick={() => void exportAssetRegisterXlsx(shown, { columns: visible, workspace: workspace ?? "HBL Asset360", status: (a) => assetSapStatus(a as never) })}><Download />Export</Button>
+        <Button variant="glass" disabled={loading} onClick={() => void exportAssetRegisterXlsx(shown, { columns: visible, workspace: workspace ?? "HBL Asset360", status: (a) => assetSapStatus(a as never) })}><Download />Export</Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline"><Settings />Columns{hidden.length ? ` (${headings.length - hidden.length}/${headings.length})` : ""}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto"><div className="px-2 py-1"><Button size="sm" variant="ghost" onClick={() => onHiddenChange([])}>Show all</Button></div><DropdownMenuSeparator />
             {headings.map((h) => <label key={h} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent/60"><input type="checkbox" className="size-4 accent-primary" checked={!hidden.includes(h)} onChange={(e) => onHiddenChange(e.target.checked ? hidden.filter((x) => x !== h) : [...hidden, h])} />{h}</label>)}
           </DropdownMenuContent></DropdownMenu>
-        <Button variant="outline" onClick={() => onLabels(picked)} disabled={!picked.length}><QrCode />QR labels ({picked.length})</Button>
+        <Button variant="outline" onClick={() => onLabels(picked)} disabled={loading || !picked.length}><QrCode />QR labels ({picked.length})</Button>
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
     </div>
+    {loading && <p role="status" className="border-b border-border px-4 py-2 text-xs text-muted-foreground">Loading remaining assets…</p>}
     <div className="max-h-[70vh] overflow-auto">
       <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
         <thead className="sticky top-0 z-10 bg-brand-gradient text-[10px] uppercase tracking-wider text-white"><tr>
