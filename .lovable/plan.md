@@ -16,3 +16,13 @@ Reset button, Export (CSV / Excel / PDF) with the chosen filters listed in the f
 ## Technical details
 - `dashboard/dashboard.tsx`: drop category/age/from/to state and selects; add asset type state using `assetRegisterType`; plant via `assetRegisterPlant`/`plantNamesByCode`; location via `registerRawValue` on the "Location" register column; grid becomes `sm:grid-cols-2 lg:grid-cols-4`.
 - Update `hasFilters` and the export `filters` text to the four filters. No data or backend changes.
+
+# Asset Master: separate filter card and table card
+
+## What changes
+- **Filters card** (top): search box, the column filters (Plant, Asset Type, status, etc.), Columns, Export and Sync SAP buttons, in their own rounded glass card.
+- **Table card** (below, with a gap): the asset table, "Loading remaining assets…" note and pagination in a second card.
+- Same filters, same behaviour; only the layout is split.
+
+## Technical details
+- `asset-register-table.tsx`: wrap the toolbar/filter block and the table+pagination block in two sibling `glass-panel` sections with `space-y-4`. No logic changes.
