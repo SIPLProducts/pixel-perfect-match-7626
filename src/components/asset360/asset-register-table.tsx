@@ -38,8 +38,8 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const picked = shown.filter((a) => selected.includes(a.id));
   const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" disabled={loading} />;
 
-  return <div className="overflow-hidden rounded-xl border border-glass-border bg-glass soft-enter">
-    <div className="sticky top-0 z-20 border-b border-glass-border bg-card/80 p-4 backdrop-blur">
+  return <div className="space-y-4 soft-enter">
+    <section aria-label="Asset filters" className="rounded-xl border border-glass-border bg-glass p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="ghost" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
@@ -51,7 +51,8 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
         <Button variant="outline" onClick={() => onLabels(picked)} disabled={loading || !picked.length}><QrCode />QR labels ({picked.length})</Button>
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter disabled={loading} label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
-    </div>
+    </section>
+    <section aria-label="Asset table" className="overflow-hidden rounded-xl border border-glass-border bg-glass shadow-sm">
     {loading && <p role="status" className="border-b border-border px-4 py-2 text-xs text-muted-foreground">Loading remaining assets…</p>}
     <div className="max-h-[70vh] overflow-auto">
       <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
@@ -73,5 +74,5 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
       </table>
     </div>
     <div className="flex items-center justify-between border-t border-border p-4 text-xs text-muted-foreground"><span>{shown.length} of {allAssets.length} assets · page {current + 1} of {pageCount}</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={current + 1 >= pageCount} onClick={() => setPage(current + 1)}>Next</Button></div></div>
-  </div>;
+  </section></div>;
 }

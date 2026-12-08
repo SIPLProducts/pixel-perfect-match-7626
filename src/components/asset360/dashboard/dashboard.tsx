@@ -9,6 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { categoryPath } from "@/lib/category-schema";
 import { exportDashboardCsv, exportDashboardPdf, exportDashboardXlsx, type DashboardReport } from "@/lib/dashboard-export";
 import { assetSapStatus, categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
+import { assetRegisterType, plantNamesByCode, resolvedPlant } from "@/lib/sap-report-fields";
+import { assetRegisterColumns, registerRawValue } from "@/lib/asset-register-columns";
 import { Kpi, EmptyState, type Tone } from "../kpi-card";
 import type { WorkspaceData } from "../workspace";
 
@@ -43,22 +45,18 @@ function Donut({ data, colors, centre }: { data: { name: string; value: number }
 }
 
 export function Dashboard({ data, setActive, onAsset, partial = false }: { data: WorkspaceData; setActive: (s: string) => void; onAsset: (a: Asset) => void; partial?: boolean }) {
-  const [category, setCategory] = useState("all");
+  const [assetType, setAssetType] = useState("all");
   const [location, setLocation] = useState("all");
   const [plant, setPlant] = useState("all");
   const [status, setStatus] = useState("all");
-  const [age, setAge] = useState("all");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
 
-  const plants = useMemo(() => [...new Set(data.assets.map((a) => a.plant?.trim()).filter(Boolean) as string[])].sort(), [data.assets]);
-  const assets = useMemo(() => data.assets.filter((a) => {
-    const months = assetAgeMonths(a);
-    const statusOk = status === "all" || status === assetSapStatus(a);
-    const ageOk = age === "all" || (age === "under-1" && months < 12) || (age === "1-3" && months >= 12 && months < 36) || (age === "3-5" && months >= 36 && months < 60) || (age === "5-plus" && months >= 60);
-    return categoryMatches(a, category) && (location === "all" || a.locations?.name === location) && (plant === "all" || a.plant?.trim() === plant) && statusOk && ageOk && inDateRange(a.created_at, from, to);
-  }), [age, category, data.assets, from, location, plant, status, to]);
-  const hasFilters = category !== "all" || location !== "all" || plant !== "all" || status !== "all" || age !== "all" || !!from || !!to;
+  const plantNames = useMemo(() => plantNamesByCode(data.assets as never), [data.assets]);
+  const plantOf = (a: Asset) => resolvedPlant(a as never, plantNames).label;
+  const locationColumn = assetRegisterColumns.find((c) => c.heading === "Location")!;
+  const locationOf = (a: Asset) => { const v = registerRawValue(a as never, locationColumn); return v == null ? (a.locations?.name ?? "") : String(v); };
+  const options = useMemo(() => { const uniq = (f: (a: Asset) => string) => [...new Set(data.assets.map(f).filter(Boolean))].sort((x, y) => x.localeCompare(y, "en", { numeric: true })); return { types: uniq((a) => assetRegisterType(a as never)), plants: uniq(plantOf), locations: uniq(locationOf) }; }, [data.assets, plantNames]);
+  const assets = useMemo(() => data.assets.filter((a) => (assetType === "all" || assetRegisterType(a as never) === assetType) && (plant === "all" || plantOf(a) === plant) && (location === "all" || locationOf(a) === location) && (status === "all" || status === assetSapStatus(a))), [assetType, data.assets, location, plant, plantNames, status]);
+  const hasFilters = assetType !== "all" || location !== "all" || plant !== "all" || status !== "all";
   const codes = useMemo(() => new Set(assets.map((a) => a.asset_id)), [assets]);
   const requests = useMemo(() => (hasFilters ? data.maintenance.filter((r) => codes.has(r.assets?.asset_id ?? "")) : data.maintenance), [codes, data.maintenance, hasFilters]);
 
@@ -83,7 +81,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
   const recent = [...assets].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6);
   const openList = requests.filter((r) => !closedServiceStatuses.has(String(r.status).toLowerCase())).slice(0, 6);
 
-  const reset = () => { setCategory("all"); setLocation("all"); setPlant("all"); setStatus("all"); setAge("all"); setFrom(""); setTo(""); };
+  const reset = () => { setAssetType("all"); setLocation("all"); setPlant("all"); setStatus("all"); };
 
   const report = (): DashboardReport => {
     const ages = assets.map(assetAgeMonths);
@@ -93,7 +91,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
     return {
       organization: data.organization?.name ?? "Organization",
       generatedAt: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date()),
-      filters: [category === "all" ? "All categories" : `Category: ${category}`, location === "all" ? "All locations" : `Location: ${location}`, plant === "all" ? "All plants" : `Plant: ${plant}`, status === "all" ? "All statuses" : `Status: ${pretty(status.replace(/^s:/, ""))}`, age === "all" ? "All installation ages" : `Installation age: ${age}`, from || to ? `Added: ${from || "…"} to ${to || "…"}` : "Any date added"],
+      filters: [assetType === "all" ? "All asset types" : `Asset type: ${assetType}`, plant === "all" ? "All plants" : `Plant: ${plant}`, location === "all" ? "All locations" : `Location: ${location}`, status === "all" ? "All statuses" : `Status: ${pretty(status.replace(/^s:/, ""))}`],
       metrics: [["Total assets", String(total)], ["Total acquisition cost", money.format(purchaseCost)], ["Current value", money.format(currentValue)], ["Average equipment life", formatAge(avg)], ["Active / inactive", `${active} / ${total - active}`]],
       ageProfile: ageData,
       statusProfile: [["Active", active], ["Inactive", total - active]],
@@ -141,15 +139,12 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
           <DropdownMenu><DropdownMenuTrigger asChild><Button variant="glass" size="sm" disabled={!total || partial}><Download className="size-4" />Export</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Filtered dashboard</DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem onClick={() => runExport("xlsx")}><FileSpreadsheet />Excel (.xlsx)</DropdownMenuItem><DropdownMenuItem onClick={() => runExport("csv")}><FileSpreadsheet />CSV</DropdownMenuItem><DropdownMenuItem onClick={() => runExport("pdf")}><Download />PDF</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
-        <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{data.categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.parent_id ? `↳ ${c.name}` : c.name}</SelectItem>)}</SelectContent></Select>
-        <Select value={location} onValueChange={setLocation}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by location"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All locations</SelectItem>{data.locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
-        <Select value={plant} onValueChange={setPlant}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by plant"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All plants</SelectItem>{plants.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Select value={assetType} onValueChange={setAssetType}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by asset type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All asset types</SelectItem>{options.types.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
+        <Select value={plant} onValueChange={setPlant}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by plant"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All plants</SelectItem>{options.plants.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
+        <Select value={location} onValueChange={setLocation}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by location"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All locations</SelectItem>{options.locations.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
         <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>
-        <Select value={age} onValueChange={setAge}><SelectTrigger className="w-full bg-glass-strong" aria-label="Filter by installation age"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All installation ages</SelectItem><SelectItem value="under-1">Under 1 year</SelectItem><SelectItem value="1-3">1–3 years</SelectItem><SelectItem value="3-5">3–5 years</SelectItem><SelectItem value="5-plus">5+ years</SelectItem></SelectContent></Select>
-        <Input type="date" aria-label="Added from" value={from} onChange={(e) => setFrom(e.target.value)} className="bg-glass-strong" />
-        <Input type="date" aria-label="Added to" value={to} onChange={(e) => setTo(e.target.value)} className="bg-glass-strong" />
-      </div>
+        </div>
     </section>
 
     <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-9">
