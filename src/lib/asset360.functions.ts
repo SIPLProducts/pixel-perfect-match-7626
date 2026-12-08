@@ -105,7 +105,7 @@ type AssetListRow = NonNullable<Awaited<ReturnType<typeof assetRowsQuery>>["data
 
 export const getWorkspaceAssetPage = createServerFn({ method: "GET" })
   .middleware([requireAppAuth])
-  .inputValidator(input => z.object({ offset: z.number().int().min(0), limit: z.number().int().min(1).max(500) }).parse(input))
+  .inputValidator(input => z.object({ offset: z.number().int().min(0), limit: z.number().int().min(1).max(1000) }).parse(input))
   .handler(async ({ context, data }) => {
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");

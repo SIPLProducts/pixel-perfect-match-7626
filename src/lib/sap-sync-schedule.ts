@@ -1,6 +1,6 @@
 /** Pure scheduling and endpoint-selection rules shared by manual and automatic SAP sync. */
 export const SAP_AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
-export const SAP_SYNC_STALE_MS = 2 * 60 * 60 * 1000;
+export const SAP_SYNC_STALE_MS = 45 * 60 * 1000;
 
 /** Returns the next strict 00:00/06:00/12:00/18:00 UTC boundary. */
 export function nextSapSyncBoundary(after: Date): Date {

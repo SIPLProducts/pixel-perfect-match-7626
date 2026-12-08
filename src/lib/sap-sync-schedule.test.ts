@@ -16,8 +16,8 @@ describe("SAP automatic sync schedule", () => {
   });
 
   it("marks only runs older than two hours as interrupted", () => {
-    assert.equal(isSapSyncRunStale("2026-11-18T10:00:00Z", new Date("2026-11-18T11:59:59Z")), false);
-    assert.equal(isSapSyncRunStale("2026-11-18T09:59:59Z", new Date("2026-11-18T12:00:00Z")), true);
+    assert.equal(isSapSyncRunStale("2026-11-18T10:00:00Z", new Date("2026-11-18T10:44:59Z")), false);
+    assert.equal(isSapSyncRunStale("2026-11-18T10:00:00Z", new Date("2026-11-18T10:45:01Z")), true);
   });
 
   it("selects the configured Asset QR API before other active endpoints", () => {

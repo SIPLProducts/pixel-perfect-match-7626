@@ -1,5 +1,6 @@
 // Asset360 SAP Proxy Middleware — standalone, no dependencies (Node 18+).
 import http from "node:http";
+import https from "node:https";
 import { timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 
@@ -66,20 +67,45 @@ const server = http.createServer((req, res) => {
         console.log(`\n[proxy] ${new Date().toISOString()} ${method} ${target.href} (timeout ${limit / 1000}s)`);
         console.log("[proxy] request headers:", JSON.stringify(maskHeaders(headers)));
         console.log("[proxy] request payload:", payload ? clip(payload) : "(none)");
-        const r = await fetch(target, { method, headers, body: payload, signal: AbortSignal.timeout(limit) });
-        const text = await r.text();
+        const r = await sapRequest(target, method, headers, payload, limit);
+        const text = r.text;
         console.log(`[proxy] response ${r.status} ${r.statusText} in ${Date.now() - started} ms, ${(text.length / 1048576).toFixed(2)} MB`);
         console.log("[proxy] response payload:", clip(text));
-        res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json" });
+        res.writeHead(r.status, { "Content-Type": r.contentType || "application/json" });
         res.end(text);
       } catch (err) {
-        console.error(`[proxy] error${target ? " for " + target.href : ""}: ${err.name} ${err.message}`);
-        send(res, err.name === "TimeoutError" ? 504 : 502, { ok: false, message: `Proxy error: ${err.message}` });
+        const reason = explain(err);
+        console.error(`[proxy] error${target ? " for " + target.href : ""}: ${reason}`);
+        send(res, err.name === "TimeoutError" ? 504 : 502, { ok: false, message: `Proxy error: ${reason}` });
       }
     });
     return;
   }
   send(res, 404, { ok: false, message: "Not found" });
 });
+
+// Plain node:http request: unlike fetch() it has no hidden 5-minute header/body limits, so TIMEOUT_MS is the only limit.
+function sapRequest(target, method, headers, payload, limit) {
+  const lib = target.protocol === "https:" ? https : http;
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const req = lib.request(target, { method, headers, rejectUnauthorized: process.env.SAP_INSECURE_TLS !== "1" }, (r) => {
+      const parts = [];
+      r.on("data", (c) => parts.push(c));
+      r.on("end", () => { clearTimeout(timer); resolve({ status: r.statusCode || 502, statusText: r.statusMessage || "", contentType: r.headers["content-type"], text: Buffer.concat(parts).toString("utf8") }); });
+      r.on("error", (e) => { clearTimeout(timer); e.elapsed = Date.now() - started; reject(e); });
+    });
+    const timer = setTimeout(() => { const e = new Error(`SAP did not finish within ${limit / 1000}s`); e.name = "TimeoutError"; req.destroy(e); }, limit);
+    req.on("error", (e) => { clearTimeout(timer); e.elapsed ??= Date.now() - started; reject(e); });
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+const REASONS = { ECONNREFUSED: "SAP refused the connection (wrong host/port or SAP service down)", ECONNRESET: "SAP closed the connection before replying", ETIMEDOUT: "could not connect to SAP (network/firewall)", EHOSTUNREACH: "SAP host is unreachable from this machine", ENOTFOUND: "SAP host name could not be found" };
+function explain(err) {
+  const code = err.code || err.cause?.code;
+  const after = err.elapsed != null ? ` after ${Math.round(err.elapsed / 1000)}s` : "";
+  return `${REASONS[code] || err.message}${code ? ` [${code}]` : ""}${after}`;
+}
 
 server.listen(PORT, "0.0.0.0", () => console.log(`SAP proxy listening on port ${PORT}`));

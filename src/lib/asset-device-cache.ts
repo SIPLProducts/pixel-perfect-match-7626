@@ -1,5 +1,5 @@
 // Optional short-lived device cache, read only after server-validated membership.
-const DB = 'asset360-register-cache-v1'; const STORE = 'registers'; const TTL = 5 * 60_000;
+const DB = 'asset360-register-cache-v1'; const STORE = 'registers'; const TTL = 12 * 60 * 60_000;
 let epoch = 0;
 export const registerCacheEpoch = () => epoch;
 export const registerCacheKey = (userId: string, organizationId: string) => `${userId}:${organizationId}`;

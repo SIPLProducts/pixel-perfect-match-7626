@@ -4,6 +4,7 @@ import { parentCategoryName } from "./category-schema";
 import { WORKSPACE_FALLBACK_MS } from "./workspace-sync";
 import { readRegisterCache, registerCacheKey, registerCacheEpoch, writeRegisterCache } from "./asset-device-cache";
 export type WorkspaceAssets = Extract<WorkspacePayload, { needsOnboarding: false }>["assets"];
+export const assetTotalKey = (userId: string) => ["workspace", userId, "asset-total"] as const;
 export const assetPreviewKey = (userId: string) => ["workspace", userId, "asset-preview"] as const;
 
 export const workspaceQueryOptions = (userId: string) => queryOptions({
@@ -47,9 +48,10 @@ export const workspaceAssetsQueryOptions = (userId: string, organizationId: stri
     if (signal.aborted) throw new Error("Asset loading cancelled");
     if (!cached) client.setQueryData(assetPreviewKey(userId), first.assets);
     const assets = [...first.assets]; const total = first.total ?? first.assets.length;
-    for (let offset = 100; offset < total; offset += 1500) {
-      const offsets = [offset, offset + 500, offset + 1000].filter(value => value < total);
-      const pages = await Promise.all(offsets.map(value => page(value, 500)));
+    client.setQueryData(assetTotalKey(userId), total);
+    for (let offset = 100; offset < total; offset += 3000) {
+      const offsets = [offset, offset + 1000, offset + 2000].filter(value => value < total);
+      const pages = await Promise.all(offsets.map(value => page(value, 1000)));
       if (signal.aborted) throw new Error("Asset loading cancelled");
       pages.forEach(result => assets.push(...result.assets));
     }
