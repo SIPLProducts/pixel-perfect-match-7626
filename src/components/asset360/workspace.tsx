@@ -5,7 +5,7 @@ import { sapReportFields, sapFieldValue, assetRegisterType, assetRegisterPlant, 
 import { useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { assetTotalKey, assetPreviewKey, workspaceAssetsQueryOptions, workspaceQueryOptions } from "@/lib/workspace-query";
+import { assetProgressKey, assetTotalKey, assetPreviewKey, workspaceAssetsQueryOptions, workspaceQueryOptions } from "@/lib/workspace-query";
 import { useWorkspaceSync } from "./use-workspace-sync";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { RefreshCw, Activity, UserCog, Pencil, Archive, ArrowRightLeft, Bell, Boxes, Building2, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, CircleDollarSign, ClipboardCheck, Clock3, Download, FileSpreadsheet, Filter, History, LayoutDashboard, LoaderCircle, LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plug, QrCode, Search, Settings, ShieldCheck, Upload, UserRound, Users, Wrench, X } from "lucide-react";
@@ -71,6 +71,7 @@ export function Workspace({ carPage = false }: { carPage?: boolean }) {
   const assetsQuery = useQuery({ ...workspaceAssetsQueryOptions(user.id, organizationId, queryClient), enabled: Boolean(organizationId) && !bulkSyncing, refetchInterval: bulkSyncing ? false : 60_000 });
   const previewQuery = useQuery<WorkspaceData["assets"]>({ queryKey: assetPreviewKey(user.id), queryFn: async () => [], enabled: false });
   const totalQuery = useQuery<number>({ queryKey: assetTotalKey(user.id), queryFn: async () => 0, enabled: false });
+  const progressQuery = useQuery<{ loaded: number; total: number }>({ queryKey: assetProgressKey(user.id), queryFn: async () => ({ loaded: 0, total: 0 }), enabled: false });
   const syncStatus = useWorkspaceSync(query.data.needsOnboarding ? undefined : query.data.organization?.id, user.id);
   const [active, setActive] = useState("dashboard"); const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
@@ -86,22 +87,25 @@ export function Workspace({ carPage = false }: { carPage?: boolean }) {
   if (query.data?.needsOnboarding) return query.data.deactivated ? <DeactivatedScreen /> : <Onboarding />;
   const data = { ...(query.data as WorkspaceData), assets: assetsQuery.data ?? [] } as WorkspaceData;
   const assetsLoading = assetsQuery.data === undefined;
+  // Screens show rows as they arrive; Reports and exports keep using only the complete list in data.assets.
+  const liveAssets = assetsQuery.data ?? previewQuery.data ?? [];
+  const progress = assetsLoading && progressQuery.data && progressQuery.data.total > 0 ? progressQuery.data : null;
   const title = carPage ? ["QRmyCAR", "Vehicle register and parking messages."] : pageCopy[active] ?? pageCopy["dashboard"] ?? ["Dashboard", "Your asset operations at a glance."];
 
   return <div className="app-backdrop min-h-screen">
     <Sidebar data={data} assetCount={assetsQuery.data?.length ?? totalQuery.data ?? previewQuery.data?.length ?? 0} active={carPage ? "qrmycar" : active} setActive={(id) => {if (carPage) { void navigate({to:"/dashboard"}); } else setActive(id);setMobileOpen(false)}} collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}/>
     <div className={`min-h-screen transition-[margin] duration-200 ${collapsed ? "lg:ml-[76px]" : "lg:ml-[248px]"}`}>
-      <Topbar data={data} assets={data.assets} syncStatus={bulkSyncing ? "Syncing assets…" : assetsQuery.isError ? "Updates unavailable" : assetsLoading ? "Loading assets…" : query.isRefetchError || assetsQuery.isError ? "Updates unavailable" : query.isFetching || assetsQuery.isFetching ? "Updating…" : syncStatus} onMenu={() => setMobileOpen(true)} onSelectAsset={(asset) => { setSelectedAsset(asset); setActive("assets"); }} />
+      <Topbar data={data} assets={liveAssets} syncStatus={bulkSyncing ? "Syncing assets…" : assetsQuery.isError ? "Updates unavailable" : progress ? `Loading ${progress.loaded.toLocaleString()} of ${progress.total.toLocaleString()}…` : assetsLoading ? "Loading assets…" : query.isRefetchError || assetsQuery.isError ? "Updates unavailable" : query.isFetching || assetsQuery.isFetching ? "Updating…" : syncStatus} onMenu={() => setMobileOpen(true)} onSelectAsset={(asset) => { setSelectedAsset(asset); setActive("assets"); }} />
       <main className="mx-auto max-w-[1600px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Operations center</p><h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]}</h1>{!editingAsset && !importOpen && <p className="mt-1 text-sm text-muted-foreground">{title[1]}</p>}</div>{!carPage && !editingAsset && !importOpen && <PageActions active={active} onImport={()=>setImportOpen(true)} data={data} assets={data.assets}/>}</div>
-        {assetsQuery.isError && <div role="alert" className="mb-4 flex items-center gap-3 text-sm text-destructive">Assets could not be refreshed.<Button variant="outline" onClick={() => void assetsQuery.refetch()}>Retry</Button></div>}
+        {assetsQuery.isError && <div role="alert" className="mb-4 flex items-center gap-3 text-sm text-destructive">{liveAssets.length ? "Showing your saved assets — the latest changes could not be loaded." : "Assets could not be loaded."}<Button variant="outline" onClick={() => void assetsQuery.refetch()}>Retry</Button></div>}
         {importOpen && <AssetImport data={data} onClose={()=>setImportOpen(false)}/>}
         {editingAsset && <AssetForm key={editingAsset.id} data={data} asset={editingAsset} onClose={()=>setEditingAsset(null)}/>}
-        <div hidden={Boolean(editingAsset) || importOpen}>{active === "dashboard" ? (assetsLoading ? <div className="grid min-h-72 place-items-center" role="status"><LoaderCircle className="size-6 animate-spin text-primary"/><span className="text-sm text-muted-foreground">Loading assets…</span></div> : <Dashboard data={data} setActive={setActive} onAsset={setSelectedAsset}/>) : active === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : active === "maintenance" ? <ServiceRequests data={data}/> : active === "transfers" ? <Transfers data={data}/> : active === "categories" ? <Categories data={data}/> : active === "locations" ? <Locations data={data}/> : active === "employees" ? <Employees data={data}/> : <ModulePage id={active} data={data}/>}</div> 
+        <div hidden={Boolean(editingAsset) || importOpen}>{active === "dashboard" ? (assetsLoading && liveAssets.length === 0 ? <div className="grid min-h-72 place-items-center" role="status"><LoaderCircle className="size-6 animate-spin text-primary"/><span className="text-sm text-muted-foreground">Loading assets…</span></div> : <>{assetsLoading && <p role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-card/60 px-4 py-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 shrink-0 animate-spin text-primary"/>{progress ? `Loaded ${progress.loaded.toLocaleString()} of ${progress.total.toLocaleString()} assets — figures update as the rest arrive. Exports open when loading finishes.` : "Loading the rest of your assets…"}</p>}<Dashboard data={{ ...data, assets: liveAssets }} partial={assetsLoading} setActive={setActive} onAsset={setSelectedAsset}/></>) : active === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : active === "maintenance" ? <ServiceRequests data={data}/> : active === "transfers" ? <Transfers data={data}/> : active === "categories" ? <Categories data={data}/> : active === "locations" ? <Locations data={data}/> : active === "employees" ? <Employees data={data}/> : <ModulePage id={active} data={data}/>}</div> 
       </main>
     </div>
     {carPage ? <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden"><Button asChild variant="secondary" className="w-full"><Link to="/dashboard">Back to Asset360</Link></Button></div> : <MobileNav active={active} setActive={setActive}/>}
-    <AssetDetail printHistory={data.qrPrintHistory} attachments={data.attachments} asset={data.assets.find(asset=>asset.id===selectedAsset?.id) ?? selectedAsset} onClose={() => setSelectedAsset(null)} onEdit={asset=>{setSelectedAsset(null);setEditingAsset(asset);setActive("assets");}}/>
+    <AssetDetail printHistory={data.qrPrintHistory} attachments={data.attachments} asset={liveAssets.find(asset=>asset.id===selectedAsset?.id) ?? selectedAsset} onClose={() => setSelectedAsset(null)} onEdit={asset=>{setSelectedAsset(null);setEditingAsset(asset);setActive("assets");}}/>
   </div>;
 }
 

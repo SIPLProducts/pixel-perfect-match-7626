@@ -6,6 +6,9 @@ import { readRegisterCache, registerCacheKey, registerCacheEpoch, writeRegisterC
 export type WorkspaceAssets = Extract<WorkspacePayload, { needsOnboarding: false }>["assets"];
 export const assetTotalKey = (userId: string) => ["workspace", userId, "asset-total"] as const;
 export const assetPreviewKey = (userId: string) => ["workspace", userId, "asset-preview"] as const;
+export const assetProgressKey = (userId: string) => ["workspace", userId, "asset-progress"] as const;
+// Six requests at a time is the published runtime's connection limit.
+const ASSET_PAGE = 1000; const ASSET_PARALLEL = 6;
 
 export const workspaceQueryOptions = (userId: string) => queryOptions({
   queryKey: ["workspace", userId],
@@ -27,36 +30,49 @@ export const workspaceAssetsQueryOptions = (userId: string, organizationId: stri
   queryKey: ["workspace", userId, "assets"],
   queryFn: async ({ signal }): Promise<WorkspaceAssets> => {
     const cacheKey = registerCacheKey(userId, organizationId); const epoch = registerCacheEpoch();
-    const cached = await readRegisterCache<WorkspaceAssets[number]>(cacheKey);
+    const assetsKey = ["workspace", userId, "assets"] as const;
+    const cached = client.getQueryData<WorkspaceAssets>(assetsKey) ? null : await readRegisterCache<WorkspaceAssets[number]>(cacheKey);
     if (signal.aborted) throw new Error("Asset loading cancelled");
-    if (cached) client.setQueryData(assetPreviewKey(userId), cached);
+    // The saved complete register shows immediately while fresh pages download behind it.
+    if (cached) { client.setQueryData(assetsKey, cached); client.setQueryData(assetPreviewKey(userId), cached); client.setQueryData(assetTotalKey(userId), cached.length); }
     const workspace = client.getQueryData<WorkspacePayload>(["workspace", userId]);
     const details = workspace && !workspace.needsOnboarding ? workspace : null;
     const counts = new Map<string, number>();
     for (const entry of details?.qrPrintHistory ?? []) counts.set(entry.asset_id, (counts.get(entry.asset_id) ?? 0) + 1);
     async function page(offset: number, limit: number) {
-      if (signal.aborted) throw new Error("Asset loading cancelled");
-      const response = (await getWorkspaceAssetPage({ data: { offset, limit } })) as unknown as Response;
-      if (!response.ok) throw new Error("Assets could not be loaded");
-      const result = await response.json() as { assets: WorkspaceAssets; total: number | null };
-      return { ...result, assets: result.assets.map(asset => ({ ...asset,
-        qr_print_count: counts.get(asset.id) ?? 0,
-        parent_category_name: parentCategoryName(details?.categories ?? [], asset.category_id),
-      })) };
+      for (let attempt = 0; ; attempt += 1) {
+        if (signal.aborted) throw new Error("Asset loading cancelled");
+        try {
+          const response = (await getWorkspaceAssetPage({ data: { offset, limit } })) as unknown as Response;
+          if (!response.ok) throw new Error("Assets could not be loaded");
+          const result = await response.json() as { assets: WorkspaceAssets; total: number | null };
+          return { ...result, assets: result.assets.map(asset => ({ ...asset,
+            qr_print_count: counts.get(asset.id) ?? 0,
+            parent_category_name: parentCategoryName(details?.categories ?? [], asset.category_id),
+          })) };
+        } catch (error) {
+          // One slow or dropped page must not discard the pages that already arrived.
+          if (attempt >= 2 || signal.aborted) throw error;
+          await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+        }
+      }
     }
     const first = await page(0, 100);
     if (signal.aborted) throw new Error("Asset loading cancelled");
-    if (!cached) client.setQueryData(assetPreviewKey(userId), first.assets);
     const assets = [...first.assets]; const total = first.total ?? first.assets.length;
     client.setQueryData(assetTotalKey(userId), total);
-    for (let offset = 100; offset < total; offset += 3000) {
-      const offsets = [offset, offset + 1000, offset + 2000].filter(value => value < total);
-      const pages = await Promise.all(offsets.map(value => page(value, 1000)));
+    if (!cached) { client.setQueryData(assetPreviewKey(userId), [...assets]); client.setQueryData(assetProgressKey(userId), { loaded: assets.length, total }); }
+    for (let offset = 100; offset < total; offset += ASSET_PAGE * ASSET_PARALLEL) {
+      const offsets = Array.from({ length: ASSET_PARALLEL }, (_, i) => offset + i * ASSET_PAGE).filter(value => value < total);
+      const pages = await Promise.all(offsets.map(value => page(value, ASSET_PAGE)));
       if (signal.aborted) throw new Error("Asset loading cancelled");
       pages.forEach(result => assets.push(...result.assets));
+      // Without a saved copy, rows appear on screen as each group of pages arrives.
+      if (!cached) { client.setQueryData(assetPreviewKey(userId), [...assets]); client.setQueryData(assetProgressKey(userId), { loaded: assets.length, total }); }
     }
     if (signal.aborted) throw new Error("Asset loading cancelled");
     client.setQueryData(assetPreviewKey(userId), assets);
+    client.setQueryData(assetProgressKey(userId), { loaded: assets.length, total });
     void writeRegisterCache(cacheKey, assets, epoch);
     return assets;
   },

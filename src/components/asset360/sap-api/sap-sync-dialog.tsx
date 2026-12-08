@@ -1,6 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { saveSapBatches } from "@/lib/sap-sync-pool";
-import { clearRegisterCache } from "@/lib/asset-device-cache";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,7 +55,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   async function syncServer() {
     if (!endpoint || busy.current) return; busy.current = true; setPhase("server"); const began = Date.now(); setFetchStart(began); setNow(began); beginBulkSync(user.id);
     try {
-      await queryClient.cancelQueries({ queryKey: ["workspace", user.id] }); await clearRegisterCache();
+      await queryClient.cancelQueries({ queryKey: ["workspace", user.id] });
       const r = await syncNow({ data: { endpointId: endpoint.id } });
       if (!r.ok) throw new Error(r.message);
       setTotals({ inserted: r.inserted, updated: r.updated, skipped: r.skipped });
@@ -73,7 +72,7 @@ export function SapSyncDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     const t = { inserted: 0, updated: 0, skipped: 0 }; let runId: string | undefined;
     try {
       await queryClient.cancelQueries({ queryKey: ["workspace", user.id] });
-      await clearRegisterCache();
+     
       const previous = resume.current?.rows === selected ? resume.current : null;
       const started = await startRun({ data: { totalRecords: selected.length, ...(previous ? { resumeId: previous.id } : {}) } });
       runId = started.id;
