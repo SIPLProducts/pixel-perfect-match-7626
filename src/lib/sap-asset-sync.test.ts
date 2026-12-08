@@ -24,7 +24,7 @@ it("keeps the plant name when WERKS is missing", () => {
   assert.equal(mapSapRow({ ANLN1: "7", PLT_NAME: " Hyderabad " })?.plant, "Hyderabad");
   assert.equal(mapSapRow({ ANLN1: "7", WERKS: " ", PLT_NAME: null })?.plant, null);
 });
-it("limits SAP sync batches to 100", () => assert.equal(SAP_SYNC_BATCH, 100));
+it("limits SAP sync batches to 250", () => assert.equal(SAP_SYNC_BATCH, 250));
 it("maps ZASSET_TYPE", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_TYPE: " Equipment " })?.asset_type, "Equipment"));
 it("maps ZASSET_CAT ahead of the legacy asset class", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_CAT: "0010", ANLKL: "0020" })?.subcategory, "0010"));
 it("ignores ZASSET_CAT when 0 and falls back to the legacy asset class", () => assert.equal(mapSapRow({ ANLN1: "7", ZASSET_CAT: 0, ANLKL: "0020" })?.subcategory, "0020"));

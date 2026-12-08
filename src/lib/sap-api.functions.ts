@@ -197,3 +197,26 @@ export const syncSapAssets = createServerFn({ method: "POST" }).middleware([requ
     const counts = result as { inserted: number; updated: number; skipped: number };
     return counts;
   });
+
+// One-step sync: the server fetches SAP and writes rows directly, so the large SAP reply never travels through the browser.
+export const runSapSyncNow = createServerFn({ method: "POST" }).middleware([requireAppAuth])
+  .inputValidator((d: { endpointId: string; plants?: string[] }) => z.object({ endpointId: z.string().uuid(), plants: z.array(z.string().max(60)).max(500).optional() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const org = await callerAdmin(context.supabase, context.userId);
+    const { saveSapRowsForRun } = await import("./sap-sync-core.server");
+    const { data: conn } = await context.supabase.from("sap_connection_settings").select("*").eq("organization_id", org).maybeSingle();
+    const run = await beginSapSyncRun(org, "manual", 0, context.userId);
+    try {
+      const result = await callSapEndpoint(context.supabase, org, conn, data.endpointId, 60_000_000);
+      await context.supabase.from("sap_test_logs").insert({ organization_id: org, endpoint_id: data.endpointId, target: "endpoint", status: result.status || null, latency_ms: result.latency, message: `Sync SAP: ${result.message}`, actor_id: context.userId });
+      if (!result.ok) throw new Error(`SAP request failed: ${result.message}`);
+      let rows: Record<string, unknown>[];
+      try { rows = findSapRows(JSON.parse(result.body)); } catch { throw new Error("SAP response was not valid JSON"); }
+      const totals = await saveSapRowsForRun(org, run.id, rows as never, data.plants ?? []);
+      return { ok: true as const, ...totals, message: "" };
+    } catch (error) {
+      const message = (error as Error).message.slice(0, 500);
+      await finishTrackedSapSyncRun(run.id, org, "failed", message).catch(() => undefined);
+      return { ok: false as const, inserted: 0, updated: 0, skipped: 0, total: 0, message };
+    }
+  });

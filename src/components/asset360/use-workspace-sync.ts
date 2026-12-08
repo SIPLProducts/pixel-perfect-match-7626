@@ -27,7 +27,7 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
     };
     const schedule = () => {
       if (timer) return;
-      timer = setTimeout(() => { timer = undefined; void refresh(); }, 300);
+      timer = setTimeout(() => { timer = undefined; void refresh(); }, 1000);
     };
     const channel = supabase.channel(`workspace:${organizationId}:${userId}`);
     for (const { table, filter } of workspaceSubscriptions(organizationId, userId)) {

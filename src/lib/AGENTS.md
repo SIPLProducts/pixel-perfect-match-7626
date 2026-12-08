@@ -4,3 +4,4 @@
 - Asset Master classification uses pure helpers in sap-report-fields.ts for both filter values and table cells, so stored SAP codes and names stay consistent without rewriting records.
 - Load large asset registers through lean authenticated tenant pages, with a separate first-page preview and user/tenant-keyed expiring device cache cleared on logout; only complete collections drive exports and reports.
 - Manual SAP saves use a three-slot pool, gap-aware receipts and settled failure drainage while the database run lock keeps each receipt atomic; this prevents finalization racing unfinished writes.
+- Sync SAP's main button runs fetch+save fully on the server (runSapSyncNow, 250-row batches, unchanged rows skipped by the upsert guard); the browser path remains only for choosing plants first.

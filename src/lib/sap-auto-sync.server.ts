@@ -1,8 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { callSapEndpoint, findSapRows } from "@/lib/sap-api.server";
-import { mapSapRows, retrySapBatch, SAP_SYNC_BATCH, type SapRow } from "@/lib/sap-asset-sync";
+import { type SapRow } from "@/lib/sap-asset-sync";
+import { saveSapRowsForRun } from "@/lib/sap-sync-core.server";
 import { selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
-import { beginSapSyncRun, finishSapSyncRun, setSapSyncRunTotal, type SapSyncRun } from "@/lib/sap-sync-runs.server";
+import { beginSapSyncRun, finishSapSyncRun, type SapSyncRun } from "@/lib/sap-sync-runs.server";
 
 export type SapAutoSyncSummary = {
   organization_id: string;
@@ -49,24 +50,7 @@ export async function runAutomaticSapSync(): Promise<SapAutoSyncSummary[]> {
       let rawRows: SapRow[];
       try { rawRows = findSapRows(JSON.parse(result.body)) as SapRow[]; }
       catch { throw new Error("SAP response was not valid JSON"); }
-      const mapped = mapSapRows(rawRows);
-      totals.total = mapped.length;
-      await setSapSyncRunTotal(run.id, org, mapped.length);
-
-      for (let index = 0; index < mapped.length; index += SAP_SYNC_BATCH) {
-        const batch = mapped.slice(index, index + SAP_SYNC_BATCH);
-        const runId = run.id;
-        const resultCounts = await retrySapBatch(async () => {
-          const { data: saved, error: syncError } = await supabaseAdmin.rpc("sync_sap_asset_batch", { _organization_id: org, _rows: batch as never, _run_id: runId, _batch_index: index / SAP_SYNC_BATCH });
-          if (syncError) throw new Error(`SAP sync batch was not saved: ${syncError.message}`);
-          return saved as { inserted: number; updated: number; skipped: number };
-        });
-        totals.inserted += resultCounts.inserted;
-        totals.updated += resultCounts.updated;
-        totals.skipped += resultCounts.skipped;
-      }
-
-      await finishSapSyncRun(run.id, org, "completed");
+      Object.assign(totals, await saveSapRowsForRun(org, run.id, rawRows));
       summaries.push({ organization_id: org, status: "completed", ...totals });
     } catch (error) {
       const message = (error as Error).message.slice(0, 500);

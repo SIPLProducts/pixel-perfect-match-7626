@@ -1,6 +1,6 @@
 /** Maps SAP Asset QR report rows onto asset register columns for sync_sap_asset_rows. Pure; safe on client and server. */
 export type SapRow = Record<string, string | number | boolean | null | undefined>;
-export const SAP_SYNC_BATCH = 100;
+export const SAP_SYNC_BATCH = 250;
 
 const text = (v: unknown, max = 100) => { const s = v === null || v === undefined ? "" : String(v).trim(); return s ? s.slice(0, max) : null; };
 const num = (v: unknown) => { if (v === null || v === undefined || String(v).trim() === "") return null; const raw = String(v).trim(); const neg = raw.endsWith("-"); const n = Number(raw.replace(/,/g, "").replace(/-$/, "")); return Number.isFinite(n) ? (neg ? -n : n) : null; };
