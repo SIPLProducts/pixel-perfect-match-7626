@@ -9,11 +9,11 @@ test("super admin can assign every role including super admin", () => {
   assert.ok(assignableRoles("super_admin").includes("super_admin"));
   assert.equal(changeBlocker({ ...base, newRole: "super_admin" }), null);
 });
-test("admin cannot assign admin or super admin, nor manage admins", () => {
-  assert.ok(!assignableRoles("admin").includes("admin"));
-  assert.ok(!assignableRoles("admin").includes("super_admin"));
-  assert.equal(changeBlocker({ ...base, callerRole: "admin", newRole: "admin" }), "You cannot assign this role");
-  assert.equal(changeBlocker({ ...base, callerRole: "admin", targetRole: "admin", newActive: false }), "You cannot manage this user's role");
+test("admin has full user management including Admin and Super Admin", () => {
+  assert.ok(assignableRoles("admin").includes("admin"));
+  assert.ok(assignableRoles("admin").includes("super_admin"));
+  assert.equal(changeBlocker({ ...base, callerRole: "admin", newRole: "admin" }), null);
+  assert.equal(changeBlocker({ ...base, callerRole: "admin", targetRole: "admin", newActive: false }), null);
 });
 test("other roles cannot manage users", () => {
   assert.deepEqual(assignableRoles("client_tester"), []);
@@ -48,15 +48,15 @@ test("template-link roles match the database rule", () => {
   const roles = [...(sql.match(/r\.role IN \(([^)]*)\)/)?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual(new Set(roles), templateRoles);
 });
-test("role card counts match the 13-module matrix", () => {
-  const expected: Record<string, [number, number]> = { super_admin: [13, 10], admin: [13, 10], asset_manager: [12, 9], facility_manager: [12, 7], it_manager: [12, 5], finance: [12, 4], auditor: [12, 4], employee: [12, 4], viewer: [12, 4], client_tester: [12, 4] };
+test("role card counts match the 15-module matrix", () => {
+  const expected: Record<string, [number, number]> = { super_admin: [15, 11], admin: [15, 11], asset_manager: [13, 9], facility_manager: [13, 7], it_manager: [13, 5], finance: [13, 4], auditor: [13, 4], employee: [13, 4], viewer: [13, 4], client_tester: [13, 4] };
   for (const [role, [v, e]] of Object.entries(expected)) {
     const s = roleSummary(role);
     assert.deepEqual([s.viewCount, s.editCount], [v, e], role);
     assert.equal(permissionModules.filter((m) => accessFor(role, m.id).view).length, v);
   }
-  assert.equal(permissionModules.length, 13);
-  assert.equal(editableModuleCount, 10);
+  assert.equal(permissionModules.length, 15);
+  assert.equal(editableModuleCount, 11);
 });
 test("audit trail is visible to every role and never editable", () => {
   for (const r of ["super_admin", "viewer", "client_tester", "auditor"]) assert.deepEqual(accessFor(r, "audit"), { view: true, edit: null });
@@ -111,4 +111,22 @@ test("user creation never overwrites existing accounts and cleans up only the ne
 });
 test("any 8-72 character password is accepted without complexity rules", () => {
   for (const pw of ["simplepass", "12345678", "aaaaaaaa", "ALLUPPERCASE"]) assert.ok(createUserSchema.safeParse({ ...validUser, password: pw, confirmPassword: pw }).success, pw);
+});
+
+import { editUserDetailsSchema, permissionUpdateSchema } from "./user-management";
+test("saved screen permissions grant and revoke access without changing admin access", () => {
+ const permissions = [{ role: "viewer", module: "categories", can_view: true, can_edit: true }, { role: "employee", module: "assets", can_view: false, can_edit: false }];
+ assert.deepEqual(accessFor("viewer","categories",permissions), { view: true, edit: true });
+ assert.deepEqual(accessFor("employee","assets",permissions), { view: false, edit: false });
+ assert.deepEqual(accessFor("admin","assets",[{ role:"admin",module:"assets",can_view:false,can_edit:false }]), { view:true,edit:true });
+});
+test("permission saves reject editing without view, admin lockouts, and read-only edits", () => {
+ for (const p of [{ role:"viewer",module:"assets",can_view:false,can_edit:true },{ role:"admin",module:"assets",can_view:false,can_edit:false },{ role:"viewer",module:"reports",can_view:true,can_edit:true }]) assert.equal(permissionUpdateSchema.safeParse({permissions:[p]}).success,false);
+ assert.equal(permissionUpdateSchema.safeParse({permissions:[{role:"viewer",module:"users",can_view:true,can_edit:true}]}).success,true);
+});
+test("editing validates every profile field without requiring or changing a password", () => {
+ const values = { ...validUser, userId:"20000000-0000-4000-8000-000000000001",lastName:"Kumar",username:"ravi.k",contact:"9876543210",info1:"Operations",profitCentre:"0010",purchaseGroup:"ABC",distributionChannel:"02" };
+ const parsed = editUserDetailsSchema.parse(values);
+ assert.equal(parsed.profitCentre,"0010"); assert.equal(parsed.contact,"9876543210"); assert.equal(parsed.distributionChannel,"02"); assert.equal("password" in parsed,false);
+ assert.equal(editUserDetailsSchema.safeParse({...values,plantId:"other-plant"}).success,false);
 });

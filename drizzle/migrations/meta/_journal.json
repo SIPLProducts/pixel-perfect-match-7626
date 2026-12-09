@@ -267,6 +267,34 @@
       "when": 1796695132320,
       "tag": "0037_sap_batch_receipt_limit_250",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796784549556,
+      "tag": "0038_configurable_workspace_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796784630697,
+      "tag": "0039_delegated_user_listing",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796785069148,
+      "tag": "0040_delegated_screen_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796785143925,
+      "tag": "0041_efficient_screen_permission_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,11 @@
+import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient, useIsFetching } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRightLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History, LoaderCircle, Pencil, Plus, RefreshCw, RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { processTransfer } from "@/lib/asset360.functions";
-import { canEditTransfer, transferActions, transferRoles } from "@/lib/transfer-schema";
+import { canEditTransfer, transferActions } from "@/lib/transfer-schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +21,7 @@ export function Transfers({data}:{data:WorkspaceData}) {
  const [search,setSearch]=useState("");const [status,setStatus]=useState("all");const [location,setLocation]=useState("all");const [custodian,setCustodian]=useState("all");const [sort,setSort]=useState("newest");const [start,setStart]=useState("");const [end,setEnd]=useState("");const [page,setPage]=useState(1);
  const [form,setForm]=useState<Transfer|"new"|null>(null);const [selectedId,setSelectedId]=useState<string|null>(null);const [historyAsset,setHistoryAsset]=useState<string|null>(null);const [busy,setBusy]=useState(false);
  const client=useQueryClient();const process=useServerFn(processTransfer);const refreshing=useIsFetching({queryKey:["workspace"]})>0;
- const canManage=transferRoles.some(role=>role===data.role);
+ const canManage=useScreenAccess("transfers").edit;
  const locationName=(id:string|null)=>id?data.locations.find(l=>l.id===id)?.name??id:"Unassigned";
  const employeeName=(id:string|null)=>id?data.employees.find(e=>e.id===id)?.full_name??id:"Unassigned";
  const userName=(id:string|null)=>id?data.workspaceUsers.find(u=>u.id===id)?.full_name||`User ${id}`:"—";

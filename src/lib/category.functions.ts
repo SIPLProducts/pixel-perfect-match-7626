@@ -1,14 +1,14 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAppAuth } from "@/lib/app-auth";
 import type { Database } from "@/integrations/supabase/types";
-import { canManageCategories, categoryConflict, parentBlocker, categorySchema, deleteCategorySchema, updateCategorySchema } from "@/lib/category-schema";
+import { categoryConflict, parentBlocker, categorySchema, deleteCategorySchema, updateCategorySchema } from "@/lib/category-schema";
 import { setCategoryTemplateSchema } from "@/lib/asset-templates";
 
 async function managerOrg(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase.from("user_roles").select("organization_id, role").eq("user_id", userId).eq("active", true).limit(1).maybeSingle();
   if (error || !data) throw new Error("Workspace not found");
-  if (!canManageCategories(data.role)) throw new Error("You do not have permission to manage categories");
   return data.organization_id;
 }
 
@@ -36,6 +36,7 @@ export const createCategory = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => categorySchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "categories", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     await assertValid(context.supabase, organizationId, data.name, data.prefix, data.parentId);
     const { data: row, error } = await context.supabase.from("asset_categories")
@@ -49,6 +50,7 @@ export const updateCategory = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => updateCategorySchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "categories", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     await assertValid(context.supabase, organizationId, data.name, data.prefix, data.parentId, data.categoryId);
     const { data: row, error } = await context.supabase.from("asset_categories")
@@ -63,6 +65,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => deleteCategorySchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "categories", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     const { count, error: countError } = await context.supabase.from("assets").select("id", { count: "exact", head: true })
       .eq("organization_id", organizationId).eq("category_id", data.categoryId);
@@ -80,6 +83,7 @@ export const setCategoryTemplate = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => setCategoryTemplateSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "templates", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     const { data: cat } = await context.supabase.from("asset_categories").select("id").eq("id", data.categoryId).eq("organization_id", organizationId).maybeSingle();
     if (!cat) throw new Error("Category not found in this workspace");

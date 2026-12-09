@@ -9,7 +9,7 @@ export type AppRole = (typeof appRoles)[number];
 
 export const roleInfo: Record<AppRole, { label: string; description: string }> = {
   super_admin: { label: "Super admin", description: "Full control of the workspace, including every user and role." },
-  admin: { label: "Admin", description: "Runs the workspace and manages users below Admin level." },
+  admin: { label: "Admin", description: "Full workspace control, including users, roles and screen permissions." },
   asset_manager: { label: "Asset manager", description: "Owns the asset register, categories, master data and transfers." },
   facility_manager: { label: "Facility manager", description: "Manages locations, employees and transfers for facilities." },
   it_manager: { label: "IT manager", description: "Handles IT assets and approves transfers." },
@@ -28,13 +28,12 @@ export const templateRoles = new Set<string>(["super_admin", "admin", "asset_man
 export const canManageUsers = (role?: string | null) => !!role && userAdminRoles.has(role);
 
 export function assignableRoles(callerRole: string): AppRole[] {
-  if (callerRole === "super_admin") return [...appRoles];
-  if (callerRole === "admin") return appRoles.filter((r) => r !== "super_admin" && r !== "admin");
+  if (canManageUsers(callerRole)) return [...appRoles];
   return [];
 }
 
 export const canManageTarget = (callerRole: string, targetRole: string) =>
-  callerRole === "super_admin" || (callerRole === "admin" && targetRole !== "super_admin" && targetRole !== "admin");
+  canManageUsers(callerRole) && appRoles.includes(targetRole as AppRole);
 
 type Change = { callerId: string; callerRole: string; targetId: string; targetRole: string; newRole?: string; newActive?: boolean; activeSuperAdmins: number; targetActive: boolean };
 
@@ -75,13 +74,18 @@ export const permissionModules: { id: string; label: string; view: (r: string) =
   { id: "service", label: "Service requests", view: all, edit: all },
   { id: "reports", label: "Reports", view: all, edit: null },
   { id: "audit", label: "Audit trail", view: all, edit: null },
+  { id: "settings", label: "Settings", view: all, edit: null },
+  { id: "sap-api", label: "SAP API Settings", view: (r) => userAdminRoles.has(r), edit: (r) => userAdminRoles.has(r) },
   { id: "users", label: "Users & Access", view: (r) => userAdminRoles.has(r), edit: (r) => userAdminRoles.has(r) },
 ];
 
-export const accessFor = (role: string, moduleId: string): Access => {
+export type PermissionOverride = { role: string; module: string; can_view: boolean; can_edit: boolean };
+export const accessFor = (role: string, moduleId: string, overrides: PermissionOverride[] = []): Access => {
   const m = permissionModules.find((x) => x.id === moduleId);
   if (!m) return { view: false, edit: false };
-  return { view: m.view(role), edit: m.edit ? m.edit(role) : null };
+  if (canManageUsers(role)) return { view: true, edit: m.edit ? true : null };
+  const saved = overrides.find(p => p.role === role && p.module === moduleId);
+  return saved ? { view: saved.can_view, edit: m.edit ? saved.can_view && saved.can_edit : null } : { view: m.view(role), edit: m.edit ? m.edit(role) : null };
 };
 
 /** Modules every active workspace member can edit (no role check in the server functions). */
@@ -89,9 +93,9 @@ export const operationalModuleIds = new Set(["assets", "qr", "excel", "service"]
 export const editableModuleCount = permissionModules.filter((m) => m.edit).length;
 
 /** Counts derived from the same matrix rows the Permission matrix renders. */
-export function roleSummary(role: string) {
-  const views = permissionModules.filter((m) => m.view(role));
-  const edits = permissionModules.filter((m) => m.edit && m.edit(role));
+export function roleSummary(role: string, overrides: PermissionOverride[] = []) {
+  const views = permissionModules.filter((m) => accessFor(role, m.id, overrides).view);
+  const edits = permissionModules.filter((m) => accessFor(role, m.id, overrides).edit);
   const restricted = edits.filter((m) => !operationalModuleIds.has(m.id)).map((m) => m.label);
   return { viewCount: views.length, editCount: edits.length, edits: edits.map((m) => m.label), restricted };
 }
@@ -135,3 +139,15 @@ export const createUserSchema = z.object({
 export type CreateUserInput = z.input<typeof createUserSchema>;
 export const firstLoginPasswordSchema = z.object({ password: passwordSchema });
 export const fullNameOf = (v: { firstName: string; lastName: string }) => [v.firstName, v.lastName].filter(Boolean).join(" ");
+
+export const editUserDetailsSchema = createUserSchema.innerType().omit({ password: true, confirmPassword: true, forcePasswordChange: true, email: true }).extend({ userId: z.string().uuid() });
+export const permissionUpdateSchema = z.object({ permissions: z.array(z.object({ role: z.enum(appRoles), module: z.string().refine(v => permissionModules.some(m => m.id === v)), can_view: z.boolean(), can_edit: z.boolean() }).refine(v => !v.can_edit || v.can_view, "Edit requires View")).max(200) }).superRefine((v, ctx) => {
+  const keys = new Set<string>();
+  for (const p of v.permissions) {
+    const key = `${p.role}:${p.module}`;
+    if (keys.has(key)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Duplicate permission" });
+    keys.add(key);
+    if (canManageUsers(p.role)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Admin access stays full" });
+    if (!permissionModules.find(m => m.id === p.module)?.edit && p.can_edit) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "This screen has no edit action" });
+  }
+});

@@ -1358,6 +1358,45 @@ export type Database = {
           },
         ]
       }
+      role_screen_permissions: {
+        Row: {
+          can_edit: boolean
+          can_view: boolean
+          module: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          can_edit: boolean
+          can_view: boolean
+          module: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          can_edit?: boolean
+          can_view?: boolean
+          module?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_screen_permissions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sap_audit_log: {
         Row: {
           action: string
@@ -1861,6 +1900,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_screen_access: {
+        Args: { _action?: string; _module: string; _organization_id: string }
+        Returns: boolean
+      }
       import_asset_rows: {
         Args: { _organization_id: string; _rows: Json }
         Returns: number
@@ -1888,6 +1931,14 @@ export type Database = {
         Args: { _action: string; _asset_ids: string[]; _operation_id: string }
         Returns: number
       }
+      save_screen_permissions: {
+        Args: { _organization_id: string; _permissions: Json }
+        Returns: undefined
+      }
+      screen_access_orgs: {
+        Args: { _action: string; _module: string }
+        Returns: string[]
+      }
       submit_car_message: {
         Args: { _message?: string; _reason: string; _token: string }
         Returns: string
@@ -1913,6 +1964,17 @@ export type Database = {
       sync_sap_asset_rows: {
         Args: { _organization_id: string; _rows: Json }
         Returns: Json
+      }
+      update_workspace_user: {
+        Args: {
+          _active: boolean
+          _details: Json
+          _full_name: string
+          _organization_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

@@ -1,3 +1,4 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireAppAuth } from "@/lib/app-auth";
 import { serviceRequestSchema, serviceRequestValues } from "./service-request-schema";
@@ -6,6 +7,7 @@ export const updateServiceRequest = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator(input => serviceRequestSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "service", "edit");
     const { data: membership, error: membershipError } = await context.supabase.from("user_roles")
       .select("organization_id").eq("user_id", context.userId).eq("active", true).limit(1).maybeSingle();
     if (membershipError || !membership) throw new Error("Workspace access required");

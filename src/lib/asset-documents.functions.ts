@@ -1,3 +1,4 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAppAuth } from "@/lib/app-auth";
@@ -10,6 +11,7 @@ export const uploadAssetDocument = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "assets", "edit");
     const input = documentInputSchema.parse({ assetId: data.get("assetId"), documentType: data.get("documentType") });
     const file = data.get("file");
     if (!(file instanceof File)) throw new Error("Choose an attachment");
@@ -34,6 +36,7 @@ export const downloadAssetDocument = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "assets", "view");
     const { data: document, error } = await context.supabase.from("asset_attachments").select("storage_path,file_name").eq("id", data.id).single();
     if (error || !document) throw new Error("Attachment not available in your workspace");
     const { data: signed, error: signError } = await context.supabase.storage.from("asset-documents").createSignedUrl(document.storage_path, 300, { download: document.file_name });

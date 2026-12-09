@@ -21,7 +21,7 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
       try {
         while (dirty && !disposed && !isBulkSyncing(userId)) {
           dirty = false;
-          await client.invalidateQueries({ queryKey: ["workspace", userId] }, { cancelRefetch: false });
+          await Promise.all([client.invalidateQueries({ queryKey: ["workspace", userId] }, { cancelRefetch: false }), client.invalidateQueries({ queryKey: ["workspace-users", userId] }, { cancelRefetch: false })]);
         }
       } finally { refreshing = false; }
     };

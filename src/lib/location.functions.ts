@@ -1,8 +1,9 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAppAuth } from "@/lib/app-auth";
 import type { Database } from "@/integrations/supabase/types";
-import { canManageLocations, deactivationBlocker, locationConflict, locationSchema, locationStatusSchema, updateLocationSchema, wouldCreateCycle } from "@/lib/location-schema";
+import { deactivationBlocker, locationConflict, locationSchema, locationStatusSchema, updateLocationSchema, wouldCreateCycle } from "@/lib/location-schema";
 import { z } from "zod";
 
 type Client = SupabaseClient<Database>;
@@ -10,7 +11,6 @@ type Client = SupabaseClient<Database>;
 async function managerOrg(supabase: Client, userId: string) {
   const { data, error } = await supabase.from("user_roles").select("organization_id, role").eq("user_id", userId).eq("active", true).limit(1).maybeSingle();
   if (error || !data) throw new Error("Workspace not found");
-  if (!canManageLocations(data.role)) throw new Error("You do not have permission to manage locations");
   return data.organization_id;
 }
 
@@ -47,6 +47,7 @@ export const createLocation = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => locationSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "locations", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     checkRules(await orgLocations(context.supabase, organizationId), data);
     const { data: row, error } = await context.supabase.from("locations")
@@ -60,6 +61,7 @@ export const updateLocation = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => updateLocationSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "locations", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     const rows = await orgLocations(context.supabase, organizationId);
     const current = rows.find((r) => r.id === data.locationId);
@@ -78,6 +80,7 @@ export const setLocationStatus = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => locationStatusSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "locations", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     const rows = await orgLocations(context.supabase, organizationId);
     const current = rows.find((r) => r.id === data.locationId);

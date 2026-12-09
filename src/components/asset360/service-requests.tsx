@@ -1,3 +1,4 @@
+import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { Search, Wrench, RefreshCw, Camera, ClipboardList, Clock3, CheckCircle2, QrCode, ArrowUpRight, RotateCcw, LoaderCircle, ChevronLeft, ChevronRight, Pencil, ArrowLeft } from "lucide-react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ function RequestFilter({label,value,onChange,options}:{label:string;value:string
   return <div className="min-w-0 space-y-1.5"><p className="text-xs font-medium text-muted-foreground">{label}</p><Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="w-full bg-glass-strong"><SelectValue/></SelectTrigger><SelectContent>{options.map(([key,name])=><SelectItem key={key} value={key}>{name}</SelectItem>)}</SelectContent></Select></div>;
 }
 export function ServiceRequests({data}:{data:WorkspaceData}) {
+  const canEdit = useScreenAccess("service").edit;
   const [search,setSearch] = useState("");
   const [status,setStatus] = useState("all");
   const [source,setSource] = useState("all");
@@ -78,7 +80,7 @@ export function ServiceRequests({data}:{data:WorkspaceData}) {
       <div className="flex items-center justify-between border-t border-border pt-4"><p className="text-xs text-muted-foreground">Page {currentPage} of {totalPages}</p><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Previous page" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}><ChevronLeft className="size-4"/></Button><Button variant="outline" size="icon" aria-label="Next page" disabled={currentPage===totalPages} onClick={()=>setPage(currentPage+1)}><ChevronRight className="size-4"/></Button></div></div>
     </> : <div className="py-14 text-center"><Wrench className="mx-auto size-10 text-muted-foreground"/><h2 className="mt-4 font-display font-bold">{filtered ? "No matching requests" : "No service requests yet"}</h2>{filtered && <Button variant="outline" className="mt-4" onClick={reset}><RotateCcw className="size-4"/>Clear filters</Button>}</div>}
     <Dialog open={Boolean(selected)} onOpenChange={value=>{if(!value)closeRequest()}}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle className="break-words pr-5">{selected?.title}</DialogTitle><DialogDescription>{selected?.assets?.asset_id} · {selected?.assets?.name}</DialogDescription></DialogHeader>{selected && <>
-      <div className="flex justify-end"><Button variant="outline" onClick={()=>beginEdit(selected)}><Pencil className="size-4"/>Edit request / status</Button></div>
+      <div className="flex justify-end"><Button disabled={!canEdit} variant="outline" onClick={()=>beginEdit(selected)}><Pencil className="size-4"/>Edit request / status</Button></div>
       <div className="flex flex-wrap gap-2"><RequestStatus value={selected.status}/><Badge variant="secondary">{selected.source === "qr" ? "QR label" : pretty(selected.source)}</Badge><Badge variant="outline">{pretty(selected.maintenance_type)}</Badge></div>
       <dl className="grid grid-cols-2 gap-4 border-y border-border py-4">{[["Reported",new Date(selected.created_at).toLocaleString("en-IN")],["Last updated",new Date(selected.updated_at).toLocaleString("en-IN")],["Recorded cost",money.format(selected.cost)],["Service provider",selected.service_provider || "—"],["Technician",selected.technician || "—"],["Service start",selected.start_date ? date(selected.start_date) : "Not scheduled"],["Completion date",selected.completion_date ? date(selected.completion_date) : "—"],["Next maintenance",selected.next_maintenance_date ? date(selected.next_maintenance_date) : "Not scheduled"],["Asset",selected.assets?.name ?? "—"]].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}</dl>
       <div><h3 className="mb-2 text-sm font-semibold">Service / breakdown details</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{selected.remarks || "No additional details recorded."}</p></div>

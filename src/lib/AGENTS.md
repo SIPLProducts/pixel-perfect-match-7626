@@ -7,3 +7,5 @@
 - Sync SAP's main button runs fetch+save fully on the server (runSapSyncNow, 250-row batches, unchanged rows skipped by the upsert guard); the browser path remains only for choosing plants first.
 - The SAP proxy calls SAP with node:http, not fetch: fetch's built-in 5-minute header/body limits ignore TIMEOUT_MS and fail with a bare 'fetch failed'.
 - SAP_SYNC_BATCH must match every database batch limit (sync_sap_asset_batch and the sap_sync_batches.processed_records check); sap-sync-database.test.ts loads all SAP migrations so a mismatch fails the tests.
+
+- Screen read/write policies use screen_access_orgs once per query, not has_screen_access per asset row; preserve tenant policies and explicit authorization on SECURITY DEFINER workflows.

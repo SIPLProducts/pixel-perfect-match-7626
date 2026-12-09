@@ -1,3 +1,5 @@
+import { accessFor } from "./user-management";
+import { requireScreenAccess } from "./screen-access.server";
 import { assetSapSelect, restoreListSapFields } from "./asset-list-projection";
 import { parentCategoryName } from "@/lib/category-schema";
 import { createServerFn } from "@tanstack/react-start";
@@ -14,7 +16,6 @@ import { qrPrintCounts, qrPrintSchema } from "@/lib/qr-print-tracking";
 import { qrPrintHistory } from "@/lib/qr-print-history";
 import { transferSchema, editTransferSchema } from "@/lib/transfer-schema";
 
-const transferRoles = new Set(["super_admin", "admin", "asset_manager", "facility_manager", "it_manager"]);
 
 async function getMemberships(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase.from("user_roles").select("organization_id, role, active").eq("user_id", userId);
@@ -107,6 +108,7 @@ export const getWorkspaceAssetPage = createServerFn({ method: "GET" })
   .middleware([requireAppAuth])
   .inputValidator(input => z.object({ offset: z.number().int().min(0), limit: z.number().int().min(1).max(1000) }).parse(input))
   .handler(async ({ context, data }) => {
+    await requireAssetRead(context.supabase, context.userId);
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     const select: string = "id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,__SAP__,asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)".replace("__SAP__", assetSapSelect);
@@ -122,6 +124,7 @@ export const getWorkspaceAssetSapDetails = createServerFn({ method: "GET" })
   .middleware([requireAppAuth])
   .inputValidator(input => z.object({ assetId: z.string().uuid() }).parse(input))
   .handler(async ({ context, data }) => {
+    await requireAssetRead(context.supabase, context.userId);
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     const result = await context.supabase.from("assets").select("sap_fields").eq("id", data.assetId).eq("organization_id", membership.organization_id).single();
@@ -152,11 +155,15 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
     const membership = memberships.find((m) => m.active) ?? null;
     if (!membership) return { needsOnboarding: true as const, deactivated: memberships.length > 0 };
     const organizationId = membership.organization_id;
+    const permissionResult = await context.supabase.from("role_screen_permissions").select("role,module,can_view,can_edit").eq("organization_id", organizationId);
+    if (permissionResult.error) throw new Error("Screen permissions could not be loaded");
+    const permissions = permissionResult.data ?? [];
+    const canReadAssets = ["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(membership.role,m,permissions).view);
     const loadAssets = () => readAllRows((from, to) => assetRowsQuery(context.supabase, organizationId).range(from, to));
     const [organization, profile, assets, categories, locations, departments] = await Promise.all([
       context.supabase.from("organizations").select("id,name,mode").eq("id", organizationId).single(),
       context.supabase.from("profiles").select("full_name,job_title,avatar_url,preferences").eq("id", context.userId).maybeSingle(),
-      includeAssets ? loadAssets() : Promise.resolve({ data: [] as NonNullable<Awaited<ReturnType<typeof loadAssets>>["data"]>, error: null }),
+      includeAssets && canReadAssets ? loadAssets() : Promise.resolve({ data: [] as NonNullable<Awaited<ReturnType<typeof loadAssets>>["data"]>, error: null }),
       readAllRows((from, to) => context.supabase.from("asset_categories").select("id,name,prefix,description,parent_id").eq("organization_id", organizationId).order("name").order("id").range(from, to)),
       readAllRows((from, to) => context.supabase.from("locations").select("id,name,type,code,parent_id,status").eq("organization_id", organizationId).order("name").order("id").range(from, to)),
       readAllRows((from, to) => context.supabase.from("departments").select("id,name,code").eq("organization_id", organizationId).order("name").order("id").range(from, to)),
@@ -190,13 +197,14 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
       }));
       serviceRequests.push(...batch);
     }
-    return { needsOnboarding: false as const, cars: cars.data ?? [], carMessages: carMessages.data ?? [], organization: organization.data, profile: profile.data, role: membership.role, workspaceUsers: printUsers.data ?? [], qrPrintHistory: printHistory, attachments: attachments.data ?? [], assets: (assets.data ?? []).map(asset => ({ ...asset, qr_print_count: printCounts.get(asset.id) ?? 0, parent_category_name: parentCategoryName(categories.data ?? [], asset.category_id) })), categories: categories.data ?? [], locations: locations.data ?? [], departments: departments.data ?? [], employees: employees.data ?? [], transfers: transfers.data ?? [], maintenance: serviceRequests, verifications: verifications.data ?? [], events: events.data ?? [] };
+    return { needsOnboarding: false as const, cars: cars.data ?? [], carMessages: carMessages.data ?? [], organization: organization.data, profile: profile.data, role: membership.role, permissions, workspaceUsers: printUsers.data ?? [], qrPrintHistory: printHistory, attachments: attachments.data ?? [], assets: (assets.data ?? []).map(asset => ({ ...asset, qr_print_count: printCounts.get(asset.id) ?? 0, parent_category_name: parentCategoryName(categories.data ?? [], asset.category_id) })), categories: categories.data ?? [], locations: locations.data ?? [], departments: departments.data ?? [], employees: employees.data ?? [], transfers: transfers.data ?? [], maintenance: serviceRequests, verifications: verifications.data ?? [], events: events.data ?? [] };
 }
 
 export const recordQrPrints = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => qrPrintSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "qr", "edit");
     const { data: count, error } = await context.supabase.rpc("record_asset_qr_prints", {
       _operation_id: data.operationId, _asset_ids: data.assetIds, _action: data.action,
     });
@@ -220,6 +228,7 @@ export const createAsset = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => assetSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "assets", "edit");
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     await validateAssetReferences(context.supabase, membership.organization_id, data);
@@ -238,6 +247,7 @@ export const importAssets = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => importAssetsSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "excel", "edit");
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     const { data: count, error } = await context.supabase.rpc("import_asset_rows", {
@@ -252,6 +262,7 @@ export const updateAsset = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => updateAssetSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "assets", "edit");
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     await validateAssetReferences(context.supabase, membership.organization_id, data);
@@ -267,9 +278,9 @@ export const createTransfer = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => transferSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "transfers", "edit");
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
-    if (!transferRoles.has(membership.role)) throw new Error("You do not have permission to create transfers");
 
     const [{ data: asset, error: assetError }, { data: location, error: locationError }] = await Promise.all([
       context.supabase.from("assets").select("id,location_id,assigned_employee_id").eq("id", data.assetId).eq("organization_id", membership.organization_id).single(),
@@ -306,8 +317,9 @@ export const updateTransfer = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator(input => editTransferSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "transfers", "edit");
     const membership = await getMembership(context.supabase, context.userId);
-    if (!membership || !transferRoles.has(membership.role)) throw new Error("You do not have permission to edit transfers");
+    if (!membership) throw new Error("You do not have permission to edit transfers");
     const { data: id, error } = await context.supabase.rpc("edit_asset_transfer", {
       _transfer_id: data.transferId, _expected_updated_at: data.expectedUpdatedAt,
       _to_location_id: data.toLocationId,
@@ -323,8 +335,9 @@ export const processTransfer = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => z.object({ transferId: z.string().uuid(), action: z.enum(["approve", "reject", "complete"]) }).parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "transfers", "edit");
     const membership = await getMembership(context.supabase, context.userId);
-    if (!membership || !transferRoles.has(membership.role)) throw new Error("You do not have permission to process transfers");
+    if (!membership) throw new Error("You do not have permission to process transfers");
     const { data: status, error } = await context.supabase.rpc("process_asset_transfer", { _transfer_id: data.transferId, _action: data.action });
     if (error) throw new Error(error.message);
     return { status };
@@ -346,3 +359,10 @@ export const getPublicAsset = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return asset;
   });
+
+async function requireAssetRead(supabase: SupabaseClient<Database>,userId: string) {
+ const membership = await getMembership(supabase,userId);
+ if (!membership) throw new Error("Workspace access required");
+ const {data,error} = await supabase.from("role_screen_permissions").select("role,module,can_view,can_edit").eq("organization_id",membership.organization_id);
+ if (error || !["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(membership.role,m,data ?? []).view)) throw new Error("Asset view access required");
+}

@@ -1,3 +1,4 @@
+import { useScreenAccess } from "@/lib/screen-access";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { canManageLocations, deactivationBlocker, locationConflict, locationSchema, locationTypes, normalizeCode, wouldCreateCycle } from "@/lib/location-schema";
+import { deactivationBlocker, locationConflict, locationSchema, locationTypes, normalizeCode, wouldCreateCycle } from "@/lib/location-schema";
 import { createLocation, setLocationStatus, updateLocation } from "@/lib/location.functions";
 import type { WorkspaceData } from "./workspace";
 
@@ -17,7 +18,7 @@ type Location = WorkspaceData["locations"][number];
 const pretty = (v: string) => v.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
 export function Locations({ data }: { data: WorkspaceData }) {
-  const canManage = canManageLocations(data.role);
+  const canManage = useScreenAccess("locations").edit;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<Location | "new" | null>(null);

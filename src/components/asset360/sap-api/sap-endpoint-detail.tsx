@@ -1,3 +1,4 @@
+import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,6 +20,7 @@ import { Field, MethodBadge, Pick, SecretInput, StatusBadge, sapQueryKey, type S
 type Update = { id: string; [k: string]: unknown };
 
 export function SapEndpointDetail({ endpoint, onBack }: { endpoint: SapEndpoint; onBack: () => void }) {
+  const editable = useScreenAccess("sap-api").edit;
   const qc = useQueryClient(); const update = useServerFn(updateSapEndpoint); const run = useServerFn(testSap); const logsFn = useServerFn(getSapTestLogs);
   const logs = useQuery({ queryKey: ["sap-test-logs", endpoint.id], queryFn: () => logsFn({ data: { endpointId: endpoint.id } }) });
   const [running, setRunning] = useState(false); const [result, setResult] = useState<Awaited<ReturnType<typeof run>> | null>(null);
@@ -26,14 +28,14 @@ export function SapEndpointDetail({ endpoint, onBack }: { endpoint: SapEndpoint;
   async function runTest() { setRunning(true); try { const r = await run({ data: { target: "endpoint", endpointId: endpoint.id } }); setResult(r); r.ok ? toast.success(`${r.message} · ${r.latency} ms`) : toast.error(r.message); await logs.refetch(); } catch (e) { toast.error((e as Error).message); } finally { setRunning(false); } }
   return <div className="space-y-5 soft-enter">
     <div className="glass-panel rounded-2xl p-5"><button onClick={onBack} className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"><ArrowLeft className="size-3.5" />SAP API Settings / APIs</button>
-      <div className="mt-3 flex flex-wrap items-center gap-3"><h2 className="font-display text-2xl font-bold">{endpoint.name}</h2><MethodBadge method={endpoint.method} /><Badge variant="outline">{endpoint.module}</Badge><div className="flex items-center gap-2 text-sm"><Switch checked={endpoint.active} onCheckedChange={v => save({ active: v }, v ? "Endpoint activated" : "Endpoint deactivated")} aria-label="Active" />{endpoint.active ? "Active" : "Inactive"}</div><Button className="ml-auto" variant="outline" onClick={runTest} disabled={running}>{running ? <LoaderCircle className="animate-spin" /> : <Activity />}Test Endpoint</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><h2 className="font-display text-2xl font-bold">{endpoint.name}</h2><MethodBadge method={endpoint.method} /><Badge variant="outline">{endpoint.module}</Badge><div className="flex items-center gap-2 text-sm"><Switch disabled={!editable} checked={endpoint.active} onCheckedChange={v => save({ active: v }, v ? "Endpoint activated" : "Endpoint deactivated")} aria-label="Active" />{endpoint.active ? "Active" : "Inactive"}</div><Button className="ml-auto" variant="outline" onClick={runTest} disabled={!editable || running}>{running ? <LoaderCircle className="animate-spin" /> : <Activity />}Test Endpoint</Button></div>
       <p className="mt-1 font-mono text-xs text-muted-foreground">{endpoint.path}</p></div>
     <Tabs defaultValue="config"><TabsList className="flex-wrap"><TabsTrigger value="config">Configuration</TabsTrigger><TabsTrigger value="request">Request Fields</TabsTrigger><TabsTrigger value="response">Response Fields</TabsTrigger><TabsTrigger value="credentials">Credentials & Headers</TabsTrigger><TabsTrigger value="test">Test Runner</TabsTrigger></TabsList>
-      <TabsContent value="config"><ConfigTab endpoint={endpoint} save={save} /></TabsContent>
-      <TabsContent value="request"><RequestTab endpoint={endpoint} save={save} /></TabsContent>
-      <TabsContent value="response"><ResponseTab endpoint={endpoint} save={save} /></TabsContent>
-      <TabsContent value="credentials"><CredentialsTab endpoint={endpoint} save={save} /></TabsContent>
-      <TabsContent value="test"><div className="glass-panel mt-4 rounded-2xl p-6"><div className="flex flex-wrap items-center gap-3"><Button onClick={runTest} disabled={running}>{running ? <LoaderCircle className="animate-spin" /> : <Play />}Run Test</Button><StatusBadge status={result?.status} running={running} />{result && <span className="text-sm text-muted-foreground">{result.latency} ms · {result.message}</span>}</div>
+      <TabsContent value="config"><fieldset disabled={!editable}><ConfigTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
+      <TabsContent value="request"><fieldset disabled={!editable}><RequestTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
+      <TabsContent value="response"><fieldset disabled={!editable}><ResponseTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
+      <TabsContent value="credentials"><fieldset disabled={!editable}><CredentialsTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
+      <TabsContent value="test"><div className="glass-panel mt-4 rounded-2xl p-6"><div className="flex flex-wrap items-center gap-3"><Button onClick={runTest} disabled={!editable || running}>{running ? <LoaderCircle className="animate-spin" /> : <Play />}Run Test</Button><StatusBadge status={result?.status} running={running} />{result && <span className="text-sm text-muted-foreground">{result.latency} ms · {result.message}</span>}</div>
         <pre className="mt-4 max-h-96 overflow-auto rounded-xl border border-glass-border bg-card/55 p-4 font-mono text-xs">{result ? prettyBody(result.body) || result.message : "Run a test to see the response."}</pre>
         <h3 className="mt-6 font-display font-bold">Execution log</h3><div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-muted-foreground"><tr><th className="py-2">Time</th><th>Status</th><th>Latency</th><th>Message</th></tr></thead><tbody>{(logs.data ?? []).map(l => <tr key={l.id} className="border-t border-glass-border"><td className="py-2">{new Date(l.created_at).toLocaleString("en-IN")}</td><td><StatusBadge status={l.status ?? 0} /></td><td>{l.latency_ms ?? "—"} ms</td><td className="text-muted-foreground">{l.message}</td></tr>)}{!logs.data?.length && <tr><td colSpan={4} className="py-4 text-center text-muted-foreground">No test runs yet.</td></tr>}</tbody></table></div></div></TabsContent>
     </Tabs></div>;
@@ -55,7 +57,7 @@ function ConfigTab({ endpoint, save }: { endpoint: SapEndpoint; save: SaveFn }) 
   </div><div className="mt-6 flex justify-end"><Button onClick={() => { if (!f.name.trim() || !f.path.trim()) { toast.error("Name and endpoint path are required"); return; } void save(f); }}><Save />Save</Button></div></div>;
 }
 
-function moveRow<T>(rows: T[], i: number, d: number) { const r = [...rows]; const j = i + d; if (j < 0 || j >= r.length) return r; const t = r[i]!; r[i] = r[j]!; r[j] = t; return r; }
+function moveRow<T>(rows: T[], i: number, d: number) { const r = [...rows]; const j = i + d; if (j < 0 || j >= r.length) return r; const t = r[i]; const target = r[j]; if (t === undefined || target === undefined) return r; r[i] = target; r[j] = t; return r; }
 const resort = <T extends { sort: number }>(rows: T[]) => rows.map((r, i) => ({ ...r, sort: i + 1 }));
 
 function RequestTab({ endpoint, save }: { endpoint: SapEndpoint; save: SaveFn }) {

@@ -1,3 +1,4 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { readAllRows } from "./read-all-rows";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SAP_SYNC_BATCH } from "@/lib/sap-asset-sync";
 import { requireAppAuth } from "@/lib/app-auth";
 import type { Database } from "@/integrations/supabase/types";
-import { canManageSap, changedFields, sapAuthTypes, sapMethods, sapModules, sapDataResponse } from "@/lib/sap-api";
+import { changedFields, sapAuthTypes, sapMethods, sapModules, sapDataResponse } from "@/lib/sap-api";
 import { callSapEndpoint, findSapRows, middlewareBase, readSapSecret, sapBasicAuth, timedSapFetch, type SapCallResult } from "@/lib/sap-api.server";
 import { beginSapSyncRun, finishSapSyncRun as finishTrackedSapSyncRun } from "@/lib/sap-sync-runs.server";
 import { nextSapSyncBoundary, selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
@@ -14,7 +15,7 @@ type Client = SupabaseClient<Database>;
 
 async function callerAdmin(supabase: Client, userId: string) {
   const { data } = await supabase.from("user_roles").select("organization_id, role").eq("user_id", userId).eq("active", true).limit(1).maybeSingle();
-  if (!data || !canManageSap(data.role)) throw new Error("Only Super Admin and Admin can manage SAP API settings");
+  if (!data) throw new Error("Only Super Admin and Admin can manage SAP API settings");
   return data.organization_id;
 }
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
@@ -43,6 +44,7 @@ const endpointUpdate = endpointBase.partial().extend({
 });
 
 export const getSapSettings = createServerFn({ method: "GET" }).middleware([requireAppAuth]).handler(async ({ context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "view");
   const org = await callerAdmin(context.supabase, context.userId);
   const [{ data: endpoints }, { data: conn }, flags] = await Promise.all([
     context.supabase.from("sap_endpoints").select(endpointSelect).eq("organization_id", org).order("name"),
@@ -56,12 +58,14 @@ export const getSapSettings = createServerFn({ method: "GET" }).middleware([requ
 });
 
 export const getSapTestLogs = createServerFn({ method: "GET" }).middleware([requireAppAuth]).inputValidator((d: { endpointId: string }) => z.object({ endpointId: z.string().uuid() }).parse(d)).handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "view");
   const org = await callerAdmin(context.supabase, context.userId);
   const { data: rows } = await context.supabase.from("sap_test_logs").select("id,status,latency_ms,message,created_at").eq("organization_id", org).eq("endpoint_id", data.endpointId).order("created_at", { ascending: false }).limit(50);
   return rows ?? [];
 });
 
 export const createSapEndpoint = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator((d) => endpointBase.parse(d)).handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
   const org = await callerAdmin(context.supabase, context.userId);
   const { data: row, error } = await context.supabase.from("sap_endpoints").insert({ ...data, organization_id: org, created_by: context.userId }).select("id").single();
   if (error) throw new Error("Endpoint could not be created");
@@ -70,6 +74,7 @@ export const createSapEndpoint = createServerFn({ method: "POST" }).middleware([
 });
 
 export const updateSapEndpoint = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator((d) => endpointUpdate.parse(d)).handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
   const org = await callerAdmin(context.supabase, context.userId);
   const { id, credential_password, ...patch } = data;
   const { data: before } = await context.supabase.from("sap_endpoints").select(endpointSelect).eq("id", id).eq("organization_id", org).maybeSingle();
@@ -85,6 +90,7 @@ export const updateSapEndpoint = createServerFn({ method: "POST" }).middleware([
 });
 
 export const deleteSapEndpoint = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d)).handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
   const org = await callerAdmin(context.supabase, context.userId);
   const { error } = await context.supabase.from("sap_endpoints").delete().eq("id", data.id).eq("organization_id", org);
   if (error) throw new Error("Endpoint could not be deleted");
@@ -100,6 +106,7 @@ const connSchema = z.object({
   password: z.string().max(500).optional(), shared_secret: z.string().max(500).optional(),
 });
 export const saveSapConnection = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator((d) => connSchema.parse(d)).handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
   const org = await callerAdmin(context.supabase, context.userId);
   const { password, shared_secret, ...raw } = data;
   const settings = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== undefined)) as Record<string, string | number>;
@@ -117,6 +124,7 @@ export const saveSapConnection = createServerFn({ method: "POST" }).middleware([
 export const testSap = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { target: "connection" | "middleware" | "endpoint"; endpointId?: string }) => z.object({ target: z.enum(["connection", "middleware", "endpoint"]), endpointId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     const { data: conn } = await context.supabase.from("sap_connection_settings").select("*").eq("organization_id", org).maybeSingle();
     let result: SapCallResult;
@@ -143,6 +151,7 @@ export const testSap = createServerFn({ method: "POST" }).middleware([requireApp
 export const fetchSapData = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { endpointId: string }) => z.object({ endpointId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     const { data: conn } = await context.supabase.from("sap_connection_settings").select("*").eq("organization_id", org).maybeSingle();
     let result: SapCallResult;
@@ -155,6 +164,7 @@ export const fetchSapData = createServerFn({ method: "POST" }).middleware([requi
   });
 
 export const getSapSyncStatus = createServerFn({ method: "GET" }).middleware([requireAppAuth]).handler(async ({ context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "view");
   const org = await callerAdmin(context.supabase, context.userId);
   const [{ data: runs }, { data: connection }, { data: endpoints }] = await Promise.all([
     context.supabase.from("sap_sync_runs").select("*").eq("organization_id", org).order("started_at", { ascending: false }).limit(1),
@@ -171,6 +181,7 @@ export const getSapSyncStatus = createServerFn({ method: "GET" }).middleware([re
 export const startSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { totalRecords: number; resumeId?: string }) => z.object({ totalRecords: z.number().int().min(1).max(1_000_000), resumeId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     const run = await beginSapSyncRun(org, "manual", data.totalRecords, context.userId, data.resumeId);
     const { data: committed, error } = await readAllRows((from, to) => context.supabase.from("sap_sync_batches").select("batch_index").eq("run_id", run.id).eq("organization_id", org).order("batch_index").range(from, to));
@@ -183,6 +194,7 @@ export const startSapSyncRun = createServerFn({ method: "POST" }).middleware([re
 export const finishSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { runId: string; status: "completed" | "failed" | "cancelled"; error?: string }) => z.object({ runId: z.string().uuid(), status: z.enum(["completed", "failed", "cancelled"]), error: z.string().max(500).optional() }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     await finishTrackedSapSyncRun(data.runId, org, data.status, data.error);
     return { ok: true };
@@ -191,6 +203,7 @@ export const finishSapSyncRun = createServerFn({ method: "POST" }).middleware([r
 export const syncSapAssets = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { rows: unknown[]; runId: string; batchIndex: number }) => z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(SAP_SYNC_BATCH), runId: z.string().uuid(), batchIndex: z.number().int().min(0) }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     const { data: result, error } = await context.supabase.rpc("sync_sap_asset_batch", { _organization_id: org, _rows: data.rows as never, _run_id: data.runId, _batch_index: data.batchIndex });
     if (error) throw new Error(`SAP sync batch was not saved: ${error.message}`);
@@ -202,6 +215,7 @@ export const syncSapAssets = createServerFn({ method: "POST" }).middleware([requ
 export const runSapSyncNow = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { endpointId: string; plants?: string[] }) => z.object({ endpointId: z.string().uuid(), plants: z.array(z.string().max(60)).max(500).optional() }).parse(d))
   .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
     const { saveSapRowsForRun } = await import("./sap-sync-core.server");
     const { data: conn } = await context.supabase.from("sap_connection_settings").select("*").eq("organization_id", org).maybeSingle();

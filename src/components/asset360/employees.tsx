@@ -1,3 +1,4 @@
+import { useScreenAccess } from "@/lib/screen-access";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { canManageEmployees, employeeCodeConflict, employeeDeactivationBlocker, employeeSchema, normalizeEmployeeCode, selectableEmployees, wouldCreateManagerLoop } from "@/lib/employee-schema";
+import { employeeCodeConflict, employeeDeactivationBlocker, employeeSchema, normalizeEmployeeCode, selectableEmployees, wouldCreateManagerLoop } from "@/lib/employee-schema";
 import { selectableLocations } from "@/lib/location-schema";
 import { createEmployee, setEmployeeStatus, updateEmployee } from "@/lib/employee.functions";
 import type { WorkspaceData } from "./workspace";
@@ -17,7 +18,7 @@ import type { WorkspaceData } from "./workspace";
 type Employee = WorkspaceData["employees"][number];
 
 export function Employees({ data }: { data: WorkspaceData }) {
-  const canManage = canManageEmployees(data.role);
+  const canManage = useScreenAccess("employees").edit;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<Employee | "new" | null>(null);

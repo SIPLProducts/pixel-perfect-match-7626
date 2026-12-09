@@ -1,9 +1,10 @@
+import { requireScreenAccess } from "./screen-access.server";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAppAuth } from "@/lib/app-auth";
 import type { Database } from "@/integrations/supabase/types";
-import { canManageEmployees, employeeCodeConflict, employeeDeactivationBlocker, employeeSchema, employeeStatusSchema, updateEmployeeSchema, wouldCreateManagerLoop } from "@/lib/employee-schema";
+import { employeeCodeConflict, employeeDeactivationBlocker, employeeSchema, employeeStatusSchema, updateEmployeeSchema, wouldCreateManagerLoop } from "@/lib/employee-schema";
 
 type Client = SupabaseClient<Database>;
 type Values = z.infer<typeof employeeSchema>;
@@ -11,7 +12,6 @@ type Values = z.infer<typeof employeeSchema>;
 async function managerOrg(supabase: Client, userId: string) {
   const { data, error } = await supabase.from("user_roles").select("organization_id, role").eq("user_id", userId).eq("active", true).limit(1).maybeSingle();
   if (error || !data) throw new Error("Workspace not found");
-  if (!canManageEmployees(data.role)) throw new Error("You do not have permission to manage employees");
   return data.organization_id;
 }
 
@@ -55,6 +55,7 @@ export const createEmployee = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => employeeSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "employees", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     await checkRules(context.supabase, organizationId, await orgEmployees(context.supabase, organizationId), data);
     const { data: row, error } = await context.supabase.from("employees").insert({ organization_id: organizationId, ...columns(data) }).select("id,full_name").single();
@@ -66,6 +67,7 @@ export const updateEmployee = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => updateEmployeeSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "employees", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     const rows = await orgEmployees(context.supabase, organizationId);
     const current = rows.find((r) => r.id === data.employeeId);
@@ -83,6 +85,7 @@ export const setEmployeeStatus = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => employeeStatusSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requireScreenAccess(context.supabase, context.userId, "employees", "edit");
     const organizationId = await managerOrg(context.supabase, context.userId);
     if (data.status === "inactive") await assertCanDeactivate(context.supabase, organizationId, data.employeeId);
     const { data: row, error } = await context.supabase.from("employees").update({ status: data.status })

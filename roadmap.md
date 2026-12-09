@@ -9,3 +9,9 @@
 ## Existing blocked items
 - WhatsApp Business automatic notifications: business connection, owner consent and approved templates are still required.
 - Remaining screen-by-screen reviews: awaiting requirements for equipment labels, integrations, support/help and remaining lifecycle workflows.
+
+## Current request: full user and screen access
+- [x] Full Admin management with self/last-admin safeguards.
+- [x] Edit and persist all existing user profile fields.
+- [x] Save tenant-scoped screen permissions and enforce them on server and screens.
+- [x] Test permissions and signed-in editing flows.

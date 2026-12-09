@@ -1,21 +1,23 @@
+import { requireScreenAccess } from "./screen-access.server";
+import { readAllRows } from "./read-all-rows";
+import { editUserDetailsSchema, permissionUpdateSchema } from "./user-management";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAppAuth } from "@/lib/app-auth";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { createUserSchema, firstLoginPasswordSchema, fullNameOf, mustChangePassword, assignableRoles, canManageTarget, canManageUsers, changeBlocker, inviteSchema, resendSchema, setActiveSchema, updateUserSchema } from "@/lib/user-management";
+import { createUserSchema, firstLoginPasswordSchema, fullNameOf, mustChangePassword, assignableRoles, canManageTarget, changeBlocker, inviteSchema, resendSchema, setActiveSchema, updateUserSchema } from "@/lib/user-management";
 
 type Client = SupabaseClient<Database>;
 
-async function callerAdmin(supabase: Client, userId: string) {
-  const { data, error } = await supabase.from("user_roles").select("organization_id, role").eq("user_id", userId).eq("active", true).limit(1).maybeSingle();
-  if (error || !data) throw new Error("Workspace access required");
-  if (!canManageUsers(data.role)) throw new Error("You do not have permission to manage users");
-  return data;
+async function callerAdmin(supabase: Client, userId: string, action: "view" | "edit" = "edit") {
+  const membership = await requireScreenAccess(supabase, userId, "users", action);
+  const edit = await supabase.rpc("has_screen_access", { _organization_id: membership.organization_id, _module: "users", _action: "edit" });
+  return { ...membership, role: edit.data ? "admin" as const : membership.role, editable: Boolean(edit.data) };
 }
 
-async function workspaceUsers(supabase: Client) {
+async function workspaceUsers(supabase: Client, _organizationId?: string) {
   const { data, error } = await supabase.rpc("list_workspace_users");
   if (error) throw new Error("Users could not be loaded. Please retry.");
   return data ?? [];
@@ -29,13 +31,19 @@ function redirectUrl() {
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireAppAuth])
   .handler(async ({ context }) => {
-    const me = await callerAdmin(context.supabase, context.userId);
+    const me = await callerAdmin(context.supabase, context.userId, "view");
     const [{ data: org }, { data: plants }, { data: departments }] = await Promise.all([
       context.supabase.from("organizations").select("name").eq("id", me.organization_id).maybeSingle(),
       context.supabase.from("locations").select("id,code,name").eq("organization_id", me.organization_id).eq("type", "plant").eq("status", "active").order("name"),
       context.supabase.from("departments").select("id,code,name").eq("organization_id", me.organization_id).eq("status", "active").order("name"),
     ]);
-    return { plants: plants ?? [], departments: departments ?? [], users: await workspaceUsers(context.supabase), callerRole: me.role, callerId: context.userId, assignable: assignableRoles(me.role), workspaceName: org?.name ?? "Current workspace" };
+    const { data: permissions, error: permissionsError } = await context.supabase.from("role_screen_permissions").select("role,module,can_view,can_edit").eq("organization_id", me.organization_id);
+    if (permissionsError) throw new Error("Permissions could not be loaded");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const profiles = await readAllRows((from,to) => supabaseAdmin.from("profiles").select("id,preferences").eq("organization_id",me.organization_id).order("id").range(from,to));
+    if (profiles.error) throw new Error("User details could not be loaded");
+    const users = (await workspaceUsers(context.supabase, me.organization_id)).map(user => ({ ...user, details: profiles.data?.find(p => p.id === user.user_id)?.preferences ?? {} }));
+    return { permissions: permissions ?? [], editable: me.editable, plants: plants ?? [], departments: departments ?? [], users, callerRole: me.role, callerId: context.userId, assignable: me.editable ? assignableRoles("admin") : [], workspaceName: org?.name ?? "Current workspace" };
   });
 
 export const inviteUser = createServerFn({ method: "POST" })
@@ -44,7 +52,7 @@ export const inviteUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
     if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
-    const users = await workspaceUsers(context.supabase);
+    const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -70,7 +78,7 @@ export const resendInvite = createServerFn({ method: "POST" })
   .inputValidator((input) => resendSchema.parse(input))
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
-    const target = (await workspaceUsers(context.supabase)).find((u) => u.user_id === data.userId);
+    const target = (await workspaceUsers(context.supabase, me.organization_id)).find((u) => u.user_id === data.userId);
     if (!target || !target.email) throw new Error("User not found in this workspace");
     if (!target.invited || !target.active) throw new Error("Only pending invitations can be re-sent");
     if (!canManageTarget(me.role, target.role)) throw new Error("You cannot manage this user");
@@ -82,7 +90,7 @@ export const resendInvite = createServerFn({ method: "POST" })
 
 async function loadChange(supabase: Client, callerId: string, targetId: string) {
   const me = await callerAdmin(supabase, callerId);
-  const users = await workspaceUsers(supabase);
+  const users = await workspaceUsers(supabase, me.organization_id);
   const target = users.find((u) => u.user_id === targetId);
   if (!target) throw new Error("User not found in this workspace");
   const activeSuperAdmins = users.filter((u) => u.role === "super_admin" && u.active).length;
@@ -98,13 +106,8 @@ export const updateUser = createServerFn({ method: "POST" })
       ? null
       : changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: pErr } = await supabaseAdmin.from("profiles").update({ full_name: data.fullName }).eq("id", data.userId).eq("organization_id", me.organization_id);
-    if (pErr) throw new Error("The name could not be saved. Please retry.");
-    if (data.role !== target.role) {
-      const { error } = await supabaseAdmin.from("user_roles").update({ role: data.role }).eq("user_id", data.userId).eq("organization_id", me.organization_id);
-      if (error) throw new Error("The role could not be saved. Please retry.");
-    }
+    const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: data.fullName, _role: data.role, _active: target.active, _details: {} });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
@@ -115,15 +118,8 @@ export const setUserActive = createServerFn({ method: "POST" })
     const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
     const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newActive: data.active, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("user_roles").update({ active: data.active }).eq("user_id", data.userId).eq("organization_id", me.organization_id);
-    if (error) throw new Error("The status could not be saved. Please retry.");
-    // Deactivation is workspace-scoped (membership only): an account-wide sign-in ban would also
-    // block other workspaces. On reactivation, clear any ban left by earlier versions.
-    if (data.active) {
-      const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "none" });
-      if (banError) console.error("unban failed", banError);
-    }
+    const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: target.full_name, _role: target.role, _active: data.active, _details: {} });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
@@ -151,7 +147,7 @@ export const createUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
     if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
-    const users = await workspaceUsers(context.supabase);
+    const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
     const [plant, department] = await Promise.all([
       workspaceRecord(context.supabase, "locations", data.plantId, me.organization_id, "plant"),
@@ -228,3 +224,20 @@ export const completeFirstLoginPassword = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const saveScreenPermissions = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator(input => permissionUpdateSchema.parse(input)).handler(async ({ data, context }) => {
+  const me = await callerAdmin(context.supabase, context.userId);
+  const { error } = await context.supabase.rpc("save_screen_permissions", { _organization_id: me.organization_id, _permissions: data.permissions });
+  if (error) throw new Error(error.message);
+  return { ok: true };
+});
+export const updateUserDetails = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator(input => editUserDetailsSchema.parse(input)).handler(async ({ data, context }) => {
+  const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
+  const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
+  if (blocker) throw new Error(blocker);
+  const [plant, department] = await Promise.all([workspaceRecord(context.supabase,"locations",data.plantId,me.organization_id,"plant"),workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department")]);
+  const details = { first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null, plant_id: plant?.id ?? null, plant_code: plant?.code ?? null, plant_name: plant?.name ?? null, department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null, profit_centre: data.profitCentre || null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null };
+  const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: fullNameOf(data), _role: data.role, _active: data.status === "active", _details: details });
+  if (error) throw new Error(error.message);
+  return { ok: true };
+});
