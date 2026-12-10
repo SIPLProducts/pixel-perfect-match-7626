@@ -79,15 +79,15 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
   const months = useMemo(() => addedByMonth(insights.dated, year), [insights.dated, year]);
   const tiles = [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
-    <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
         const tone = i === 0 ? "var(--primary)" : tileTones[(i - 1) % tileTones.length];
         const active = i === 0 ? selected.length === 0 : sameAs(t.codes);
         return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 || active ? [] : t.codes)} title={full.format(t.value)}
-          className={`group relative min-w-0 overflow-hidden rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-border bg-card"}`}>
+          className={`group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-border bg-card"}`}>
           <span className="absolute inset-x-0 top-0 h-1" style={{ background: tone }} />
-          <div className="flex items-center justify-between gap-2"><p className="min-w-0 text-xs font-semibold uppercase leading-tight tracking-wide text-foreground/80 line-clamp-2">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 15%, transparent)`, color: tone }}><Icon className="size-4" /></span></div>
+          <div className="flex min-h-14 flex-col-reverse items-start justify-between gap-2 xl:min-h-10 xl:flex-row"><p className="min-w-0 text-xs font-semibold uppercase leading-tight text-foreground/80">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 15%, transparent)`, color: tone }}><Icon className="size-4" /></span></div>
           <p className="mt-2 font-display text-2xl font-bold tabular-nums text-foreground">{t.count.toLocaleString("en-IN")}</p>
           <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold tabular-nums text-foreground/80"><IndianRupee className="size-3.5" />{shortInr(t.value).replace("₹", "")}</p>
         </button>;

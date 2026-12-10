@@ -1,6 +1,37 @@
 import { test as it } from "node:test";
 import assert from "node:assert/strict";
-import { addedByMonth, addedByYear, classTileSummary, topByValue } from "./report-builders";
+import { addedByMonth, addedByYear, classTileSummary, tileForName, topByValue } from "./report-builders";
+
+it("maps SAP Factoryequip names to Factory Equimt counts and End book val", () => {
+  const tiles = classTileSummary([
+    { code: "IN3000", className: "Factoryequip", value: 125 },
+    { code: "IN3010", className: "Leased equipment", value: 75 },
+  ]);
+  const factory = tiles.find((tile) => tile.name === "Factory Equimt");
+  assert.equal(factory?.count, 2);
+  assert.equal(factory?.value, 200);
+  assert.deepEqual(factory?.codes, ["IN3000", "IN3010"]);
+  assert.equal(tileForName("Factory Equipment"), "Factory Equimt");
+});
+
+it("maps SAP Furniture&fixtures to Fur & Fixtures", () => {
+  assert.equal(tileForName("Furniture&fixtures"), "Fur & Fixtures");
+  const tile = classTileSummary([{ code: "IN6000", className: "Furniture&fixtures", value: 90 }]).find((row) => row.name === "Fur & Fixtures");
+  assert.equal(tile?.count, 1);
+  assert.equal(tile?.value, 90);
+});
+
+it("maps SAP Office Equipment to Ofc Equip", () => {
+  assert.equal(tileForName("Office Equipment"), "Ofc Equip");
+  const tile = classTileSummary([{ code: "IN7000", className: "Office Equipment", value: 60 }]).find((row) => row.name === "Ofc Equip");
+  assert.equal(tile?.count, 1);
+  assert.equal(tile?.value, 60);
+});
+
+it("maps SAP Dies Jigs& Moulds to Dies&Jigs without moving unknown names", () => {
+  assert.equal(tileForName("Dies Jigs& Moulds"), "Dies&Jigs");
+  assert.equal(tileForName("Miscellaneous"), "Others");
+});
 
 it("groups related class codes into the main class tile and the rest into Others", () => {
   const tiles = classTileSummary([

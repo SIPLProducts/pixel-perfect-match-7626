@@ -1,5 +1,10 @@
 # Current request: faster SAP sync and Asset Master
 
+## Current request: laptop Dashboard tiles and SAP class names
+- [ ] Show five tiles per row on laptop screens without clipped labels or values.
+- [ ] Match SAP class-name variants and retain related-code grouping across tiles and exports.
+- [ ] Run regression tests and verify the signed-in Dashboard at laptop and mobile sizes.
+
 - [x] Prevent repeated asset reloads during batch saves and refresh once after completion/stop/failure.
 - [x] Safe three-request sync pipeline with gap-aware receipts and settled failures.
 - [x] Fetch elapsed timer and saving progress.

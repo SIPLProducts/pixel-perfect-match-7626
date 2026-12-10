@@ -133,6 +133,13 @@ export const assetClassTiles = ["Plant & Machinery", "Computers", "Factory Equim
 export const otherTile = "Others";
 export type ValueRow = { code: string; className: string; value: number };
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const sapClassNameAliases = new Map<string, string>([
+  ["factoryequip", "Factory Equimt"],
+  ["factoryequipment", "Factory Equimt"],
+  ["furniturefixtures", "Fur & Fixtures"],
+  ["officeequipment", "Ofc Equip"],
+  ["diesjigsmoulds", "Dies&Jigs"],
+]);
 
 /** Related codes (IN2000, IN2010, IN2020) share a family; the main "00" code names it. */
 export function classFamily(code: string) { return code.trim().toUpperCase().slice(0, 4); }
@@ -140,6 +147,8 @@ export function classFamily(code: string) { return code.trim().toUpperCase().sli
 export function tileForName(name: string): string {
   const n = norm(name);
   if (!n) return otherTile;
+  const alias = sapClassNameAliases.get(n);
+  if (alias) return alias;
   return assetClassTiles.find((t) => norm(t) === n) ?? assetClassTiles.find((t) => n.includes(norm(t)) || norm(t).includes(n)) ?? otherTile;
 }
 
@@ -160,7 +169,8 @@ export function classTileSummary(rows: ValueRow[]) {
   const map = classTileMap(rows);
   const tiles = [...assetClassTiles, otherTile].map((name) => ({ name, count: 0, value: 0, codes: [] as string[] }));
   for (const r of rows) {
-    const t = tiles.find((x) => x.name === (map.get(r.code) ?? otherTile))!;
+    const t = tiles.find((x) => x.name === (map.get(r.code) ?? otherTile));
+    if (!t) continue;
     t.count += 1; t.value += r.value;
     if (r.code && !t.codes.includes(r.code)) t.codes.push(r.code);
   }
