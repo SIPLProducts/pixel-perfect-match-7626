@@ -37,4 +37,3 @@
 - Self-hosted builds use Nitro node-server; a Node-only plugin schedules six-hour all-plant SAP syncs, while hosted builds omit the timer.
 
 - Use asset-filter-values.ts for code-based filter labels, matching and download summaries to keep selections consistent.
-- Dashboard class tiles group assets by Asset Class Name family (first four code characters) via report-builders helpers, so new SAP sub-codes need no code changes.
