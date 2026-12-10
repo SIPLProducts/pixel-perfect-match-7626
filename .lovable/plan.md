@@ -1,7 +1,7 @@
 # Asset master: move Asset Description and Asset Class before Plant, add Asset Class Name
 
 ## What changes for users
-In the Asset master list (and its Excel export, which uses the same columns), the first columns become:
+In the Asset master list and its Download Excel file, the first columns become:
 
 ```text
 Asset Description | Asset Class | Asset Class Name | Plant | Plant Name | Location | ...
@@ -17,4 +17,5 @@ Asset Description | Asset Class | Asset Class Name | Plant | Plant Name | Locati
 - `src/components/asset360/asset-register-table.tsx`: the Plant filter currently finds Plant Name with `assetRegisterColumns[1]`; reordering breaks that, so look it up by heading ("Plant Name") instead.
 - `src/lib/asset-list-projection.ts`: confirm the paged list query includes the new key (register keys are projected automatically; verify `Asstyp_Desc` comes through a page load, not only full SAP details).
 - Check Dashboard/Reports and export code for any other positional use of the column list.
+- Make sure the Asset master Download Excel uses the same column list and order, including Asset Class Name.
 - Verify in the running app: column order, a value in Asset Class Name for an SAP asset, Plant filter labels still "code - name", and the Excel download header order.
