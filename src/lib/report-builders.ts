@@ -180,8 +180,9 @@ export function addedByYear(rows: Array<{ date: string | null; value: number }>)
   return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function addedByMonth(rows: Array<{ date: string | null; value: number }>, now = new Date()) {
-  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, name: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), count: 0, value: 0 }; });
+/** Jan–Dec of one year (defaults to the current year). */
+export function addedByMonth(rows: Array<{ date: string | null; value: number }>, year = new Date().getFullYear()) {
+  const months = Array.from({ length: 12 }, (_, i) => ({ key: `${year}-${String(i + 1).padStart(2, "0")}`, name: new Date(year, i, 1).toLocaleString("en-IN", { month: "short" }), count: 0, value: 0 }));
   for (const r of rows) { const k = /^(\d{4}-\d{2})/.exec(r.date ?? "")?.[1]; const g = months.find((m) => m.key === k); if (g) { g.count += 1; g.value += r.value; } }
   return months.map(({ name, count, value }) => ({ name, count, value }));
 }

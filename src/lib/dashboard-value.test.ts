@@ -27,7 +27,7 @@ it("ranks by total End book val and keeps 20", () => {
 it("buckets capitalization by year and last 12 months", () => {
   const rows = [{ date: "2024-03-01", value: 5 }, { date: "2024-07-09", value: 5 }, { date: "2025-01-01", value: 1 }, { date: null, value: 9 }];
   assert.deepEqual(addedByYear(rows).map((y) => [y.name, y.count, y.value]), [["2024", 2, 10], ["2025", 1, 1]]);
-  const months = addedByMonth(rows, new Date(2024, 11, 15));
+  const months = addedByMonth(rows, 2024);
   assert.equal(months.length, 12);
-  assert.equal(months.reduce((s, m) => s + m.count, 0), 2);
+  assert.deepEqual([months[2]?.count, months[6]?.value, months.reduce((s, m) => s + m.count, 0)], [1, 5, 2]);
 });

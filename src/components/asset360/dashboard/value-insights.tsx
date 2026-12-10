@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
+import { useMemo, useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { Building2, Car, Code2, Cog, Factory, Fuel, Hammer, Laptop, Layers, Printer, Scale, Sofa, Shapes, IndianRupee } from "lucide-react";
 import { addedByMonth, addedByYear, classTileSummary, shortInr, topByValue } from "@/lib/report-builders";
 import { assetRegisterColumns, registerRawValue } from "@/lib/asset-register-columns";
@@ -15,7 +16,6 @@ const withName = (code: string, name: string) => (code && name ? `${code} - ${na
 
 const tileIcons: Record<string, typeof Factory> = { "Plant & Machinery": Factory, Computers: Laptop, "Factory Equimt": Cog, Vehicles: Car, "D G SET": Fuel, "Fur & Fixtures": Sofa, "Weighing Scales": Scale, "Dies&Jigs": Hammer, "Ofc Equip": Printer, Software: Code2, "LAND & BUILDINGS": Building2, Others: Shapes };
 const tileTones = ["var(--primary)", "var(--info)", "var(--success)", "var(--warning)", "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--destructive)"];
-const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--popover-foreground)", fontSize: 12 };
 
 export function useValueInsights(assets: Asset[]) {
   return useMemo(() => {
@@ -28,33 +28,55 @@ export function useValueInsights(assets: Asset[]) {
     const dated = assets.map((a) => ({ date: txt(a, "Capitalized On") || null, value: bookVal(a) }));
     const years = addedByYear(dated);
     const months = addedByMonth(dated);
+    const equipmentBars = equipment.map((a) => ({ name: txt(a, "Asset Description") || a.name, count: 1, value: bookVal(a), details: [["Asset class name", txt(a, "Asset Class Name")], ["Plant", withName(txt(a, "Plant"), txt(a, "Plant Name"))], ["Location", txt(a, "Location")], ["Profit centre", withName(txt(a, "Profit Center"), txt(a, "PC Name"))], ["Cost centre", withName(txt(a, "Cost Center"), txt(a, "CC Name"))], ["Capitalized On", txt(a, "Capitalized On")]] as Array<[string, string]> }));
     const sections = [
       { title: "Asset class tiles (End book val)", headings: ["Tile", "Assets", "End book val"], rows: [["All assets", assets.length, Math.round(totalValue)], ...tiles.map((t) => [t.name, t.count, Math.round(t.value)])] as Array<Array<string | number>> },
       { title: "Top 20 profit centres", headings: ["Profit centre", "Assets", "End book val"], rows: profit.map((r) => [r.name, r.count, Math.round(r.value)]) },
-      { title: "Top 20 equipments", headings: ["Asset", "Description", "Asset class name", "Plant", "End book val"], rows: equipment.map((a) => [txt(a, "Asset") || a.asset_id, txt(a, "Asset Description") || a.name, txt(a, "Asset Class Name"), txt(a, "Plant"), Math.round(bookVal(a))]) },
+      { title: "Top 20 equipments", headings: ["Description", "Asset class name", "Plant", "End book val"], rows: equipment.map((a) => [txt(a, "Asset Description") || a.name, txt(a, "Asset Class Name"), txt(a, "Plant"), Math.round(bookVal(a))]) },
       { title: "Top 20 cost centres", headings: ["Cost centre", "Assets", "End book val"], rows: cost.map((r) => [r.name, r.count, Math.round(r.value)]) },
       { title: "Year wise adding", headings: ["Year", "Assets", "End book val"], rows: years.map((r) => [r.name, r.count, Math.round(r.value)]) },
-      { title: "Month wise adding", headings: ["Month", "Assets", "End book val"], rows: months.map((r) => [r.name, r.count, Math.round(r.value)]) },
+      { title: `Month wise adding ${new Date().getFullYear()}`, headings: ["Month", "Assets", "End book val"], rows: months.map((r) => [r.name, r.count, Math.round(r.value)]) },
     ];
-    return { tiles, totalValue, profit, cost, equipment, years, months, sections };
+    return { tiles, totalValue, profit, cost, equipmentBars, years, dated, sections };
   }, [assets]);
 }
 
 type Insights = ReturnType<typeof useValueInsights>;
 
-function Card({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  return <div className="glass-panel min-w-0 overflow-hidden rounded-2xl"><div className="h-1 bg-linear-to-r from-primary to-accent" /><div className="p-5"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p><div className="mt-4">{children}</div></div></div>;
+function Card({ title, subtitle, children, action }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode }) {
+  return <div className="glass-panel min-w-0 overflow-hidden rounded-2xl"><div className="h-1 bg-linear-to-r from-primary to-accent" /><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
 }
 
-function ValueBars({ data, fill, horizontal = true }: { data: { name: string; count: number; value: number }[]; fill: string; horizontal?: boolean }) {
+type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
+const gradients: Record<string, [string, string]> = { profit: ["#2563EB", "#7C3AED"], equip: ["#06B6D4", "#2563EB"], cost: ["#7C3AED", "#C026D3"] };
+const yearSpectrum = ["#2563EB", "#1D9BF0", "#06B6D4", "#3B82F6", "#6366F1", "#7C3AED", "#8B5CF6", "#A855F7"];
+const monthSpectrum = ["#06B6D4", "#0EA5E9", "#3B82F6", "#4F46E5", "#6D28D9", "#7C3AED", "#9333EA", "#A855F7", "#C026D3", "#DB2777", "#8B5CF6", "#2563EB"];
+
+function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BarRow }> }) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  return <div className="max-w-[320px] rounded-xl border border-border bg-popover p-3 text-xs text-popover-foreground shadow-lg">
+    <p className="mb-1.5 font-semibold text-foreground">{row.name}</p>
+    {(row.details ?? [["Assets", row.count.toLocaleString("en-IN")]]).map(([k, v]) => <p key={k} className="flex justify-between gap-4"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v || "—"}</span></p>)}
+    <p className="mt-1.5 flex justify-between gap-4 border-t border-border pt-1.5"><span className="text-muted-foreground">End book val</span><span className="font-bold">{full.format(row.value)}</span></p>
+  </div>;
+}
+
+function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gradient?: keyof typeof gradients; spectrum?: string[]; highlight?: number | undefined }) {
   if (!data.length || data.every((d) => !d.value && !d.count)) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
-  const tip = <ChartTooltip contentStyle={tooltipStyle} formatter={(v: number, _n, p) => [`${full.format(v)} · ${(p.payload as { count: number }).count.toLocaleString("en-IN")} assets`, "End book val"]} />;
-  if (!horizontal) return <div className="h-[260px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />{tip}<Bar dataKey="value" fill={fill} radius={[6, 6, 0, 0]}><LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)" }} /></Bar></BarChart></ResponsiveContainer></div>;
-  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 4, right: 70 }}><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11, fill: "var(--foreground)" }} />{tip}<Bar dataKey="value" fill={fill} radius={[0, 6, 6, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+    <Bar dataKey="value" radius={[8, 8, 0, 0]}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  const [from, to] = gradients[gradient ?? "profit"]!;
+  const id = `grad-${gradient ?? "profit"}`;
+  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 4, right: 70 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 26 ? `${v.slice(0, 25)}…` : v)} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
 }
 
 export function ValueInsights({ insights, total, selected, onSelect, onAsset }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[]) => void; onAsset: (a: Asset) => void }) {
   const sameAs = (codes: string[]) => codes.length > 0 && codes.length === selected.length && codes.every((c) => selected.includes(c));
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const yearOptions = [...new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
+  const months = useMemo(() => addedByMonth(insights.dated, year), [insights.dated, year]);
   const tiles = [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
     <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
@@ -73,15 +95,13 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
     </section>
 
     <section className="grid gap-5 xl:grid-cols-2">
-      <Card title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} fill="var(--primary)" /></Card>
+      <Card title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
       <Card title="Top 20 Equipments" subtitle="Assets with the highest End book val">
-        {insights.equipment.length ? <div className="max-h-[600px] overflow-auto"><table className="w-full text-sm"><thead className="sticky top-0 bg-background text-left text-xs uppercase text-foreground/80"><tr><th className="py-2 pr-2">#</th><th className="py-2 pr-2">Asset</th><th className="py-2 pr-2">Class name</th><th className="py-2 pr-2">Plant</th><th className="py-2 text-right">End book val</th></tr></thead>
-          <tbody>{insights.equipment.map((a, i) => <tr key={a.id} onClick={() => onAsset(a)} className="cursor-pointer border-t border-border hover:bg-muted/50"><td className="py-2 pr-2 tabular-nums text-muted-foreground">{i + 1}</td><td className="max-w-[260px] py-2 pr-2"><p className="truncate font-medium">{txt(a, "Asset Description") || a.name}</p><p className="font-mono text-xs text-foreground/70">{txt(a, "Asset") || a.asset_id}</p></td><td className="py-2 pr-2 text-foreground/80">{txt(a, "Asset Class Name") || assetRegisterType(a as never) || "—"}</td><td className="py-2 pr-2">{txt(a, "Plant") || "—"}</td><td className="py-2 text-right font-semibold tabular-nums">{full.format(bookVal(a))}</td></tr>)}</tbody></table></div>
-          : <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>}
+        <ValueBars data={insights.equipmentBars} gradient="equip" />
       </Card>
-      <Card title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} fill="var(--info)" /></Card>
-      <Card title="Year wise adding" subtitle="End book val by Capitalized On year · labels show asset count"><ValueBars data={insights.years} fill="var(--success)" horizontal={false} /></Card>
-      <Card title="Month wise adding" subtitle="Last 12 months by Capitalized On · labels show asset count"><ValueBars data={insights.months} fill="var(--warning)" horizontal={false} /></Card>
+      <Card title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} gradient="cost" /></Card>
+      <Card title="Year wise adding" subtitle="End book val by Capitalized On year · labels show asset count"><ValueBars data={insights.years} spectrum={yearSpectrum} /></Card>
+      <Card title="Month wise adding" subtitle={`Jan–Dec ${year} by Capitalized On · labels show asset count`} action={<Select value={String(year)} onValueChange={(v) => setYear(Number(v))}><SelectTrigger className="h-8 w-[110px]" aria-label="Month wise year"><SelectValue /></SelectTrigger><SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={months} spectrum={monthSpectrum} highlight={year === now.getFullYear() ? now.getMonth() : undefined} /></Card>
     </section>
   </>;
 }
