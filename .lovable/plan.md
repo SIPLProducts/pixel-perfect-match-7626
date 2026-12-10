@@ -13,6 +13,9 @@
 - At the saved time the app calls the API for all plants and syncs: new assets are added, existing assets (same SAP asset number) are updated. QR codes, manual assets and IDs are untouched, exactly like today's Sync SAP.
 - The manual "Sync SAP" button on the Assets screen stays and does the same sync whenever a user wants.
 
+## 2b. Test Runner counts
+- After Run Test on the Asset QR Report API, show three figures: Total received, New (would be inserted), Existing (would be updated), compared against assets already in this workspace. The test itself does not save anything.
+
 ## 3. Assets screen sync status
 - Remove "Auto-sync every 6 hrs · All plants" and the "Completed … · Next …" line.
 - Show instead: "Last synced 08 Dec, 07:31 am" (and "Next: Sun 10:00 pm" when the schedule is on); a running sync still shows its progress.
@@ -27,5 +30,6 @@
 - Hosted: one managed HTTP schedule calling `/api/public/jobs/sap-sync` every 15 minutes; the handler runs only workspaces whose saved slot is due and not yet run (`last_run_at`). Self-hosted Node plugin uses the same helper with a 15-minute check instead of the six-hour timer.
 - Sync reuses `runAutomaticSapSync` / existing batch upsert, so insert-or-update behaviour is unchanged.
 - `getSapSyncStatus` returns last completed run and next scheduled run; `SapSyncStatus` text updated.
+- `testSap` for the Asset QR endpoint counts response rows and matches SAP asset numbers against the tenant's assets to return `received`, `toInsert`, `toUpdate`.
 - `workspace.tsx`: drop the `isFetching ? "Updating…"` branch.
 - Update AGENTS.md self-hosted scheduling rule.
