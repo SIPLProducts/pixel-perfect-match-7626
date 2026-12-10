@@ -15,3 +15,9 @@
 - [x] Edit and persist all existing user profile fields.
 - [x] Save tenant-scoped screen permissions and enforce them on server and screens.
 - [x] Test permissions and signed-in editing flows.
+
+## Current request: dropdowns and Asset details
+- [x] Pair Asset Class codes and names in the Asset master filter.
+- [x] Use checkbox multi-selection for all Dashboard filters and downloads.
+- [x] Move Asset details actions to the top and darken faint text.
+- [x] Verify multi-plant selection and CSV summaries in a signed-in test workspace; verify top Asset details actions and dark text on desktop/mobile. Class code/name mapping verified by tests.

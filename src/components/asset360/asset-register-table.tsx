@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MultiSelectFilter } from "@/components/asset360/shared/plant-multi-select";
 import { assetRegisterColumns, exportAssetRegisterXlsx, registerDisplayValue, registerFilterOptions } from "@/lib/asset-register-columns";
+import { assetClassFilterOptions } from "@/lib/asset-filter-values";
 import { assetSapStatus } from "@/lib/report-builders";
 
 type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | null; sap_fields?: unknown } & Record<string, unknown>;
@@ -23,7 +24,8 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const [status, setStatus] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => PRIMARY.includes(c.heading)).map((c) => {
-    let values = registerFilterOptions(allAssets, c);
+    if (c.heading === "Asset Class") return [c.heading, assetClassFilterOptions(allAssets)];
+    const values = registerFilterOptions(allAssets, c);
     if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const nameCol = assetRegisterColumns.find((x) => x.heading === "Plant Name"); const name = nameCol ? registerDisplayValue(a, nameCol) : "—"; if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
     return [c.heading, values.map((v) => ({ value: v, label: v }))];
   })) as Record<string, { value: string; label: string }[]>, [allAssets]);
