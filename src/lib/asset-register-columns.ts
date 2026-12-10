@@ -4,6 +4,9 @@ export type RegisterColumn = { heading: string; sapKey: string; kind: RegisterKi
 type RegisterAsset = { sap_fields?: unknown } & Record<string, unknown>;
 
 export const assetRegisterColumns: ReadonlyArray<RegisterColumn> = [
+  { heading: "Asset Description", sapKey: "TXT50", kind: "text", fallback: "name" },
+  { heading: "Asset Class", sapKey: "ANLKL", kind: "text", fallback: "subcategory" },
+  { heading: "Asset Class Name", sapKey: "Asstyp_Desc", kind: "text" },
   { heading: "Plant", sapKey: "WERKS", kind: "text", fallback: "plant" },
   { heading: "Plant Name", sapKey: "PLT_NAME", kind: "text" },
   { heading: "Location", sapKey: "STORT", kind: "text", fallback: "erp_location" },
@@ -18,8 +21,6 @@ export const assetRegisterColumns: ReadonlyArray<RegisterColumn> = [
   { heading: "Supplier", sapKey: "LIFNR", kind: "text" },
   { heading: "Supplier Name", sapKey: "SUP_NAME", kind: "text", fallback: "supplier" },
   { heading: "Depreciation key", sapKey: "AFASL", kind: "text", fallback: "depreciation_key" },
-  { heading: "Asset Class", sapKey: "ANLKL", kind: "text", fallback: "subcategory" },
-  { heading: "Asset Description", sapKey: "TXT50", kind: "text", fallback: "name" },
   { heading: "Life", sapKey: "DAUER", kind: "text", fallback: "planned_life" },
   { heading: "Capitalized On", sapKey: "AKTIV", kind: "date", fallback: "capitalization_date" },
   { heading: "Base Unit of Measure", sapKey: "MEINS", kind: "text", fallback: "base_unit" },
@@ -36,7 +37,7 @@ export const assetRegisterColumns: ReadonlyArray<RegisterColumn> = [
 /** Raw value: SAP response first, then the typed asset column for manual/imported assets. */
 export function registerRawValue(asset: RegisterAsset, column: RegisterColumn): string | number | null {
   const fields = asset.sap_fields && typeof asset.sap_fields === "object" ? (asset.sap_fields as Record<string, unknown>) : null;
-  let value: unknown = fields ? fields[column.sapKey] : undefined;
+  let value: unknown = fields ? (fields[column.sapKey] ?? fields[column.sapKey.toUpperCase()]) : undefined;
   if ((value === undefined || value === null || value === "") && column.fallback) value = asset[column.fallback];
   if (column.heading === "Plant" && typeof value === "string" && value.includes(" - ")) value = value.split(" - ")[0];
   if (column.heading === "Plant Name" && (value == null || value === "") && typeof asset["plant"] === "string" && (asset["plant"] as string).includes(" - ")) value = (asset["plant"] as string).split(" - ").slice(1).join(" - ");

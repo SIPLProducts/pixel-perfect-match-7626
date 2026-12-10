@@ -24,7 +24,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const [page, setPage] = useState(0);
   const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => PRIMARY.includes(c.heading)).map((c) => {
     let values = registerFilterOptions(allAssets, c);
-    if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const name = (assetRegisterColumns[1] ? registerDisplayValue(a, assetRegisterColumns[1]) : "—"); if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
+    if (c.heading === "Plant") { const names = new Map<string, string>(); for (const a of allAssets) { const code = registerDisplayValue(a, c); const nameCol = assetRegisterColumns.find((x) => x.heading === "Plant Name"); const name = nameCol ? registerDisplayValue(a, nameCol) : "—"; if (code !== "—" && name !== "—" && !names.has(code)) names.set(code, name); } return [c.heading, values.map((v) => ({ value: v, label: names.has(v) ? `${v} - ${names.get(v)}` : v }))]; }
     return [c.heading, values.map((v) => ({ value: v, label: v }))];
   })) as Record<string, { value: string; label: string }[]>, [allAssets]);
   const statusOptions = useMemo(() => Array.from(new Set(allAssets.map((a) => assetSapStatus(a as never)))).sort().map((s) => ({ value: s, label: s.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase()) })), [allAssets]);

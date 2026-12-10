@@ -7,9 +7,14 @@ const col = (h: string) => assetRegisterColumns.find((c) => c.heading === h)!;
 
 describe("asset register columns", () => {
   it("follows the Excel format headings in order", () => {
-    assert.equal(assetRegisterColumns.length, 27);
-    assert.equal(assetRegisterColumns[0]?.heading, "Plant");
-    assert.equal(assetRegisterColumns[26]?.heading, "End book val");
+    assert.equal(assetRegisterColumns.length, 28);
+    assert.equal(assetRegisterColumns[0]?.heading, "Asset Description");
+    assert.equal(assetRegisterColumns[27]?.heading, "End book val");
+  });
+  it("shows Asset Class Name from Asstyp_Desc after Asset Class", () => {
+    assert.deepEqual(assetRegisterColumns.slice(0, 4).map((c) => c.heading), ["Asset Description", "Asset Class", "Asset Class Name", "Plant"]);
+    assert.equal(registerRawValue({ sap_fields: { Asstyp_Desc: "Moulds" } }, col("Asset Class Name")), "Moulds");
+    assert.equal(registerRawValue({ sap_fields: { ASSTYP_DESC: "Moulds" } }, col("Asset Class Name")), "Moulds");
   });
   it("maps the latest SAP response", () => {
     const a = { sap_fields: sap };
