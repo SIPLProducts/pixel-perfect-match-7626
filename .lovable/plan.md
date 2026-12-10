@@ -15,3 +15,15 @@ The card clips anything that goes past its edge, so the hover box on Top 20 Equi
 - `value-insights.tsx`: remove `overflow-hidden` from `Card` (round the top accent bar with `rounded-t-2xl` instead) and give the hovered card `relative hover:z-20`.
 - Recharts `ChartTooltip`: `allowEscapeViewBox={{ x: true, y: true }}`, `wrapperStyle={{ zIndex: 50 }}`, keep default viewport-aware positioning.
 - `BarTip`: `w-[300px] max-w-[80vw]`, values `break-words` with `min-w-0`, labels `shrink-0`.
+
+# Asset details table: search and Excel download
+
+- Add a search box above the Dashboard's Asset details table. It looks through every column shown (Asset ID, description, class, plant, location, cost centre, status and the rest) and narrows the rows as you type. The page goes back to page 1 and the row count updates.
+- Add a "Download Excel" button next to it. The file has the same columns in the same order as Asset master, with every row that matches the Dashboard filters plus the search (not just the 50 on screen), and a short line showing which filters and search were used.
+
+## Check (table)
+- Type a value from one column, confirm only matching rows remain, then download and confirm the file has the same rows and headings.
+
+## Technical details (table)
+- `dashboard-asset-table.tsx`: `query` state, a filter over `registerDisplayValue` for all `assetRegisterColumns` plus Asset ID and status, `page` reset on change.
+- Export through `src/lib/report-export.ts` (exceljs loaded on demand), reusing the register headings and `selectedFilterSummary`.
