@@ -25,3 +25,14 @@ export function readUserScope(details: Record<string, unknown>) {
   const profitCentres = arr(details["profit_centres"]);
   return { plantCodes: plantCodes.length ? plantCodes : one("plant_code"), profitCentres: profitCentres.length ? profitCentres : one("profit_centre"), assetClasses: arr(details["asset_classes"]) };
 }
+
+const pgList = (v: string[]) => `(${v.map((x) => `"${x.replace(/["\\]/g, "")}"`).join(",")})`;
+/** PostgREST `in` filters on the SAP keys that limit which assets a user may read; empty when unrestricted. */
+export function assetScopeFilters(scope: ReturnType<typeof readUserScope>, role?: string | null) {
+  if (role === "super_admin") return [];
+  const out: Array<{ column: string; list: string }> = [];
+  if (scope.plantCodes.length) out.push({ column: "sap_fields->>WERKS", list: pgList(scope.plantCodes) });
+  if (scope.profitCentres.length) out.push({ column: "sap_fields->>PRCTR", list: pgList(scope.profitCentres) });
+  if (scope.assetClasses.length) out.push({ column: "sap_fields->>ANLKL", list: pgList(scope.assetClasses) });
+  return out;
+}

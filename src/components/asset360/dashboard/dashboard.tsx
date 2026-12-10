@@ -51,7 +51,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
   const [assetType, setAssetType] = useState<string[]>([]);
   const [location, setLocation] = useState<string[]>([]);
   const [plant, setPlant] = useState<string[]>([]);
-  const [status, setStatus] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>(["active"]);
 
   const plantNames = useMemo(() => plantNamesByCode(data.assets as never), [data.assets]);
   const plantOf = (a: Asset) => resolvedPlant(a as never, plantNames).label;
@@ -74,7 +74,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
 
 
   const insights = useValueInsights(assets);
-  const reset = () => { setAssetType([]); setLocation([]); setPlant([]); setStatus([]); };
+  const reset = () => { setAssetType([]); setLocation([]); setPlant([]); setStatus(["active"]); };
 
   const report = (): DashboardReport => {
     const ages = assets.map(assetAgeMonths);

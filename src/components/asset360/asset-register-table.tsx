@@ -21,7 +21,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const canLabel = useScreenAccess("qr").edit;
   const canExport = useScreenAccess("excel").view;
   const [filters, setFilters] = useState<Record<string, string[]>>({});
-  const [status, setStatus] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>(["active"]);
   const [page, setPage] = useState(0);
   const options = useMemo(() => Object.fromEntries(assetRegisterColumns.filter((c) => PRIMARY.includes(c.heading)).map((c) => {
     if (c.heading === "Asset Class") return [c.heading, assetClassFilterOptions(allAssets)];
@@ -40,7 +40,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const visible = assetRegisterColumns.filter((c) => !hidden.includes(c.heading));
   const setFilter = (h: string, v: string[]) => { setFilters((f) => ({ ...f, [h]: v })); setPage(0); };
   const hasFilters = Boolean(search) || status.length > 0 || active.length > 0;
-  const reset = () => { setSearch(""); setFilters({}); setStatus([]); setPage(0); };
+  const reset = () => { setSearch(""); setFilters({}); setStatus(["active"]); setPage(0); };
   const picked = shown.filter((a) => selected.includes(a.id));
   const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" disabled={loading} />;
 

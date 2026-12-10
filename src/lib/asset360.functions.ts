@@ -1,3 +1,4 @@
+import { assetScopeFilters, readUserScope } from "./user-scope";
 import { accessFor } from "./user-management";
 import { requireScreenAccess } from "./screen-access.server";
 import { assetSapSelect, restoreListSapFields } from "./asset-list-projection";
@@ -25,6 +26,14 @@ async function getMemberships(supabase: SupabaseClient<Database>, userId: string
 
 async function getMembership(supabase: SupabaseClient<Database>, userId: string) {
   return (await getMemberships(supabase, userId)).find((m) => m.active) ?? null;
+}
+
+
+async function scopeFilters(supabase: SupabaseClient<Database>, userId: string, role: string) {
+  const { data } = await supabase.from("profiles").select("preferences").eq("id", userId).maybeSingle();
+  const prefs = (data?.preferences ?? {}) as Record<string, unknown>;
+  const details = (prefs["user_details"] && typeof prefs["user_details"] === "object" ? prefs["user_details"] : {}) as Record<string, unknown>;
+  return assetScopeFilters(readUserScope(details), role);
 }
 
 export const bootstrapWorkspace = createServerFn({ method: "POST" })
@@ -112,9 +121,11 @@ export const getWorkspaceAssetPage = createServerFn({ method: "GET" })
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
     const select: string = "id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,__SAP__,asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)".replace("__SAP__", assetSapSelect);
-    const result = await context.supabase.from("assets")
+    let query = context.supabase.from("assets")
       .select(select, data.offset === 0 ? { count: "exact" } : {})
-      .eq("organization_id", membership.organization_id).order("created_at", { ascending: false }).order("id")
+      .eq("organization_id", membership.organization_id);
+    for (const f of await scopeFilters(context.supabase, context.userId, membership.role)) query = query.filter(f.column, "in", f.list);
+    const result = await query.order("created_at", { ascending: false }).order("id")
       .range(data.offset, data.offset + data.limit - 1).returns<AssetListRow[]>();
     if (result.error) throw new Error("Assets could not be loaded");
     return Response.json({ assets: (result.data ?? []).map(restoreListSapFields), total: result.count }, { headers: { "Cache-Control": "no-store" } });
@@ -127,7 +138,9 @@ export const getWorkspaceAssetSapDetails = createServerFn({ method: "GET" })
     await requireAssetRead(context.supabase, context.userId);
     const membership = await getMembership(context.supabase, context.userId);
     if (!membership) throw new Error("Workspace not found");
-    const result = await context.supabase.from("assets").select("sap_fields").eq("id", data.assetId).eq("organization_id", membership.organization_id).single();
+    let query = context.supabase.from("assets").select("sap_fields").eq("id", data.assetId).eq("organization_id", membership.organization_id);
+    for (const f of await scopeFilters(context.supabase, context.userId, membership.role)) query = query.filter(f.column, "in", f.list);
+    const result = await query.single();
     if (result.error) throw new Error("Asset details could not be loaded");
     return result.data;
   });
@@ -159,7 +172,7 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
     if (permissionResult.error) throw new Error("Screen permissions could not be loaded");
     const permissions = permissionResult.data ?? [];
     const canReadAssets = ["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(membership.role,m,permissions).view);
-    const loadAssets = () => readAllRows((from, to) => assetRowsQuery(context.supabase, organizationId).range(from, to));
+    const loadAssets = async () => { const fs = await scopeFilters(context.supabase, context.userId, membership.role); return readAllRows((from, to) => { let q = assetRowsQuery(context.supabase, organizationId); for (const f of fs) q = q.filter(f.column, "in", f.list); return q.range(from, to); }); };
     const [organization, profile, assets, categories, locations, departments] = await Promise.all([
       context.supabase.from("organizations").select("id,name,mode").eq("id", organizationId).single(),
       context.supabase.from("profiles").select("full_name,job_title,avatar_url,preferences").eq("id", context.userId).maybeSingle(),
