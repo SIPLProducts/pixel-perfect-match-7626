@@ -4,7 +4,7 @@ import { editUserDetailsSchema, type PermissionOverride } from "@/lib/user-manag
 import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Building2, Check, Eye, EyeOff, Lock, LoaderCircle, Mail, Pencil, Plus, Power, Search, ShieldCheck, UserPlus, Users as UsersIcon } from "lucide-react";
+import { Building2, Check, Eye, EyeOff, Lock, LoaderCircle, Mail, Pencil, Plus, Power, Search, Trash2, ShieldCheck, UserPlus, Users as UsersIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { appRoles, canManageTarget, editableModuleCount, createUserSchema, PASSWORD_MAX, permissionModules, roleInfo, roleSummary, userStatus, type AppRole } from "@/lib/user-management";
 import { MultiSelectFilter } from "./shared/plant-multi-select";
 import { readUserScope, userScopeOptions, type ScopeOption } from "@/lib/user-scope";
-import { createUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
+import { createUser, deleteUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
 
 type Option = { id: string; code: string; name: string };
 type User = { user_id: string; email: string; full_name: string; role: AppRole; active: boolean; invited: boolean; last_sign_in_at: string | null; created_at: string; details?: unknown };
@@ -67,10 +67,11 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
 
 function UsersTab({ editable, users, callerId, callerRole, assignable, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; callerRole: string; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[] }) {
   const [search, setSearch] = useState(""); const [role, setRole] = useState("all"); const [status, setStatus] = useState("all");
-  const [editing, setEditing] = useState<User | "new" | null>(null); const [toggling, setToggling] = useState<User | null>(null);
-  const qc = useQueryClient(); const setActiveFn = useServerFn(setUserActive); const resendFn = useServerFn(resendInvite);
+  const [editing, setEditing] = useState<User | "new" | null>(null); const [toggling, setToggling] = useState<User | null>(null); const [deleting, setDeleting] = useState<User | null>(null);
+  const qc = useQueryClient(); const setActiveFn = useServerFn(setUserActive); const resendFn = useServerFn(resendInvite); const deleteFn = useServerFn(deleteUser);
   const refresh = () => qc.invalidateQueries({ queryKey: ["workspace-users"] });
   const toggle = useMutation({ mutationFn: (u: User) => setActiveFn({ data: { userId: u.user_id, active: !u.active } }), onSuccess: (_, u) => { toast.success(u.active ? "User deactivated" : "User reactivated"); setToggling(null); void refresh(); }, onError: (e) => toast.error(e.message) });
+  const remove = useMutation({ mutationFn: (u: User) => deleteFn({ data: { userId: u.user_id } }), onSuccess: () => { toast.success("User deleted"); setDeleting(null); void refresh(); }, onError: (e) => toast.error(e.message) });
   const resend = useMutation({ mutationFn: (u: User) => resendFn({ data: { userId: u.user_id } }), onSuccess: () => toast.success("Invitation re-sent"), onError: (e) => toast.error(e.message) });
   const rows = useMemo(() => users.filter(u => (role === "all" || u.role === role) && (status === "all" || userStatus(u) === status) && `${u.full_name} ${u.email}`.toLowerCase().includes(search.toLowerCase())), [users, role, status, search]);
 
@@ -82,8 +83,8 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
       <Select value={status} onValueChange={setStatus}><SelectTrigger className="lg:w-40" aria-label="Filter by status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="invited">Invited</SelectItem><SelectItem value="deactivated">Deactivated</SelectItem></SelectContent></Select>
     </div>
     <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-sm [&_td]:whitespace-nowrap">
-      <thead className="text-left text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Access scope</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3 text-right">Actions</th></tr></thead>
-      <tbody>{rows.length === 0 ? <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground"><UsersIcon className="mx-auto mb-2 size-6"/>No users match these filters.</td></tr> : rows.map(u => {
+      <thead className="text-left text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Access scope</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3 text-right">Actions</th><th className="px-4 py-3 text-right">Delete</th></tr></thead>
+      <tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-12 text-center text-muted-foreground"><UsersIcon className="mx-auto mb-2 size-6"/>No users match these filters.</td></tr> : rows.map(u => {
         const s = userStatus(u); const self = u.user_id === callerId; const manageable = editable && canManageTarget(callerRole, u.role);
         return <tr key={u.user_id} className="border-t">
           <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u)}</span><div className="min-w-0"><p className="font-medium">{u.full_name || "—"}{self && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p></div></div></td>
@@ -95,10 +96,12 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
             {s === "invited" && manageable && <Button size="sm" variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate(u)}><Mail/>Resend</Button>}
             <Button size="sm" variant="ghost" disabled={!editable || (!manageable && !self)} onClick={() => setEditing(u)}><Pencil/>Edit</Button>
             <Button size="sm" variant="ghost" disabled={self || !manageable} title={self ? "You cannot change your own status" : undefined} onClick={() => setToggling(u)}><Power/>{u.active ? "Deactivate" : "Activate"}</Button>
-          </div></td></tr>; })}</tbody>
+          </div></td>
+          <td className="px-4 py-3 text-right"><Button size="icon" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={self || !manageable} aria-label={`Delete ${u.full_name || u.email}`} title={self ? "You cannot delete yourself" : "Delete user"} onClick={() => setDeleting(u)}><Trash2/></Button></td></tr>; })}</tbody>
     </table></div>
     {editing === "new" && <CreateUserDialog assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
     {editing && editing !== "new" && <CreateUserDialog user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
+    <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {deleting?.full_name || deleting?.email}?</AlertDialogTitle><AlertDialogDescription>They are removed from this workspace and can no longer sign in. Assets, transfers and requests they created stay. This cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={remove.isPending} onClick={e => { e.preventDefault(); if (deleting) remove.mutate(deleting); }}>{remove.isPending && <LoaderCircle className="animate-spin"/>}Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={!!toggling} onOpenChange={o => !o && setToggling(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{toggling?.active ? "Deactivate" : "Reactivate"} {toggling?.full_name || toggling?.email}?</AlertDialogTitle><AlertDialogDescription>{toggling?.active ? "They lose access to this workspace. Membership in any other workspace is not affected, and their history stays." : "They can sign in again with their current role."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction disabled={toggle.isPending} onClick={e => { e.preventDefault(); if (toggling) toggle.mutate(toggling); }}>{toggle.isPending && <LoaderCircle className="animate-spin"/>}{toggling?.active ? "Deactivate" : "Reactivate"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }

@@ -34,6 +34,6 @@
 - Dashboard lives in src/components/asset360/dashboard/; all figures come from the signed-in workspace's cached data via pure helpers in report-builders.ts, and extra sections reach CSV/PDF/Excel through DashboardReport.sections so the three exports stay aligned.
 - SAP API Settings (src/lib/sap-api*.ts, components/asset360/sap-api/) is Super Admin/Admin only; SAP passwords and proxy secrets live in sap_secrets (service-role only) and the browser only sees saved flags, so credentials never reach the client.
 - SAP sync uses ≤100-row CTE upserts and atomic tenant/run/index receipts for retries. Preserve SAP-number keys, manual assets and QR tokens; generate QR only on insert. Raw SAP status stays in sap_fields.
-- Self-hosted builds use Nitro node-server; a Node-only plugin schedules six-hour all-plant SAP syncs, while hosted builds omit the timer.
+- Auto SAP sync follows sap_sync_schedules weekly slots (IST) via dueScheduledSlot, checked every 15 min (hosted cron / Node plugin) so each slot fires once.
 
 - Use asset-filter-values.ts for code-based filter labels, matching and download summaries to keep selections consistent.

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isSapSyncRunStale, nextSapSyncBoundary, SAP_AUTO_SYNC_INTERVAL_MS, sapSyncDelay, selectAssetQrEndpoint } from "./sap-sync-schedule";
+import { dueScheduledSlot, nextScheduledRun, isSapSyncRunStale, nextSapSyncBoundary, SAP_AUTO_SYNC_INTERVAL_MS, sapSyncDelay, selectAssetQrEndpoint } from "./sap-sync-schedule";
 
 describe("SAP automatic sync schedule", () => {
   it("runs every six hours on UTC boundaries", () => {
@@ -29,5 +29,21 @@ describe("SAP automatic sync schedule", () => {
     assert.equal(selectAssetQrEndpoint(endpoints)?.id, "named");
     assert.equal(selectAssetQrEndpoint(endpoints.slice(0, 2))?.id, "report");
     assert.equal(selectAssetQrEndpoint([endpoints[0]!])?.id, "other");
+  });
+});
+
+describe("weekly SAP schedule", () => {
+  const sunday10pm = { enabled: true, days: [0], time_of_day: "22:00" };
+  it("next run is Sunday 10 pm India time", () => {
+    // Wed 10 Dec 2026 20:00 IST
+    assert.equal(nextScheduledRun(sunday10pm, new Date("2026-12-10T14:30:00Z"))?.toISOString(), "2026-12-13T16:30:00.000Z");
+  });
+  it("is due just after the slot and only once", () => {
+    const now = new Date("2026-12-13T16:40:00Z");
+    assert.equal(dueScheduledSlot(sunday10pm, now, null)?.toISOString(), "2026-12-13T16:30:00.000Z");
+    assert.equal(dueScheduledSlot(sunday10pm, now, "2026-12-13T16:31:00Z"), null);
+  });
+  it("off schedule never runs", () => {
+    assert.equal(nextScheduledRun({ ...sunday10pm, enabled: false }, new Date()), null);
   });
 });

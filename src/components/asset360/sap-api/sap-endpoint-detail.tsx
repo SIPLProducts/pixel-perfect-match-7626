@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SapScheduleTab } from "./sap-schedule-tab";
 import { getSapTestLogs, testSap, updateSapEndpoint } from "@/lib/sap-api.functions";
 import { flattenJson, mergeFieldNames, parseHeaders, sapAuthTypes, sapMethods, sapModules, type RequestField, type ResponseField } from "@/lib/sap-api";
 import { Field, MethodBadge, Pick, SecretInput, StatusBadge, sapQueryKey, type SapEndpoint } from "./sap-api-settings";
@@ -21,6 +22,7 @@ type Update = { id: string; [k: string]: unknown };
 
 export function SapEndpointDetail({ endpoint, onBack }: { endpoint: SapEndpoint; onBack: () => void }) {
   const editable = useScreenAccess("sap-api").edit;
+  const isAssetQr = /asset\s*qr/i.test(endpoint.name) || endpoint.path.includes("/asset/qr/report");
   const qc = useQueryClient(); const update = useServerFn(updateSapEndpoint); const run = useServerFn(testSap); const logsFn = useServerFn(getSapTestLogs);
   const logs = useQuery({ queryKey: ["sap-test-logs", endpoint.id], queryFn: () => logsFn({ data: { endpointId: endpoint.id } }) });
   const [running, setRunning] = useState(false); const [result, setResult] = useState<Awaited<ReturnType<typeof run>> | null>(null);
@@ -30,12 +32,14 @@ export function SapEndpointDetail({ endpoint, onBack }: { endpoint: SapEndpoint;
     <div className="glass-panel rounded-2xl p-5"><button onClick={onBack} className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"><ArrowLeft className="size-3.5" />SAP API Settings / APIs</button>
       <div className="mt-3 flex flex-wrap items-center gap-3"><h2 className="font-display text-2xl font-bold">{endpoint.name}</h2><MethodBadge method={endpoint.method} /><Badge variant="outline">{endpoint.module}</Badge><div className="flex items-center gap-2 text-sm"><Switch disabled={!editable} checked={endpoint.active} onCheckedChange={v => save({ active: v }, v ? "Endpoint activated" : "Endpoint deactivated")} aria-label="Active" />{endpoint.active ? "Active" : "Inactive"}</div><Button className="ml-auto" variant="outline" onClick={runTest} disabled={!editable || running}>{running ? <LoaderCircle className="animate-spin" /> : <Activity />}Test Endpoint</Button></div>
       <p className="mt-1 font-mono text-xs text-muted-foreground">{endpoint.path}</p></div>
-    <Tabs defaultValue="config"><TabsList className="flex-wrap"><TabsTrigger value="config">Configuration</TabsTrigger><TabsTrigger value="request">Request Fields</TabsTrigger><TabsTrigger value="response">Response Fields</TabsTrigger><TabsTrigger value="credentials">Credentials & Headers</TabsTrigger><TabsTrigger value="test">Test Runner</TabsTrigger></TabsList>
+    <Tabs defaultValue="config"><TabsList className="flex-wrap"><TabsTrigger value="config">Configuration</TabsTrigger><TabsTrigger value="request">Request Fields</TabsTrigger><TabsTrigger value="response">Response Fields</TabsTrigger><TabsTrigger value="credentials">Credentials & Headers</TabsTrigger><TabsTrigger value="test">Test Runner</TabsTrigger>{isAssetQr && <TabsTrigger value="schedule">Scheduler</TabsTrigger>}</TabsList>
+      {isAssetQr && <TabsContent value="schedule"><SapScheduleTab editable={Boolean(editable)} /></TabsContent>}
       <TabsContent value="config"><fieldset disabled={!editable}><ConfigTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
       <TabsContent value="request"><fieldset disabled={!editable}><RequestTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
       <TabsContent value="response"><fieldset disabled={!editable}><ResponseTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
       <TabsContent value="credentials"><fieldset disabled={!editable}><CredentialsTab endpoint={endpoint} save={save} /></fieldset></TabsContent>
       <TabsContent value="test"><div className="glass-panel mt-4 rounded-2xl p-6"><div className="flex flex-wrap items-center gap-3"><Button onClick={runTest} disabled={!editable || running}>{running ? <LoaderCircle className="animate-spin" /> : <Play />}Run Test</Button><StatusBadge status={result?.status} running={running} />{result && <span className="text-sm text-muted-foreground">{result.latency} ms · {result.message}</span>}</div>
+        {result?.counts && <div className="mt-4 grid gap-3 sm:grid-cols-3">{([["Total received", result.counts.received], ["New (will be added)", result.counts.toInsert], ["Existing (will be updated)", result.counts.toUpdate]] as const).map(([k, v]) => <div key={k} className="rounded-xl border border-glass-border bg-card/55 p-4"><p className="text-xs font-semibold uppercase text-foreground/80">{k}</p><p className="mt-1 font-display text-2xl font-bold">{v.toLocaleString()}</p></div>)}</div>}
         <pre className="mt-4 max-h-96 overflow-auto rounded-xl border border-glass-border bg-card/55 p-4 font-mono text-xs">{result ? prettyBody(result.body) || result.message : "Run a test to see the response."}</pre>
         <h3 className="mt-6 font-display font-bold">Execution log</h3><div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-muted-foreground"><tr><th className="py-2">Time</th><th>Status</th><th>Latency</th><th>Message</th></tr></thead><tbody>{(logs.data ?? []).map(l => <tr key={l.id} className="border-t border-glass-border"><td className="py-2">{new Date(l.created_at).toLocaleString("en-IN")}</td><td><StatusBadge status={l.status ?? 0} /></td><td>{l.latency_ms ?? "—"} ms</td><td className="text-muted-foreground">{l.message}</td></tr>)}{!logs.data?.length && <tr><td colSpan={4} className="py-4 text-center text-muted-foreground">No test runs yet.</td></tr>}</tbody></table></div></div></TabsContent>
     </Tabs></div>;

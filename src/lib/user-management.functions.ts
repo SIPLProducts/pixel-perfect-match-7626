@@ -111,6 +111,25 @@ export const updateUser = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteUser = createServerFn({ method: "POST" })
+  .middleware([requireAppAuth])
+  .inputValidator((input) => resendSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
+    if (data.userId === context.userId) throw new Error("You cannot delete your own account");
+    const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newActive: false, activeSuperAdmins, targetActive: target.active });
+    if (blocker) throw new Error(blocker);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("user_roles").delete().eq("organization_id", me.organization_id).eq("user_id", data.userId);
+    if (error) throw new Error("User could not be deleted");
+    const { count } = await supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", data.userId);
+    if (!count) {
+      const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+      if (authError) console.error(`[users] Account ${data.userId} removed from workspace but sign-in not deleted: ${authError.message}`);
+    }
+    return { ok: true };
+  });
+
 export const setUserActive = createServerFn({ method: "POST" })
   .middleware([requireAppAuth])
   .inputValidator((input) => setActiveSchema.parse(input))

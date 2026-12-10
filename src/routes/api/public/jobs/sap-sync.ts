@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** Optional external trigger; self-hosted Node deployments normally use the built-in six-hour timer. */
+/** Called every 15 minutes; only workspaces whose saved weekly slot is due actually sync. */
 export const Route = createFileRoute("/api/public/jobs/sap-sync")({
   server: {
     handlers: {

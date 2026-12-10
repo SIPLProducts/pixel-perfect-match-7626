@@ -1695,6 +1695,51 @@ export type Database = {
           },
         ]
       }
+      sap_sync_schedules: {
+        Row: {
+          created_at: string
+          days: number[]
+          enabled: boolean
+          last_run_at: string | null
+          organization_id: string
+          time_of_day: string
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          days?: number[]
+          enabled?: boolean
+          last_run_at?: string | null
+          organization_id: string
+          time_of_day?: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          days?: number[]
+          enabled?: boolean
+          last_run_at?: string | null
+          organization_id?: string
+          time_of_day?: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sap_sync_schedules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sap_test_logs: {
         Row: {
           actor_id: string | null

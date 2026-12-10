@@ -27,3 +27,37 @@ export function selectAssetQrEndpoint<T extends SapSyncEndpointChoice>(endpoints
     ?? endpoints.find(e => /asset\s*qr/i.test(e.name))
     ?? endpoints[0];
 }
+
+/** Weekly SAP sync slots chosen in SAP API Settings (days 0=Sunday, time "HH:MM" India time, UTC+05:30, no DST). */
+export type SapWeeklySchedule = { enabled: boolean; days: number[]; time_of_day: string };
+export const DEFAULT_SAP_SCHEDULE: SapWeeklySchedule = { enabled: true, days: [0], time_of_day: "22:00" };
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 86_400_000;
+
+function slotsAround(s: SapWeeklySchedule, now: Date): Date[] {
+  const [h, m] = s.time_of_day.split(":").map(Number);
+  const istNow = new Date(now.getTime() + IST_OFFSET_MS);
+  const istMidnight = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate());
+  const out: Date[] = [];
+  for (let d = -8; d <= 8; d++) {
+    const dayStart = istMidnight + d * DAY_MS;
+    if (!s.days.includes(new Date(dayStart).getUTCDay())) continue;
+    out.push(new Date(dayStart + ((h ?? 0) * 60 + (m ?? 0)) * 60_000 - IST_OFFSET_MS));
+  }
+  return out;
+}
+
+/** Next time the weekly schedule fires strictly after `now`, or null when off/no days. */
+export function nextScheduledRun(s: SapWeeklySchedule, now: Date): Date | null {
+  if (!s.enabled || !s.days.length) return null;
+  return slotsAround(s, now).find(d => d.getTime() > now.getTime()) ?? null;
+}
+
+/** The slot that should run now: the latest past slot within 6 hours that has not run since. */
+export function dueScheduledSlot(s: SapWeeklySchedule, now: Date, lastRunAt: string | null): Date | null {
+  if (!s.enabled || !s.days.length) return null;
+  const past = slotsAround(s, now).filter(d => d.getTime() <= now.getTime()).pop();
+  if (!past || now.getTime() - past.getTime() > 6 * 3_600_000) return null;
+  if (lastRunAt && new Date(lastRunAt).getTime() >= past.getTime()) return null;
+  return past;
+}

@@ -9,7 +9,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { changedFields, sapAuthTypes, sapMethods, sapModules, sapDataResponse } from "@/lib/sap-api";
 import { callSapEndpoint, findSapRows, middlewareBase, readSapSecret, sapBasicAuth, timedSapFetch, type SapCallResult } from "@/lib/sap-api.server";
 import { beginSapSyncRun, finishSapSyncRun as finishTrackedSapSyncRun } from "@/lib/sap-sync-runs.server";
-import { nextSapSyncBoundary, selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
+import { DEFAULT_SAP_SCHEDULE, nextScheduledRun, selectAssetQrEndpoint } from "@/lib/sap-sync-schedule";
+import { sapAssetId, type SapRow } from "@/lib/sap-asset-sync";
 
 type Client = SupabaseClient<Database>;
 
@@ -138,13 +139,25 @@ export const testSap = createServerFn({ method: "POST" }).middleware([requireApp
         result = await timedSapFetch(conn.base_url, { method: "GET", headers: { Authorization: sapBasicAuth(conn.technical_user, await readSapSecret(org, "sap_password")) } });
       } else {
         if (!data.endpointId) throw new Error("Endpoint is required");
-        result = await callSapEndpoint(context.supabase, org, conn, data.endpointId);
+        result = await callSapEndpoint(context.supabase, org, conn, data.endpointId, 60_000_000);
       }
     } catch (error) {
       result = { status: 0, latency: 0, body: "", ok: false, message: (error as Error).message };
     }
     await context.supabase.from("sap_test_logs").insert({ organization_id: org, endpoint_id: data.endpointId ?? null, target: data.target, status: result.status || null, latency_ms: result.latency, message: result.message, actor_id: context.userId });
-    return result;
+    // Test only: count what a sync would add or update, without saving.
+    let counts: { received: number; toInsert: number; toUpdate: number } | null = null;
+    if (data.target === "endpoint" && result.ok) {
+      try {
+        const rows = findSapRows(JSON.parse(result.body)) as SapRow[];
+        const ids = [...new Set(rows.map(r => sapAssetId(r)).filter((v): v is string => Boolean(v)))];
+        const existing = await readAllRows((from, to) => context.supabase.from("assets").select("asset_id").eq("organization_id", org).order("id").range(from, to));
+        const known = new Set((existing.data ?? []).map(a => a.asset_id));
+        const toUpdate = ids.filter(id => known.has(id)).length;
+        counts = { received: rows.length, toInsert: ids.length - toUpdate, toUpdate };
+      } catch { counts = null; }
+    }
+    return { ...result, body: result.body.slice(0, 200_000), counts };
   });
 
 // Runs a saved endpoint and returns its rows without storing them.
@@ -166,17 +179,40 @@ export const fetchSapData = createServerFn({ method: "POST" }).middleware([requi
 export const getSapSyncStatus = createServerFn({ method: "GET" }).middleware([requireAppAuth]).handler(async ({ context }) => {
     await requireScreenAccess(context.supabase, context.userId, "sap-api", "view");
   const org = await callerAdmin(context.supabase, context.userId);
-  const [{ data: runs }, { data: connection }, { data: endpoints }] = await Promise.all([
+  const [{ data: runs }, { data: connection }, { data: endpoints }, { data: lastDone }, { data: schedule }] = await Promise.all([
     context.supabase.from("sap_sync_runs").select("*").eq("organization_id", org).order("started_at", { ascending: false }).limit(1),
     context.supabase.from("sap_connection_settings").select("base_url").eq("organization_id", org).maybeSingle(),
     context.supabase.from("sap_endpoints").select("id,name,path").eq("organization_id", org).eq("active", true),
+    context.supabase.from("sap_sync_runs").select("finished_at").eq("organization_id", org).eq("status", "completed").order("finished_at", { ascending: false }).limit(1),
+    context.supabase.from("sap_sync_schedules").select("enabled,days,time_of_day").eq("organization_id", org).maybeSingle(),
   ]);
   return {
     configured: Boolean(connection?.base_url && selectAssetQrEndpoint(endpoints ?? [])),
     latest: runs?.[0] ?? null,
-    nextAutomaticAt: nextSapSyncBoundary(new Date()).toISOString(),
+    lastSyncedAt: lastDone?.[0]?.finished_at ?? null,
+    nextAutomaticAt: nextScheduledRun(schedule ?? DEFAULT_SAP_SCHEDULE, new Date())?.toISOString() ?? null,
   };
 });
+
+export const getSapSchedule = createServerFn({ method: "GET" }).middleware([requireAppAuth]).handler(async ({ context }) => {
+  await requireScreenAccess(context.supabase, context.userId, "sap-api", "view");
+  const org = await callerAdmin(context.supabase, context.userId);
+  const { data } = await context.supabase.from("sap_sync_schedules").select("enabled,days,time_of_day").eq("organization_id", org).maybeSingle();
+  const schedule = data ?? DEFAULT_SAP_SCHEDULE;
+  return { ...schedule, nextRunAt: nextScheduledRun(schedule, new Date())?.toISOString() ?? null };
+});
+
+export const saveSapSchedule = createServerFn({ method: "POST" }).middleware([requireAppAuth])
+  .inputValidator((d: { enabled: boolean; days: number[]; time_of_day: string }) => z.object({ enabled: z.boolean(), days: z.array(z.number().int().min(0).max(6)).max(7), time_of_day: z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/) }).parse(d))
+  .handler(async ({ context, data }) => {
+    await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
+    const org = await callerAdmin(context.supabase, context.userId);
+    const days = [...new Set(data.days)].sort();
+    if (data.enabled && !days.length) throw new Error("Choose at least one day");
+    const { error } = await context.supabase.from("sap_sync_schedules").upsert({ organization_id: org, enabled: data.enabled, days, time_of_day: data.time_of_day, updated_by: context.userId });
+    if (error) throw new Error("Schedule could not be saved");
+    return { ok: true, nextRunAt: nextScheduledRun({ ...data, days }, new Date())?.toISOString() ?? null };
+  });
 
 export const startSapSyncRun = createServerFn({ method: "POST" }).middleware([requireAppAuth])
   .inputValidator((d: { totalRecords: number; resumeId?: string }) => z.object({ totalRecords: z.number().int().min(1).max(1_000_000), resumeId: z.string().uuid().optional() }).parse(d))
