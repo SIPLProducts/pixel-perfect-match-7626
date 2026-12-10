@@ -74,6 +74,8 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
 
 
   const insights = useValueInsights(assets);
+  const accessible = useValueInsights(data.assets);
+  const visibleTiles = useMemo(() => new Set(accessible.tiles.filter((t) => t.count > 0).map((t) => t.name)), [accessible.tiles]);
   const reset = () => { setAssetType([]); setLocation([]); setPlant([]); setStatus(["active"]); };
 
   const report = (): DashboardReport => {
@@ -91,7 +93,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
       attention: [["Inactive assets", total - active], ["Maintenance due", kpis.maintenance], ["Warranties expiring", warranty90], ["Open service requests", openRequests]],
       assets: assets.map((a) => [a.asset_id, a.name, categoryPath(a.parent_category_name, a.asset_categories?.name), a.locations?.name ?? "—", a.employees?.full_name ?? "—", formatDate(assetStartDate(a)), formatAge(assetAgeMonths(a)), pretty(a.status), money.format(Number(a.purchase_value ?? 0)), money.format(Number(a.current_value ?? 0))]),
       sections: [
-        ...insights.sections,
+        ...insights.sections.map((sec) => sec.title.startsWith("Asset class tiles") ? { ...sec, rows: sec.rows.filter((r) => r[0] === "All assets" || visibleTiles.has(String(r[0]))) } : sec),
         { title: "Asset details", headings: ["Asset ID", ...assetRegisterColumns.map((c) => c.heading), "Status"], rows: assets.map((a) => [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a as never, c)), pretty(assetSapStatus(a))]) },
       ],
     };
@@ -121,7 +123,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
         </div>
     </section>
 
-    <ValueInsights insights={insights} total={total} selected={assetType} onSelect={setAssetType} onAsset={onAsset} />
+    <ValueInsights insights={{ ...insights, tiles: insights.tiles.filter((t) => visibleTiles.has(t.name)) }} total={total} selected={assetType} onSelect={setAssetType} onAsset={onAsset} />
 
 
     <DashboardAssetTable assets={assets} onAsset={onAsset} organization={data.organization?.name ?? "Organization"} filters={[selectedFilterSummary("Asset type", "All asset types", assetType), selectedFilterSummary("Plant", "All plants", plant), selectedFilterSummary("Location", "All locations", location), selectedFilterSummary("Status", "All statuses", status.map(pretty))]} />
