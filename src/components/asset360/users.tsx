@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { appRoles, canManageTarget, editableModuleCount, createUserSchema, PASSWORD_MAX, permissionModules, roleInfo, roleSummary, userStatus, type AppRole } from "@/lib/user-management";
+import { MultiSelectFilter } from "./shared/plant-multi-select";
+import { readUserScope, userScopeOptions, type ScopeOption } from "@/lib/user-scope";
 import { createUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
 
 type Option = { id: string; code: string; name: string };
@@ -26,7 +28,16 @@ const statusVariant = { active: "border-success/30 bg-success/10 text-success", 
 const fmtDate = (v: string | null) => v ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(v)) : "—";
 const initials = (u: User) => (u.full_name || u.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join("");
 
-export function UsersAccess() {
+type Scope = { plants: ScopeOption[]; profitCentres: ScopeOption[]; assetClasses: ScopeOption[] };
+const short = (label: string, v: string[]) => v.length ? `${label}: ${v.slice(0, 2).join(", ")}${v.length > 2 ? ` +${v.length - 2}` : ""}` : "";
+function scopeText(u: User) {
+  const raw = u.details && typeof u.details === "object" ? u.details as Record<string, unknown> : {};
+  const d = raw["user_details"] && typeof raw["user_details"] === "object" ? raw["user_details"] as Record<string, unknown> : {};
+  const sc = readUserScope(d);
+  return [short("Plant", sc.plantCodes), short("PC", sc.profitCentres), short("Class", sc.assetClasses)].filter(Boolean).join(" · ");
+}
+export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<string, unknown>> }) {
+  const scope = useMemo(() => userScopeOptions(assets), [assets]);
   const list = useServerFn(listUsers);
   const { user: sessionUser } = getRouteApi("/_authenticated").useRouteContext();
   const query = useQuery({ queryKey: ["workspace-users", sessionUser.id], queryFn: () => list(), refetchInterval: 60_000 });
@@ -47,14 +58,14 @@ export function UsersAccess() {
     </div>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="roles">Roles</TabsTrigger><TabsTrigger value="matrix">Permission matrix</TabsTrigger></TabsList>
-      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} callerRole={loaded.callerRole} assignable={loaded.assignable as AppRole[]} workspace={loaded.workspaceName} plants={loaded.plants} departments={loaded.departments}/></TabsContent>
+      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} callerRole={loaded.callerRole} assignable={loaded.assignable as AppRole[]} workspace={loaded.workspaceName} scope={scope} departments={loaded.departments}/></TabsContent>
       <TabsContent value="roles" className="mt-4"><RolesTab permissions={loaded.permissions} users={users} onView={(r) => { setFocusRole(r); setTab("matrix"); }}/></TabsContent>
       <TabsContent value="matrix" className="mt-4"><PermissionsEditor permissions={loaded.permissions} focusRole={focusRole} editable={loaded.editable}/></TabsContent>
     </Tabs>
   </div>;
 }
 
-function UsersTab({ editable, users, callerId, callerRole, assignable, workspace, plants, departments }: { editable: boolean; users: User[]; callerId: string; callerRole: string; assignable: AppRole[]; workspace: string; plants: Option[]; departments: Option[] }) {
+function UsersTab({ editable, users, callerId, callerRole, assignable, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; callerRole: string; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[] }) {
   const [search, setSearch] = useState(""); const [role, setRole] = useState("all"); const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<User | "new" | null>(null); const [toggling, setToggling] = useState<User | null>(null);
   const qc = useQueryClient(); const setActiveFn = useServerFn(setUserActive); const resendFn = useServerFn(resendInvite);
@@ -77,7 +88,7 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
         return <tr key={u.user_id} className="border-t">
           <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u)}</span><div className="min-w-0"><p className="font-medium">{u.full_name || "—"}{self && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p></div></div></td>
           <td className="px-4 py-3"><Badge variant="secondary">{roleInfo[u.role]?.label ?? u.role}</Badge></td>
-          <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><Building2 className="size-3.5"/>{workspace}</span></td>
+          <td className="max-w-[260px] px-4 py-3"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><Building2 className="size-3.5"/>{workspace}</span>{scopeText(u) && <p className="mt-0.5 truncate text-xs text-foreground/80" title={scopeText(u)}>{scopeText(u)}</p>}</td>
           <td className="px-4 py-3"><Badge variant="outline" className={statusVariant[s]}>{statusLabel[s]}</Badge></td>
           <td className="px-4 py-3 text-muted-foreground" title={u.last_sign_in_at ? `Last sign-in ${fmtDate(u.last_sign_in_at)}` : "Never signed in"}>{fmtDate(u.created_at)}</td>
           <td className="px-4 py-3"><div className="flex justify-end gap-1">
@@ -86,24 +97,25 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
             <Button size="sm" variant="ghost" disabled={self || !manageable} title={self ? "You cannot change your own status" : undefined} onClick={() => setToggling(u)}><Power/>{u.active ? "Deactivate" : "Activate"}</Button>
           </div></td></tr>; })}</tbody>
     </table></div>
-    {editing === "new" && <CreateUserDialog assignable={assignable} workspace={workspace} plants={plants} departments={departments} onClose={() => setEditing(null)}/>}
-    {editing && editing !== "new" && <CreateUserDialog user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} plants={plants} departments={departments} onClose={() => setEditing(null)}/>}
+    {editing === "new" && <CreateUserDialog assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
+    {editing && editing !== "new" && <CreateUserDialog user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
     <AlertDialog open={!!toggling} onOpenChange={o => !o && setToggling(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{toggling?.active ? "Deactivate" : "Reactivate"} {toggling?.full_name || toggling?.email}?</AlertDialogTitle><AlertDialogDescription>{toggling?.active ? "They lose access to this workspace. Membership in any other workspace is not affected, and their history stays." : "They can sign in again with their current role."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction disabled={toggle.isPending} onClick={e => { e.preventDefault(); if (toggling) toggle.mutate(toggling); }}>{toggle.isPending && <LoaderCircle className="animate-spin"/>}{toggling?.active ? "Deactivate" : "Reactivate"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }
 
-const emptyCreate = { firstName: "", lastName: "", username: "", email: "", contact: "", info1: "", plantId: "", departmentId: "", profitCentre: "", purchaseGroup: "", distributionChannel: "", status: "active", role: "", password: "", confirmPassword: "" };
+const emptyCreate = { firstName: "", lastName: "", username: "", email: "", contact: "", info1: "", departmentId: "", purchaseGroup: "", distributionChannel: "", status: "active", role: "", password: "", confirmPassword: "" };
 
-function CreateUserDialog({ user, self = false, assignable, workspace, plants, departments, onClose }: { user?: User; self?: boolean; assignable: AppRole[]; workspace: string; plants: Option[]; departments: Option[]; onClose: () => void }) {
+function CreateUserDialog({ user, self = false, assignable, workspace, scope, departments, onClose }: { user?: User; self?: boolean; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[]; onClose: () => void }) {
   const raw = user?.details && typeof user.details === "object" ? user.details as Record<string,unknown> : {};
   const details = raw["user_details"] && typeof raw["user_details"] === "object" ? raw["user_details"] as Record<string,unknown> : {};
   const textDetail = (key: string) => typeof details[key] === "string" ? String(details[key]) : "";
-  const [form, setForm] = useState({ ...emptyCreate, firstName: textDetail("first_name") || user?.full_name.split(" ")[0] || "", lastName: textDetail("last_name") || (details["first_name"] ? "" : user?.full_name.split(" ").slice(1).join(" ")) || "", username: textDetail("username"), contact: textDetail("contact"), info1: textDetail("info_1"), plantId: textDetail("plant_id"), departmentId: textDetail("department_id"), profitCentre: textDetail("profit_centre"), purchaseGroup: textDetail("purchase_group"), distributionChannel: textDetail("distribution_channel"), email: user?.email ?? "", status: user && !user.active ? "inactive" : "active", role: user?.role ?? (assignable.includes("client_tester") ? "client_tester" : assignable[0] ?? "") });
-  const [force, setForce] = useState(true); const [show, setShow] = useState(false);
+  const [form, setForm] = useState({ ...emptyCreate, firstName: textDetail("first_name") || user?.full_name.split(" ")[0] || "", lastName: textDetail("last_name") || (details["first_name"] ? "" : user?.full_name.split(" ").slice(1).join(" ")) || "", username: textDetail("username"), contact: textDetail("contact"), info1: textDetail("info_1"), departmentId: textDetail("department_id"), purchaseGroup: textDetail("purchase_group"), distributionChannel: textDetail("distribution_channel"), email: user?.email ?? "", status: user && !user.active ? "inactive" : "active", role: user?.role ?? (assignable.includes("client_tester") ? "client_tester" : assignable[0] ?? "") });
+  const [lists, setLists] = useState(() => readUserScope(details));
+  const [force, setForce] = useState(!user); const [show, setShow] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const qc = useQueryClient(); const createFn = useServerFn(createUser); const updateFn = useServerFn(updateUserDetails);
   const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }));
-  const payload = () => ({ ...form, plantId: form.plantId || null, departmentId: form.departmentId || null, forcePasswordChange: force });
+  const payload = () => ({ ...form, ...lists, departmentId: form.departmentId || null, forcePasswordChange: force });
   const save = useMutation({
     mutationFn: async () => user ? updateFn({ data: editUserDetailsSchema.parse({ ...payload(), userId: user.user_id }) }) : createFn({ data: createUserSchema.parse(payload()) }),
     onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["workspace-users"] }), qc.invalidateQueries({ queryKey: ["workspace"] })]); toast.success(user ? "User updated" : `User ${form.email.trim()} created`); onClose(); },
@@ -117,15 +129,16 @@ function CreateUserDialog({ user, self = false, assignable, workspace, plants, d
   }
   const err = (k: string) => errors[k] && <p className="mt-1 text-xs text-destructive">{errors[k]}</p>;
   const text = (k: keyof typeof form, label: string, max: number, opts: { required?: boolean; type?: string; auto?: string } = {}) => <div><Label htmlFor={`cu-${k}`}>{label}{opts.required && " *"}</Label><Input id={`cu-${k}`} className="mt-1.5" type={opts.type ?? "text"} readOnly={Boolean(user && k === "email")} value={form[k]} maxLength={max} autoComplete={opts.auto ?? "off"} aria-invalid={!!errors[k]} onChange={e => set(k, e.target.value)}/>{err(k)}</div>;
-  const pick = (k: "plantId" | "departmentId", label: string, items: Option[]) => <div><Label>{label}</Label><Select value={form[k] || "none"} onValueChange={v => set(k, v === "none" ? "" : v)}><SelectTrigger className="mt-1.5" aria-label={label}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{items.map(i => <SelectItem key={i.id} value={i.id}>{i.code} · {i.name}</SelectItem>)}</SelectContent></Select>{err(k)}</div>;
-  const pw = (k: "password" | "confirmPassword", label: string) => <div><Label htmlFor={`cu-${k}`}>{label} *</Label><div className="relative mt-1.5"><Input id={`cu-${k}`} className="pr-11" type={show ? "text" : "password"} value={form[k]} maxLength={PASSWORD_MAX} autoComplete="new-password" aria-invalid={!!errors[k]} onChange={e => set(k, e.target.value)}/><Button type="button" size="icon" variant="ghost" className="absolute right-0.5 top-0.5 size-8" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>{show ? <EyeOff/> : <Eye/>}</Button></div>{err(k)}</div>;
-  const section = (title: string, body: ReactNode) => <section className="space-y-4 border-t pt-5 first:border-t-0 first:pt-0"><h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3><div className="grid gap-4 sm:grid-cols-2">{body}</div></section>;
-  return <Dialog open onOpenChange={o => !o && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><form onSubmit={submit} noValidate>
+  const multi = (k: keyof typeof lists, label: string, noun: string, items: ScopeOption[]) => { const known = new Set(items.map(i => i.value)); const opts = [...items, ...lists[k].filter(v => !known.has(v)).map(v => ({ value: v, label: v }))]; return <div><Label>{label}</Label><MultiSelectFilter className="mt-1.5 w-full" options={opts} value={lists[k]} onChange={v => setLists(l => ({ ...l, [k]: v }))} allLabel="Not assigned" pluralNoun={noun} ariaLabel={label} emptyLabel="No values in Asset master yet"/>{err(k)}</div>; };
+  const pick = (k: "departmentId", label: string, items: Option[]) => <div><Label>{label}</Label><Select value={form[k] || "none"} onValueChange={v => set(k, v === "none" ? "" : v)}><SelectTrigger className="mt-1.5" aria-label={label}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{items.map(i => <SelectItem key={i.id} value={i.id}>{i.code} · {i.name}</SelectItem>)}</SelectContent></Select>{err(k)}</div>;
+  const pw = (k: "password" | "confirmPassword", label: string) => <div><Label htmlFor={`cu-${k}`}>{label}{user ? "" : " *"}</Label><div className="relative mt-1.5"><Input id={`cu-${k}`} className="pr-11" type={show ? "text" : "password"} value={form[k]} maxLength={PASSWORD_MAX} autoComplete="new-password" aria-invalid={!!errors[k]} onChange={e => set(k, e.target.value)}/><Button type="button" size="icon" variant="ghost" className="absolute right-0.5 top-0.5 size-8" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>{show ? <EyeOff/> : <Eye/>}</Button></div>{err(k)}</div>;
+  const section = (title: string, body: ReactNode) => <section className="space-y-4 border-t pt-5 first:border-t-0 first:pt-0"><h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{body}</div></section>;
+  return <Dialog open onOpenChange={o => !o && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl"><form onSubmit={submit} noValidate>
     <DialogHeader><DialogTitle>{user ? "Edit user" : "Create user"}</DialogTitle><DialogDescription>Joins <span className="font-medium text-foreground">{workspace}</span>. Fields marked * are required.</DialogDescription></DialogHeader>
     <fieldset disabled={save.isPending} className="my-5 space-y-5">
       {section("Basic information", <>{text("firstName", "First name", 50, { required: true })}{text("lastName", "Last name", 50)}{text("username", "Username", 30)}{text("email", "Email", 255, { required: true, type: "email" })}{text("contact", "Contact", 20, { type: "tel" })}{text("info1", "Info 1", 255)}</>)}
-      {section("Contact & organisation", <>{pick("plantId", "Plant", plants)}{text("profitCentre", "Profit centre", 50)}{pick("departmentId", "Department", departments)}{text("purchaseGroup", "Purchase group", 50)}{text("distributionChannel", "Distribution channel", 50)}<div><Label>Status *</Label><Select disabled={self} value={form.status} onValueChange={v => set("status", v)}><SelectTrigger className="mt-1.5" aria-label="Status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select></div></>)}
-      {section("Access", <><div className="sm:col-span-2"><Label>Role *</Label><Select disabled={self} value={form.role} onValueChange={v => set("role", v)}><SelectTrigger className="mt-1.5" aria-label="Role"><SelectValue placeholder="Select role"/></SelectTrigger><SelectContent>{assignable.map(r => <SelectItem key={r} value={r}>{roleInfo[r].label}</SelectItem>)}</SelectContent></Select>{err("role")}</div>{!user && <>{pw("password", "Password")}{pw("confirmPassword", "Confirm password")}<label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox checked={force} onCheckedChange={v => setForce(v === true)}/>Require a password change at first sign-in</label></>}</>)}
+      {section("Contact & organisation", <>{multi("plantCodes", "Plant", "plants", scope.plants)}{multi("profitCentres", "Profit centre", "profit centres", scope.profitCentres)}{multi("assetClasses", "Asset class", "asset classes", scope.assetClasses)}{pick("departmentId", "Department", departments)}{text("purchaseGroup", "Purchase group", 50)}{text("distributionChannel", "Distribution channel", 50)}</>)}
+      {section("Access", <><div><Label>Role *</Label><Select disabled={self} value={form.role} onValueChange={v => set("role", v)}><SelectTrigger className="mt-1.5" aria-label="Role"><SelectValue placeholder="Select role"/></SelectTrigger><SelectContent>{assignable.map(r => <SelectItem key={r} value={r}>{roleInfo[r].label}</SelectItem>)}</SelectContent></Select>{err("role")}</div><div><Label>Status *</Label><Select disabled={self} value={form.status} onValueChange={v => set("status", v)}><SelectTrigger className="mt-1.5" aria-label="Status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select></div><div className="hidden lg:block"/>{pw("password", user ? "New password" : "Password")}{pw("confirmPassword", user ? "Confirm new password" : "Confirm password")}<label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3"><Checkbox checked={force} onCheckedChange={v => setForce(v === true)}/>Require a password change at {user ? "next" : "first"} sign-in{user && " (only when a new password is set)"}</label>{user && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Leave the password fields blank to keep the current password.</p>}</>)}
       {!user && <p className="rounded-md bg-primary/5 p-3 text-xs text-muted-foreground">Share the initial password privately. It is never stored or shown in Asset360. Existing accounts can't be created again.</p>}
     </fieldset>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={save.isPending}>{save.isPending && <LoaderCircle className="animate-spin"/>}{user ? "Save changes" : "Create user"}</Button></DialogFooter>

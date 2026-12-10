@@ -118,6 +118,8 @@ export const passwordSchema = z.string().min(PASSWORD_MIN, `Password must be at 
 export const usernameSchema = z.string().trim().max(30).refine((v) => v === "" || /^[A-Za-z0-9_.]{3,30}$/.test(v), "Username must be 3–30 letters, numbers, underscores (_) or periods (.)");
 const optionalText = (max: number) => z.string().trim().max(max, `Use at most ${max} characters`).default("");
 
+const scopeList = z.array(z.string().trim().min(1).max(50)).max(500).default([]).transform((v) => [...new Set(v)]);
+
 export const createUserSchema = z.object({
   firstName: z.string().trim().min(1, "Enter the first name").max(50, "Use at most 50 characters"),
   lastName: optionalText(50),
@@ -125,9 +127,10 @@ export const createUserSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(255),
   contact: z.string().trim().max(20).refine((v) => v === "" || /^\+?[0-9 ()-]{7,20}$/.test(v), "Enter a valid contact number").default(""),
   info1: optionalText(255),
-  plantId: z.string().uuid().nullable().default(null),
+  plantCodes: scopeList,
   departmentId: z.string().uuid().nullable().default(null),
-  profitCentre: optionalText(50),
+  profitCentres: scopeList,
+  assetClasses: scopeList,
   purchaseGroup: optionalText(50),
   distributionChannel: optionalText(50),
   status: z.enum(["active", "inactive"]),
@@ -140,7 +143,8 @@ export type CreateUserInput = z.input<typeof createUserSchema>;
 export const firstLoginPasswordSchema = z.object({ password: passwordSchema });
 export const fullNameOf = (v: { firstName: string; lastName: string }) => [v.firstName, v.lastName].filter(Boolean).join(" ");
 
-export const editUserDetailsSchema = createUserSchema.innerType().omit({ password: true, confirmPassword: true, forcePasswordChange: true, email: true }).extend({ userId: z.string().uuid() });
+export const editUserDetailsSchema = createUserSchema.innerType().omit({ password: true, confirmPassword: true, email: true }).extend({ userId: z.string().uuid(), password: z.union([z.literal(""), passwordSchema]).default(""), confirmPassword: z.string().default("") })
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
 export const permissionUpdateSchema = z.object({ permissions: z.array(z.object({ role: z.enum(appRoles), module: z.string().refine(v => permissionModules.some(m => m.id === v)), can_view: z.boolean(), can_edit: z.boolean() }).refine(v => !v.can_edit || v.can_view, "Edit requires View")).max(200) }).superRefine((v, ctx) => {
   const keys = new Set<string>();
   for (const p of v.permissions) {

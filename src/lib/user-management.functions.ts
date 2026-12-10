@@ -149,16 +149,13 @@ export const createUser = createServerFn({ method: "POST" })
     if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
-    const [plant, department] = await Promise.all([
-      workspaceRecord(context.supabase, "locations", data.plantId, me.organization_id, "plant"),
-      workspaceRecord(context.supabase, "departments", data.departmentId, me.organization_id, "department"),
-    ]);
+    const department = await workspaceRecord(context.supabase, "departments", data.departmentId, me.organization_id, "department");
     const fullName = fullNameOf(data);
     const profileDetails = {
       first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null,
-      plant_id: plant?.id ?? null, plant_code: plant?.code ?? null, plant_name: plant?.name ?? null,
+      plant_codes: data.plantCodes, profit_centres: data.profitCentres, asset_classes: data.assetClasses,
       department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null,
-      profit_centre: data.profitCentre || null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null,
+      purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null,
       created_by: context.userId,
     };
 
@@ -235,9 +232,14 @@ export const updateUserDetails = createServerFn({ method: "POST" }).middleware([
   const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
   const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
   if (blocker) throw new Error(blocker);
-  const [plant, department] = await Promise.all([workspaceRecord(context.supabase,"locations",data.plantId,me.organization_id,"plant"),workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department")]);
-  const details = { first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null, plant_id: plant?.id ?? null, plant_code: plant?.code ?? null, plant_name: plant?.name ?? null, department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null, profit_centre: data.profitCentre || null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null };
+  const department = await workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department");
+  const details = { first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null, plant_codes: data.plantCodes, profit_centres: data.profitCentres, asset_classes: data.assetClasses, department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null };
   const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: fullNameOf(data), _role: data.role, _active: data.status === "active", _details: details });
   if (error) throw new Error(error.message);
+  if (data.password) {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: pwError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password, app_metadata: { must_change_password: data.forcePasswordChange } });
+    if (pwError) throw new Error((pwError as { code?: string }).code === "weak_password" ? "This password appears in known data breaches and can't be used. Choose a different password." : "Details were saved, but the new password could not be set. Please retry.");
+  }
   return { ok: true };
 });

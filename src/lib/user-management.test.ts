@@ -85,8 +85,12 @@ test("username is optional, otherwise 3-30 letters, digits, _ or .", () => {
   for (const ok of ["", "abc", "ravi.k_01", "a".repeat(30)]) assert.ok(usernameSchema.safeParse(ok).success, ok);
   for (const bad of ["ab", "a".repeat(31), "ravi-k", "ravi k", "ravi@x"]) assert.ok(!usernameSchema.safeParse(bad).success, bad);
 });
-test("plant and department must be ids when given", () => {
-  assert.ok(!createUserSchema.safeParse({ ...validUser, plantId: "HYD" }).success);
+test("department must be an id when given", () => {
+  assert.ok(!createUserSchema.safeParse({ ...validUser, departmentId: "HYD" }).success);
+});
+test("plants, profit centres and asset classes accept several values", () => {
+  const p = createUserSchema.parse({ ...validUser, plantCodes: ["1106", "1200", "1106"], profitCentres: ["PG1", "PG2"], assetClasses: ["IN2000", "IN5000"] });
+  assert.deepEqual(p.plantCodes, ["1106", "1200"]); assert.deepEqual(p.profitCentres, ["PG1", "PG2"]); assert.deepEqual(p.assetClasses, ["IN2000", "IN5000"]);
 });
 test("only the server-controlled app_metadata flag forces a password change", () => {
   assert.equal(mustChangePassword({ app_metadata: { must_change_password: true } }), true);
@@ -124,9 +128,10 @@ test("permission saves reject editing without view, admin lockouts, and read-onl
  for (const p of [{ role:"viewer",module:"assets",can_view:false,can_edit:true },{ role:"admin",module:"assets",can_view:false,can_edit:false },{ role:"viewer",module:"reports",can_view:true,can_edit:true }]) assert.equal(permissionUpdateSchema.safeParse({permissions:[p]}).success,false);
  assert.equal(permissionUpdateSchema.safeParse({permissions:[{role:"viewer",module:"users",can_view:true,can_edit:true}]}).success,true);
 });
-test("editing validates every profile field without requiring or changing a password", () => {
- const values = { ...validUser, userId:"20000000-0000-4000-8000-000000000001",lastName:"Kumar",username:"ravi.k",contact:"9876543210",info1:"Operations",profitCentre:"0010",purchaseGroup:"ABC",distributionChannel:"02" };
+test("editing validates every profile field and keeps the password when left blank", () => {
+ const values = { ...validUser, password: "", confirmPassword: "", userId:"20000000-0000-4000-8000-000000000001",lastName:"Kumar",username:"ravi.k",contact:"9876543210",info1:"Operations",profitCentres:["0010"],purchaseGroup:"ABC",distributionChannel:"02" };
  const parsed = editUserDetailsSchema.parse(values);
- assert.equal(parsed.profitCentre,"0010"); assert.equal(parsed.contact,"9876543210"); assert.equal(parsed.distributionChannel,"02"); assert.equal("password" in parsed,false);
- assert.equal(editUserDetailsSchema.safeParse({...values,plantId:"other-plant"}).success,false);
+ assert.deepEqual(parsed.profitCentres,["0010"]); assert.equal(parsed.contact,"9876543210"); assert.equal(parsed.password,"");
+ assert.equal(editUserDetailsSchema.safeParse({...values,password:"NewPass#2026",confirmPassword:"Other#2026"}).success,false);
+ assert.equal(editUserDetailsSchema.safeParse({...values,password:"NewPass#2026",confirmPassword:"NewPass#2026"}).success,true);
 });
