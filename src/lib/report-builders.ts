@@ -127,3 +127,69 @@ export function plantSummary(
   }
   return [...rows.values()].sort((a, b) => b.total - a.total || a.plant.localeCompare(b.plant));
 }
+
+// ---- Asset class value tiles and End book val rankings (Dashboard) ----
+export const assetClassTiles = ["Plant & Machinery", "Computers", "Factory Equimt", "Vehicles", "D G SET", "Fur & Fixtures", "Weighing Scales", "Dies&Jigs", "Ofc Equip", "Software", "LAND & BUILDINGS"] as const;
+export const otherTile = "Others";
+export type ValueRow = { code: string; className: string; value: number };
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Related codes (IN2000, IN2010, IN2020) share a family; the main "00" code names it. */
+export function classFamily(code: string) { return code.trim().toUpperCase().slice(0, 4); }
+
+export function tileForName(name: string): string {
+  const n = norm(name);
+  if (!n) return otherTile;
+  return assetClassTiles.find((t) => norm(t) === n) ?? assetClassTiles.find((t) => n.includes(norm(t)) || norm(t).includes(n)) ?? otherTile;
+}
+
+/** Map every asset class code to a tile via its family's class name. */
+export function classTileMap(rows: Array<{ code: string; className: string }>): Map<string, string> {
+  const familyName = new Map<string, string>();
+  for (const r of rows) {
+    if (!r.code || !r.className) continue;
+    const fam = classFamily(r.code);
+    if (r.code.trim().toUpperCase().endsWith("00") || !familyName.has(fam)) familyName.set(fam, r.className);
+  }
+  const map = new Map<string, string>();
+  for (const r of rows) map.set(r.code, r.code ? tileForName(familyName.get(classFamily(r.code)) ?? r.className) : otherTile);
+  return map;
+}
+
+export function classTileSummary(rows: ValueRow[]) {
+  const map = classTileMap(rows);
+  const tiles = [...assetClassTiles, otherTile].map((name) => ({ name, count: 0, value: 0, codes: [] as string[] }));
+  for (const r of rows) {
+    const t = tiles.find((x) => x.name === (map.get(r.code) ?? otherTile))!;
+    t.count += 1; t.value += r.value;
+    if (r.code && !t.codes.includes(r.code)) t.codes.push(r.code);
+  }
+  return tiles;
+}
+
+/** Group by key, rank by total value descending. */
+export function topByValue<T>(items: T[], key: (x: T) => string, value: (x: T) => number, limit = 20) {
+  const m = new Map<string, { name: string; count: number; value: number }>();
+  for (const x of items) { const k = key(x).trim(); if (!k) continue; const g = m.get(k) ?? { name: k, count: 0, value: 0 }; g.count += 1; g.value += value(x); m.set(k, g); }
+  return [...m.values()].sort((a, b) => b.value - a.value || b.count - a.count).slice(0, limit);
+}
+
+export function addedByYear(rows: Array<{ date: string | null; value: number }>) {
+  const m = new Map<string, { name: string; count: number; value: number }>();
+  for (const r of rows) { const y = /^(\d{4})/.exec(r.date ?? "")?.[1]; if (!y) continue; const g = m.get(y) ?? { name: y, count: 0, value: 0 }; g.count += 1; g.value += r.value; m.set(y, g); }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function addedByMonth(rows: Array<{ date: string | null; value: number }>, now = new Date()) {
+  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, name: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), count: 0, value: 0 }; });
+  for (const r of rows) { const k = /^(\d{4}-\d{2})/.exec(r.date ?? "")?.[1]; const g = months.find((m) => m.key === k); if (g) { g.count += 1; g.value += r.value; } }
+  return months.map(({ name, count, value }) => ({ name, count, value }));
+}
+
+/** ₹ short form: 1.25 Cr, 4.50 L. */
+export function shortInr(v: number) {
+  const a = Math.abs(v);
+  if (a >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
+  if (a >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+  return `₹${Math.round(v).toLocaleString("en-IN")}`;
+}

@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MultiSelectFilter } from "../shared/plant-multi-select";
-import { matchesSelected, selectedFilterSummary } from "@/lib/asset-filter-values";
+import { assetClassFilterOptions, matchesSelected, selectedFilterSummary } from "@/lib/asset-filter-values";
+import { ValueInsights, useValueInsights } from "./value-insights";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { categoryPath } from "@/lib/category-schema";
 import { exportDashboardCsv, exportDashboardPdf, exportDashboardXlsx, type DashboardReport } from "@/lib/dashboard-export";
@@ -57,6 +58,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
   const locationOf = (a: Asset) => { const v = locationColumn ? registerRawValue(a as never, locationColumn) : null; return v == null ? (a.locations?.name ?? "") : String(v); };
   const options = useMemo(() => { const uniq = (f: (a: Asset) => string) => [...new Set(data.assets.map(f).filter(Boolean))].sort((x, y) => x.localeCompare(y, "en", { numeric: true })); return { types: uniq((a) => assetRegisterType(a as never)), plants: uniq(plantOf), locations: uniq(locationOf) }; }, [data.assets, plantNames]);
   const assets = useMemo(() => data.assets.filter((a) => matchesSelected(assetType, assetRegisterType(a as never)) && matchesSelected(plant, plantOf(a)) && matchesSelected(location, locationOf(a)) && matchesSelected(status, assetSapStatus(a))), [assetType, data.assets, location, plant, plantNames, status]);
+  const classLabels = useMemo(() => new Map(assetClassFilterOptions(data.assets as never).map((o) => [o.value, o.label])), [data.assets]);
   const hasFilters = assetType.length > 0 || location.length > 0 || plant.length > 0 || status.length > 0;
   const codes = useMemo(() => new Set(assets.map((a) => a.asset_id)), [assets]);
   const requests = useMemo(() => (hasFilters ? data.maintenance.filter((r) => codes.has(r.assets?.asset_id ?? "")) : data.maintenance), [codes, data.maintenance, hasFilters]);
@@ -82,6 +84,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
   const recent = [...assets].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6);
   const openList = requests.filter((r) => !closedServiceStatuses.has(String(r.status).toLowerCase())).slice(0, 6);
 
+  const insights = useValueInsights(assets);
   const reset = () => { setAssetType([]); setLocation([]); setPlant([]); setStatus([]); };
 
   const report = (): DashboardReport => {
@@ -99,6 +102,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
       attention: [["Inactive assets", total - active], ["Maintenance due", kpis.maintenance], ["Warranties expiring", warranty90], ["Open service requests", openRequests]],
       assets: assets.map((a) => [a.asset_id, a.name, categoryPath(a.parent_category_name, a.asset_categories?.name), a.locations?.name ?? "—", a.employees?.full_name ?? "—", formatDate(assetStartDate(a)), formatAge(assetAgeMonths(a)), pretty(a.status), money.format(Number(a.purchase_value ?? 0)), money.format(Number(a.current_value ?? 0))]),
       sections: [
+        ...insights.sections,
         { title: "Key figures", headings: ["Figure", "Value"], rows: [["Total assets", total], ["Active", kpis.active], ["Assigned", kpis.assigned], ["Under maintenance", kpis.maintenance], ["Missing", kpis.missing], ["Disposed", kpis.disposed], ["Retired", kpis.retired], ["Open service requests", openRequests], ["Warranty expiring in 90 days", warranty90]] },
         { title: "Assets added to Asset360", headings: ["Month", "Assets added"], rows: added.map((m) => [m.name, m.value]) },
         { title: "Asset lifecycle", headings: ["Status", "Assets"], rows: lifecycle.map((d) => [d.label, d.value]) },
@@ -141,12 +145,14 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MultiSelectFilter value={assetType} onChange={setAssetType} options={options.types.map(x => ({ value: x, label: x }))} allLabel="All asset types" ariaLabel="Filter by asset type" className="bg-glass-strong" />
+        <MultiSelectFilter value={assetType} onChange={setAssetType} options={options.types.map(x => ({ value: x, label: classLabels.get(x) ?? x }))} allLabel="All asset types" ariaLabel="Filter by asset type" className="bg-glass-strong" />
         <MultiSelectFilter value={plant} onChange={setPlant} options={options.plants.map(x => ({ value: x, label: x }))} allLabel="All plants" ariaLabel="Filter by plant" className="bg-glass-strong" />
         <MultiSelectFilter value={location} onChange={setLocation} options={options.locations.map(x => ({ value: x, label: x }))} allLabel="All locations" ariaLabel="Filter by location" className="bg-glass-strong" />
         <MultiSelectFilter value={status} onChange={setStatus} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} allLabel="All statuses" ariaLabel="Filter by status" className="bg-glass-strong" />
         </div>
     </section>
+
+    <ValueInsights insights={insights} total={total} selected={assetType} onSelect={setAssetType} onAsset={onAsset} />
 
     <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-9">
       {kpiCards.map(([label, value, delta, icon, tone, target]) => target
