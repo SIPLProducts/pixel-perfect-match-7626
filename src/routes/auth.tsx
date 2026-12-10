@@ -1,4 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { signInWithUsername } from "@/lib/sign-in.functions";
+import { parseSignInIdentifier } from "@/lib/sign-in-identifier";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,7 @@ function AuthPage() {
   const [capsLock, setCapsLock] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [notice, setNotice] = useState("");
+  const usernameSignIn = useServerFn(signInWithUsername);
 
   function changeMode(next: typeof mode) {
     setMode(next); setErrorMessage(""); setNotice(""); setPassword(""); setShowPassword(false); setCapsLock(false);
@@ -48,8 +52,16 @@ function AuthPage() {
         if (error) throw error;
         if (!data.session) { setNotice("Check your email to confirm your account before signing in."); return; }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
+        const id = parseSignInIdentifier(email);
+        if (id?.kind === "username") {
+          const r = await usernameSignIn({ data: { username: id.username, password } });
+          if (!r.ok) throw new Error("Invalid login credentials");
+          const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+          if (error) throw error;
+        }
       }
       await navigate({ to: "/dashboard" });
     } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Sign in failed. Please try again."); }
@@ -81,7 +93,7 @@ function AuthPage() {
         <form onSubmit={submit} className="mt-8 space-y-5" aria-busy={loading}>
           <fieldset disabled={loading} className="space-y-5">
             {mode === "sign-up" && <div><Label htmlFor="name">Full name</Label><Input id="name" className="mt-2 h-12 border-auth-border bg-auth-surface" placeholder="Your full name" value={fullName} onChange={e => setFullName(e.target.value)} minLength={2} maxLength={100} required autoComplete="name" /></div>}
-            <div><Label htmlFor="email">Email address</Label><div className="relative mt-2"><Mail className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="email" className="h-12 border-auth-border bg-auth-surface pl-10" placeholder="you@company.com" type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={255} required autoComplete="email" spellCheck={false} autoCapitalize="none" /></div></div>
+            <div><Label htmlFor="email">{mode === "sign-in" ? "Email or username" : "Email address"}</Label><div className="relative mt-2"><Mail className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="email" className="h-12 border-auth-border bg-auth-surface pl-10" placeholder={mode === "sign-in" ? "you@company.com or username" : "you@company.com"} type={mode === "sign-in" ? "text" : "email"} value={email} onChange={e => setEmail(e.target.value)} maxLength={255} required autoComplete={mode === "sign-in" ? "username" : "email"} spellCheck={false} autoCapitalize="none" /></div></div>
             {mode !== "forgot" && <div><div className="flex items-center justify-between gap-2"><Label htmlFor="password">Password</Label>{mode === "sign-in" && <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => changeMode("forgot")}>Forgot password?</Button>}</div><div className="relative mt-2"><LockKeyhole className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="password" className="h-12 border-auth-border bg-auth-surface pl-10 pr-12" placeholder={mode === "sign-up" ? "At least 8 characters" : "Enter your password"} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyUp={e => setCapsLock(e.getModifierState("CapsLock"))} onKeyDown={e => setCapsLock(e.getModifierState("CapsLock"))} minLength={8} maxLength={72} required autoComplete={mode === "sign-up" ? "new-password" : "current-password"}/><Button type="button" size="icon" variant="ghost" className="absolute right-1.5 top-1.5 text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff/> : <Eye/>}</Button></div>{capsLock && <p className="mt-2 text-xs text-warning" role="status">Caps Lock is on.</p>}</div>}
             <Button size="lg" className="h-12 w-full justify-between px-5" disabled={loading}><span>{mode === "sign-in" ? "Sign in" : mode === "sign-up" ? "Create account" : "Send recovery link"}</span>{loading ? <LoaderCircle className="animate-spin"/> : <ArrowRight/>}</Button>
           </fieldset>

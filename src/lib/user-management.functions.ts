@@ -168,6 +168,7 @@ export const createUser = createServerFn({ method: "POST" })
     if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
+    if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).length) throw new Error("This username is already taken");
     const department = await workspaceRecord(context.supabase, "departments", data.departmentId, me.organization_id, "department");
     const fullName = fullNameOf(data);
     const profileDetails = {
@@ -251,6 +252,7 @@ export const updateUserDetails = createServerFn({ method: "POST" }).middleware([
   const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
   const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
   if (blocker) throw new Error(blocker);
+  if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).some(id => id !== data.userId)) throw new Error("This username is already taken");
   const department = await workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department");
   const details = { first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null, plant_codes: data.plantCodes, profit_centres: data.profitCentres, asset_classes: data.assetClasses, department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null };
   const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: fullNameOf(data), _role: data.role, _active: data.status === "active", _details: details });
