@@ -44,7 +44,7 @@ export function useValueInsights(assets: Asset[]) {
 type Insights = ReturnType<typeof useValueInsights>;
 
 function Card({ title, subtitle, children, action }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return <div className="glass-panel min-w-0 overflow-hidden rounded-2xl"><div className="h-1 bg-linear-to-r from-primary to-accent" /><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
+  return <div className="glass-panel h-full min-w-0 overflow-hidden rounded-2xl"><div className="h-1 bg-linear-to-r from-primary to-accent" /><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
 }
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
@@ -68,7 +68,7 @@ function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gr
     <Bar dataKey="value" radius={[8, 8, 0, 0]}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
   const [from, to] = gradients[gradient ?? "profit"]!;
   const id = `grad-${gradient ?? "profit"}`;
-  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 4, right: 70 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 26 ? `${v.slice(0, 25)}…` : v)} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 0, right: 56 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 20 ? `${v.slice(0, 19)}…` : v)} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
 }
 
 export function ValueInsights({ insights, total, selected, onSelect, onAsset }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[]) => void; onAsset: (a: Asset) => void }) {
@@ -79,7 +79,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
   const months = useMemo(() => addedByMonth(insights.dated, year), [insights.dated, year]);
   const tiles = [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
-    <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
+    <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
         const tone = i === 0 ? "var(--primary)" : tileTones[(i - 1) % tileTones.length];
@@ -87,21 +87,21 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
         return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 || active ? [] : t.codes)} title={full.format(t.value)}
           className={`group relative min-w-0 overflow-hidden rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-border bg-card"}`}>
           <span className="absolute inset-x-0 top-0 h-1" style={{ background: tone }} />
-          <div className="flex items-center justify-between gap-2"><p className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-foreground/80">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 15%, transparent)`, color: tone }}><Icon className="size-4" /></span></div>
+          <div className="flex items-center justify-between gap-2"><p className="min-w-0 text-xs font-semibold uppercase leading-tight tracking-wide text-foreground/80 line-clamp-2">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 15%, transparent)`, color: tone }}><Icon className="size-4" /></span></div>
           <p className="mt-2 font-display text-2xl font-bold tabular-nums text-foreground">{t.count.toLocaleString("en-IN")}</p>
           <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold tabular-nums text-foreground/80"><IndianRupee className="size-3.5" />{shortInr(t.value).replace("₹", "")}</p>
         </button>;
       })}
     </section>
 
-    <section className="grid gap-5 xl:grid-cols-2">
+    <section className="grid gap-5 xl:grid-cols-3">
       <Card title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
       <Card title="Top 20 Equipments" subtitle="Assets with the highest End book val">
         <ValueBars data={insights.equipmentBars} gradient="equip" />
       </Card>
       <Card title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} gradient="cost" /></Card>
+    </section>
       <Card title="Year wise adding" subtitle="End book val by Capitalized On year · labels show asset count"><ValueBars data={insights.years} spectrum={yearSpectrum} /></Card>
       <Card title="Month wise adding" subtitle={`Jan–Dec ${year} by Capitalized On · labels show asset count`} action={<Select value={String(year)} onValueChange={(v) => setYear(Number(v))}><SelectTrigger className="h-8 w-[110px]" aria-label="Month wise year"><SelectValue /></SelectTrigger><SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={months} spectrum={monthSpectrum} highlight={year === now.getFullYear() ? now.getMonth() : undefined} /></Card>
-    </section>
   </>;
 }

@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MultiSelectFilter } from "../shared/plant-multi-select";
 import { assetClassFilterOptions, matchesSelected, selectedFilterSummary } from "@/lib/asset-filter-values";
+import { DashboardAssetTable } from "./dashboard-asset-table";
 import { ValueInsights, useValueInsights } from "./value-insights";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { categoryPath } from "@/lib/category-schema";
 import { exportDashboardCsv, exportDashboardPdf, exportDashboardXlsx, type DashboardReport } from "@/lib/dashboard-export";
 import { assetSapStatus, categoryMatches, closedServiceStatuses, countBy, inDateRange, monthlyCounts, openServiceRequestCount, plantSummary, qrInsights, warrantyBands, warrantyWithin } from "@/lib/report-builders";
 import { assetRegisterType, plantNamesByCode, resolvedPlant } from "@/lib/sap-report-fields";
-import { assetRegisterColumns, registerRawValue } from "@/lib/asset-register-columns";
+import { assetRegisterColumns, registerDisplayValue, registerRawValue } from "@/lib/asset-register-columns";
 import { Kpi, EmptyState, type Tone } from "../kpi-card";
 import type { WorkspaceData } from "../workspace";
 
@@ -71,7 +72,6 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
   const purchaseCost = assets.reduce((n, a) => n + Number(a.purchase_value ?? 0), 0);
   const currentValue = assets.reduce((n, a) => n + Number(a.current_value ?? 0), 0);
 
-  const plantRows = plantSummary(assets, requests);
 
   const insights = useValueInsights(assets);
   const reset = () => { setAssetType([]); setLocation([]); setPlant([]); setStatus([]); };
@@ -92,7 +92,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
       assets: assets.map((a) => [a.asset_id, a.name, categoryPath(a.parent_category_name, a.asset_categories?.name), a.locations?.name ?? "—", a.employees?.full_name ?? "—", formatDate(assetStartDate(a)), formatAge(assetAgeMonths(a)), pretty(a.status), money.format(Number(a.purchase_value ?? 0)), money.format(Number(a.current_value ?? 0))]),
       sections: [
         ...insights.sections,
-        { title: "Plant summary", headings: ["Plant", "Total", "Active", "Maintenance", "Missing", "Open requests"], rows: plantRows.map((r) => [r.plant, r.total, r.active, r.maintenance, r.missing, r.openRequests]) },
+        { title: "Asset details", headings: ["Asset ID", ...assetRegisterColumns.map((c) => c.heading), "Status"], rows: assets.map((a) => [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a as never, c)), pretty(assetSapStatus(a))]) },
       ],
     };
   };
@@ -124,9 +124,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
     <ValueInsights insights={insights} total={total} selected={assetType} onSelect={setAssetType} onAsset={onAsset} />
 
 
-    <Panel title="Plant summary" subtitle="Asset health per plant">
-      {plantRows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead className="sticky top-0 z-10 bg-brand-gradient text-[11px] uppercase tracking-wider text-primary-foreground shadow-md"><tr className="text-left [&>th]:px-3 [&>th]:py-3.5 [&>th]:font-bold"><th className="py-2 pr-3">Plant</th><th className="py-2 pr-3 text-right">Total</th><th className="py-2 pr-3 text-right">Active</th><th className="py-2 pr-3 text-right">Maintenance</th><th className="py-2 pr-3 text-right">Missing</th><th className="py-2 text-right">Open requests</th></tr></thead><tbody>{plantRows.map((r) => <tr key={r.plant} className="border-b border-border/60 last:border-0 odd:bg-background even:bg-muted/40 hover:bg-primary/5 [&>td]:px-3"><td className="py-2 pr-3 font-medium">{r.plant}</td><td className="py-2 pr-3 text-right tabular-nums">{r.total}</td><td className="py-2 pr-3 text-right tabular-nums text-success">{r.active}</td><td className="py-2 pr-3 text-right tabular-nums text-warning">{r.maintenance}</td><td className="py-2 pr-3 text-right tabular-nums text-destructive">{r.missing}</td><td className="py-2 text-right tabular-nums">{r.openRequests}</td></tr>)}</tbody></table></div> : <EmptyState icon={SearchX} title="No data yet" />}
-    </Panel>
+    <DashboardAssetTable assets={assets} onAsset={onAsset} />
 
   </div>;
 }
