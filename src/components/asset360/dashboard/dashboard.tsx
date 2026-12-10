@@ -124,7 +124,7 @@ export function Dashboard({ data, setActive, onAsset, partial = false }: { data:
     <ValueInsights insights={insights} total={total} selected={assetType} onSelect={setAssetType} onAsset={onAsset} />
 
 
-    <DashboardAssetTable assets={assets} onAsset={onAsset} />
+    <DashboardAssetTable assets={assets} onAsset={onAsset} organization={data.organization?.name ?? "Organization"} filters={[selectedFilterSummary("Asset type", "All asset types", assetType), selectedFilterSummary("Plant", "All plants", plant), selectedFilterSummary("Location", "All locations", location), selectedFilterSummary("Status", "All statuses", status.map(pretty))]} />
 
   </div>;
 }

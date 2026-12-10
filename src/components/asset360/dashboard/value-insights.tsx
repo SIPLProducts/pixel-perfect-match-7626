@@ -44,7 +44,7 @@ export function useValueInsights(assets: Asset[]) {
 type Insights = ReturnType<typeof useValueInsights>;
 
 function Card({ title, subtitle, children, action }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return <div className="glass-panel h-full min-w-0 overflow-hidden rounded-2xl"><div className="h-1 bg-linear-to-r from-primary to-accent" /><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
+  return <div className="glass-panel relative h-full min-w-0 rounded-2xl hover:z-20"><div className="h-1 rounded-t-2xl bg-linear-to-r from-primary to-accent" /><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">{title}</h2><p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
 }
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
@@ -55,20 +55,20 @@ const monthSpectrum = ["#06B6D4", "#0EA5E9", "#3B82F6", "#4F46E5", "#6D28D9", "#
 function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BarRow }> }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
-  return <div className="max-w-[320px] rounded-xl border border-border bg-popover p-3 text-xs text-popover-foreground shadow-lg">
-    <p className="mb-1.5 font-semibold text-foreground">{row.name}</p>
-    {(row.details ?? [["Assets", row.count.toLocaleString("en-IN")]]).map(([k, v]) => <p key={k} className="flex justify-between gap-4"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v || "—"}</span></p>)}
+  return <div className="w-[260px] max-w-[80vw] rounded-xl border border-border bg-popover p-3 text-xs text-popover-foreground shadow-lg">
+    <p className="mb-1.5 break-words font-semibold text-foreground">{row.name}</p>
+    {(row.details ?? [["Assets", row.count.toLocaleString("en-IN")]]).map(([k, v]) => <p key={k} className="flex justify-between gap-3"><span className="shrink-0 text-muted-foreground">{k}</span><span className="min-w-0 break-words text-right font-medium">{v || "—"}</span></p>)}
     <p className="mt-1.5 flex justify-between gap-4 border-t border-border pt-1.5"><span className="text-muted-foreground">End book val</span><span className="font-bold">{full.format(row.value)}</span></p>
   </div>;
 }
 
 function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gradient?: keyof typeof gradients; spectrum?: string[]; highlight?: number | undefined }) {
   if (!data.length || data.every((d) => !d.value && !d.count)) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
-  if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+  if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
     <Bar dataKey="value" radius={[8, 8, 0, 0]}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
   const [from, to] = gradients[gradient ?? "profit"]!;
   const id = `grad-${gradient ?? "profit"}`;
-  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 0, right: 56 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 20 ? `${v.slice(0, 19)}…` : v)} /><ChartTooltip content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 0, right: 56 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 20 ? `${v.slice(0, 19)}…` : v)} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
 }
 
 export function ValueInsights({ insights, total, selected, onSelect, onAsset }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[]) => void; onAsset: (a: Asset) => void }) {

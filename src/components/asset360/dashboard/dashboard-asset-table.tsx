@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Download, LoaderCircle, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { exportReportXlsx } from "@/lib/report-export";
 import { Button } from "@/components/ui/button";
 import { assetRegisterColumns, registerDisplayValue } from "@/lib/asset-register-columns";
 import { assetSapStatus } from "@/lib/report-builders";
@@ -9,16 +12,27 @@ const PAGE = 50;
 const pretty = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase());
 
 /** Same columns and formats as Asset master, in the Dashboard's card design. */
-export function DashboardAssetTable({ assets, onAsset }: { assets: Asset[]; onAsset: (a: Asset) => void }) {
+const rowValues = (a: Asset) => [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a as never, c)), pretty(assetSapStatus(a as never))];
+
+export function DashboardAssetTable({ assets: all, onAsset, organization = "Organization", filters = [] }: { assets: Asset[]; onAsset: (a: Asset) => void; organization?: string; filters?: string[] }) {
   const [page, setPage] = useState(0);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const assets = useMemo(() => { const q = query.trim().toLowerCase(); return q ? all.filter((a) => rowValues(a).some((v) => String(v ?? "").toLowerCase().includes(q))) : all; }, [all, query]);
   useEffect(() => setPage(0), [assets]);
+  const download = async () => {
+    setBusy(true);
+    try {
+      await exportReportXlsx([{ title: "Asset details", headings: ["Asset ID", ...assetRegisterColumns.map((c) => c.heading), "Status"], rows: assets.map((a) => rowValues(a).map((v) => (v === "—" ? "" : v))) }], { organization, generatedAt: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date()), filters: [...filters, ...(query.trim() ? [`Search: ${query.trim()}`] : [])] }, "dashboard-asset-details");
+    } finally { setBusy(false); }
+  };
   const pages = Math.max(1, Math.ceil(assets.length / PAGE));
   const rows = assets.slice(page * PAGE, page * PAGE + PAGE);
   return <section className="glass-panel min-w-0 overflow-hidden rounded-2xl" aria-label="Asset details table">
     <div className="h-1 bg-linear-to-r from-primary to-accent" />
     <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
-      <div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">Asset details</h2><p className="mt-0.5 text-xs text-muted-foreground">{assets.length.toLocaleString("en-IN")} assets matching the Dashboard filters · same columns as Asset master</p></div>
-      <div className="flex items-center gap-2 text-xs text-foreground/80"><Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span className="tabular-nums">Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
+      <div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">Asset details</h2><p className="mt-0.5 text-xs text-muted-foreground">{assets.length.toLocaleString("en-IN")} assets matching the Dashboard filters{query.trim() ? " and search" : ""} · same columns as Asset master</p></div>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80"><div className="relative w-56"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search asset details" placeholder="Search assets…" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8" /></div><Button variant="outline" size="sm" disabled={busy || !assets.length} onClick={download}>{busy ? <LoaderCircle className="animate-spin" /> : <Download />}Download Excel</Button><Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span className="tabular-nums">Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
     </div>
     <div className="max-h-[620px] overflow-auto border-t border-border">
       <table className="w-max min-w-full text-sm">
