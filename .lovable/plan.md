@@ -14,3 +14,8 @@
 4. In the Asset details panel, the **Edit asset** and **QR label** buttons move from the bottom to the top, side by side under the asset title, so you don't have to scroll to reach them. Who can use them stays the same.
 
 Technical: in `AssetDetail` (`workspace.tsx`), move the two full-width buttons into a two-column row directly below the header.
+
+## Asset details: easier-to-read text
+5. The small blue asset ID above the title (for example 600000431) becomes black, slightly larger and bold. The grey field labels (ASSET DESCRIPTION, PLANT and so on) and other faint grey text in the panel become darker so they're easier to read.
+
+Technical: in `AssetDetail`, change the asset ID from `text-primary` to `text-foreground` and darken the `text-muted-foreground` labels to a stronger shade of the theme foreground, without changing the theme colors elsewhere.
