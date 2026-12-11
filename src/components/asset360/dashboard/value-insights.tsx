@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { Building2, Car, Code2, Cog, Factory, Fuel, Hammer, Laptop, Layers, Printer, Scale, Sofa, Shapes, IndianRupee } from "lucide-react";
-import { addedByMonth, addedByYear, classTileSummary, shortInr, topByValue } from "@/lib/report-builders";
+import { addedByMonth, addedByYear, assetClassTiles, classTileSummary, shortInr, tileForName, topByValue } from "@/lib/report-builders";
 import { assetRegisterColumns, registerRawValue } from "@/lib/asset-register-columns";
 import { assetRegisterType } from "@/lib/sap-report-fields";
 import type { WorkspaceData } from "../workspace";
@@ -15,7 +15,10 @@ const full = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR"
 const withName = (code: string, name: string) => (code && name ? `${code} - ${name}` : code || name);
 
 const tileIcons: Record<string, typeof Factory> = { "Plant & Machinery": Factory, Computers: Laptop, "Factory Equimt": Cog, Vehicles: Car, "D G SET": Fuel, "Fur & Fixtures": Sofa, "Weighing Scales": Scale, "Dies&Jigs": Hammer, "Ofc Equip": Printer, Software: Code2, "LAND & BUILDINGS": Building2, Others: Shapes };
-const tileTones = ["var(--primary)", "var(--info)", "var(--success)", "var(--warning)", "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--destructive)"];
+const tileTones = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4", "#A855F7"];
+/** Fixed colour per asset class tile, shared by the tiles and the asset table rows. */
+export function classTone(tileName: string) { const i = (assetClassTiles as readonly string[]).indexOf(tileName); return i < 0 ? "#94A3B8" : tileTones[i % tileTones.length]!; }
+export const assetClassTone = (className: string) => classTone(className ? tileForName(className) : "Others");
 
 export function useValueInsights(assets: Asset[]) {
   return useMemo(() => {
@@ -74,10 +77,14 @@ function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ paylo
 function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gradient?: keyof typeof gradients; spectrum?: string[]; highlight?: number | undefined }) {
   if (!data.length || data.every((d) => !d.value && !d.count)) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
   if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
-    <Bar dataKey="value" radius={[8, 8, 0, 0]}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+    <Bar dataKey="value" radius={[10, 10, 3, 3]} maxBarSize={44}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} fillOpacity={0.85} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
   const [from, to] = gradients[gradient ?? "profit"]!;
-  const id = `grad-${gradient ?? "profit"}`;
-  return <div style={{ height: Math.max(200, data.length * 28 + 20) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 0, right: 56 }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient></defs><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" tickFormatter={shortInr} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickFormatter={(v: string) => (v.length > 20 ? `${v.slice(0, 19)}…` : v)} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} /><Bar dataKey="value" fill={`url(#${id})`} radius={[0, 8, 8, 0]}><LabelList dataKey="value" position="right" formatter={(v: number) => shortInr(v)} style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  const max = Math.max(...data.map((d) => d.value), 1);
+  return <ul className="space-y-2.5">{data.map((d, i) => <li key={`${d.name}-${i}`} className="group/bar relative">
+    <div className="mb-1 flex items-baseline justify-between gap-3 text-xs"><span className="min-w-0 truncate font-semibold text-foreground" title={d.name}>{d.name}</span><span className="shrink-0 font-bold tabular-nums text-foreground">{shortInr(d.value)}</span></div>
+    <div className="h-2.5 overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${from} 14%, var(--card))` }}><div className="h-full rounded-full shadow-sm transition-all" style={{ width: `${Math.max(2, (d.value / max) * 100)}%`, background: `linear-gradient(90deg, ${from}, ${to})` }} /></div>
+    <div className="pointer-events-none absolute left-0 top-full z-50 mt-1 hidden group-hover/bar:block"><BarTip active payload={[{ payload: d }]} /></div>
+  </li>)}</ul>;
 }
 
 export function ValueInsights({ insights, total, selected, onSelect, onAsset }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[]) => void; onAsset: (a: Asset) => void }) {
@@ -91,7 +98,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
     <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
-        const tone = i === 0 ? "var(--primary)" : tileTones[(i - 1) % tileTones.length];
+        const tone = i === 0 ? "var(--primary)" : classTone(t.name);
         const active = i === 0 ? selected.length === 0 : sameAs(t.codes);
         return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 || active ? [] : t.codes)} title={full.format(t.value)}
           className={`group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`} style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${tone} 20%, var(--card)) 0%, color-mix(in oklab, ${tone} 6%, var(--card)) 100%)`, borderColor: active ? "var(--primary)" : `color-mix(in oklab, ${tone} 40%, transparent)` }}>

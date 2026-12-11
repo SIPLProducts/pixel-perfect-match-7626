@@ -3,12 +3,14 @@ import { Download, LoaderCircle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { exportReportXlsx } from "@/lib/report-export";
 import { Button } from "@/components/ui/button";
-import { assetRegisterColumns, registerDisplayValue } from "@/lib/asset-register-columns";
+import { assetRegisterColumns, registerDisplayValue, registerRawValue } from "@/lib/asset-register-columns";
 import { assetSapStatus } from "@/lib/report-builders";
 import type { WorkspaceData } from "../workspace";
+import { assetClassTone } from "./value-insights";
 
 type Asset = WorkspaceData["assets"][number];
 const PAGE = 50;
+const classNameCol = assetRegisterColumns.find((c) => c.heading === "Asset Class Name")!;
 const pretty = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase());
 
 /** Same columns and formats as Asset master, in the Dashboard's card design. */
@@ -36,16 +38,16 @@ export function DashboardAssetTable({ assets: all, onAsset, organization = "Orga
     </div>
     <div className="max-h-[620px] overflow-auto border-t border-border">
       <table className="w-max min-w-full text-sm">
-        <thead className="sticky top-0 z-20 bg-brand-gradient text-[11px] uppercase tracking-wider text-primary-foreground shadow-md"><tr className="text-left">
-          <th className="sticky left-0 z-30 bg-[linear-gradient(90deg,#2563EB,#3B5BEF)] px-3 py-3.5 font-bold">Asset ID</th>
+        <thead className="sticky top-0 z-20 bg-[#EEF4FF] text-xs font-bold text-[#2563EB] shadow-sm"><tr className="text-left">
+          <th className="sticky left-0 z-30 bg-[#EEF4FF] px-3 py-3.5 font-bold">Asset ID</th>
           {assetRegisterColumns.map((c) => <th key={c.heading} className={`whitespace-nowrap px-3 py-3.5 font-bold ${c.kind === "number" ? "text-right" : ""}`}>{c.heading}</th>)}
           <th className="px-3 py-3.5 font-bold">Status</th>
         </tr></thead>
-        <tbody>{rows.length ? rows.map((a, i) => <tr key={a.id} onClick={() => onAsset(a)} className={`cursor-pointer border-b border-border/60 hover:bg-primary/5 ${i % 2 ? "bg-muted/40" : ""}`}>
-          <td className="sticky left-0 z-10 whitespace-nowrap bg-background px-3 py-2 font-mono text-xs font-bold text-foreground">{a.asset_id}</td>
-          {assetRegisterColumns.map((c) => <td key={c.heading} className={`max-w-[280px] truncate whitespace-nowrap px-3 py-2 ${c.kind === "number" ? "text-right tabular-nums" : ""}`}>{registerDisplayValue(a as never, c)}</td>)}
-          <td className="whitespace-nowrap px-3 py-2">{pretty(assetSapStatus(a as never))}</td>
-        </tr>) : <tr><td colSpan={assetRegisterColumns.length + 2} className="py-10 text-center text-muted-foreground">No assets match the filters</td></tr>}</tbody>
+        <tbody>{rows.length ? rows.map((a) => { const tone = assetClassTone(String(registerRawValue(a as never, classNameCol) ?? "")); const bg = `color-mix(in oklab, ${tone} 9%, white)`; return <tr key={a.id} onClick={() => onAsset(a)} className="cursor-pointer border-b border-border/60 transition-[filter] hover:brightness-95" style={{ background: bg }}>
+          <td className="sticky left-0 z-10 whitespace-nowrap px-3 py-2.5 font-mono text-xs font-bold text-[#2563EB]" style={{ background: bg }}>{a.asset_id}</td>
+          {assetRegisterColumns.map((c) => { const isClass = c.heading === "Asset Class"; return <td key={c.heading} className={`max-w-[280px] truncate whitespace-nowrap px-3 py-2.5 ${c.kind === "number" ? "text-right tabular-nums" : ""} ${isClass ? "border-l-[3px] font-semibold" : ""}`} style={isClass ? { borderLeftColor: tone } : undefined}>{isClass && <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: tone }} />}{registerDisplayValue(a as never, c)}</td>; })}
+          <td className="whitespace-nowrap px-3 py-2.5">{pretty(assetSapStatus(a as never))}</td>
+        </tr>; }) : <tr><td colSpan={assetRegisterColumns.length + 2} className="py-10 text-center text-muted-foreground">No assets match the filters</td></tr>}</tbody>
       </table>
     </div>
   </section>;
