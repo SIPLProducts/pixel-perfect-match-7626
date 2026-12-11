@@ -64,6 +64,8 @@ const gradients: Record<string, [string, string]> = { profit: ["#2563EB", "#7C3A
 const yearSpectrum = ["#2563EB", "#1D9BF0", "#06B6D4", "#3B82F6", "#6366F1", "#7C3AED", "#8B5CF6", "#A855F7"];
 const monthSpectrum = ["#06B6D4", "#0EA5E9", "#3B82F6", "#4F46E5", "#6D28D9", "#7C3AED", "#9333EA", "#A855F7", "#C026D3", "#DB2777", "#8B5CF6", "#2563EB"];
 
+const pillColors = ["#2563EB", "#14A38B", "#3E9A5C", "#E8962E", "#9B51C9", "#DC4B5C", "#3B8CF0", "#17AFC2", "#C9962F", "#6366F1"];
+
 function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BarRow }> }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
@@ -78,11 +80,10 @@ function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gr
   if (!data.length || data.every((d) => !d.value && !d.count)) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
   if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
     <Bar dataKey="value" radius={[10, 10, 3, 3]} maxBarSize={44}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} fillOpacity={0.85} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
-  const [from, to] = gradients[gradient ?? "profit"]!;
   const max = Math.max(...data.map((d) => d.value), 1);
   return <ul className="space-y-2.5">{data.map((d, i) => <li key={`${d.name}-${i}`} className="group/bar relative">
     <div className="mb-1 flex items-baseline justify-between gap-3 text-xs"><span className="min-w-0 truncate font-semibold text-foreground" title={d.name}>{d.name}</span><span className="shrink-0 font-bold tabular-nums text-foreground">{shortInr(d.value)}</span></div>
-    <div className="h-2.5 overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${from} 14%, var(--card))` }}><div className="h-full rounded-full shadow-sm transition-all" style={{ width: `${Math.max(2, (d.value / max) * 100)}%`, background: `linear-gradient(90deg, ${from}, ${to})` }} /></div>
+    <div className="h-4 overflow-hidden rounded-full border border-white/70 shadow-[inset_0_1px_3px_rgba(0,0,0,0.08)]" style={{ background: "color-mix(in oklab, white 75%, transparent)" }}><div className="h-full rounded-full transition-all" style={{ width: `${Math.max(4, (d.value / max) * 100)}%`, background: `linear-gradient(180deg, color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, white) 0%, ${pillColors[i % pillColors.length]} 70%)`, boxShadow: `0 2px 6px -1px color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, transparent), inset 0 1px 0 rgba(255,255,255,0.5)` }} /></div>
     <div className="pointer-events-none absolute left-0 top-full z-50 mt-1 hidden group-hover/bar:block"><BarTip active payload={[{ payload: d }]} /></div>
   </li>)}</ul>;
 }
