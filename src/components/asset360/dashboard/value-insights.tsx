@@ -111,7 +111,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
       })}
     </section>
 
-    <section className="grid gap-5 xl:grid-cols-3">
+    <section className="grid gap-5 md:grid-cols-3">
       <Card tone="sky" title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
       <Card tone="peach" title="Top 20 Equipments" subtitle="Assets with the highest End book val">
         <ValueBars data={insights.equipmentBars} gradient="equip" />
