@@ -45,7 +45,7 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
   const list = useServerFn(listUsers);
   const { user: sessionUser } = getRouteApi("/_authenticated").useRouteContext();
   const options=useQuery(assetOptionsQuery(sessionUser.id));
-  const scope=options.data?{plants:options.data.plants,profitCentres:options.data.profitCentres,assetClasses:options.data.types}:localScope;
+  const scope=options.data?{plants:options.data.plants,profitCentres:options.data.profitCentres,assetClasses:options.data.assetClasses}:localScope;
   const query = useQuery({ queryKey: ["workspace-users", sessionUser.id], queryFn: () => list(), refetchInterval: 60_000 });
   const [tab, setTab] = useState("users");
   const [focusRole, setFocusRole] = useState<string | null>(null);

@@ -527,6 +527,7 @@ export type Database = {
         Row: {
           accumulated_depreciation: number | null
           asset_id: string
+          asset_register_snapshot: Json | null
           asset_subnumber: string | null
           asset_type: string | null
           assigned_employee_id: string | null
@@ -593,6 +594,7 @@ export type Database = {
         Insert: {
           accumulated_depreciation?: number | null
           asset_id: string
+          asset_register_snapshot?: never
           asset_subnumber?: string | null
           asset_type?: string | null
           assigned_employee_id?: string | null
@@ -658,6 +660,7 @@ export type Database = {
         Update: {
           accumulated_depreciation?: number | null
           asset_id?: string
+          asset_register_snapshot?: never
           asset_subnumber?: string | null
           asset_type?: string | null
           assigned_employee_id?: string | null
@@ -1976,6 +1979,37 @@ export type Database = {
       }
       asset_read_number: { Args: { v: string }; Returns: number }
       asset_read_search: { Args: { f: Json }; Returns: string }
+      asset_read_snapshot: { Args: { a: Json }; Returns: Json }
+      asset_read_snapshot_values: {
+        Args: {
+          p_accumulated_depreciation: number
+          p_asset_subnumber: string
+          p_asset_type: string
+          p_base_unit: string
+          p_capitalization_date: string
+          p_cost_center: string
+          p_current_value: number
+          p_depreciation_key: string
+          p_erp_location: string
+          p_external_asset_number: string
+          p_name: string
+          p_planned_life: string
+          p_plant: string
+          p_profit_center: string
+          p_purchase_value: number
+          p_quantity: number
+          p_sap_fields: Json
+          p_serial_number: string
+          p_source: string
+          p_starting_book_value: number
+          p_status: Database["public"]["Enums"]["asset_status"]
+          p_subcategory: string
+          p_supplier: string
+          p_transferred_accumulated_depreciation: number
+          p_write_ups: number
+        }
+        Returns: Json
+      }
       asset_register_values: { Args: { a: Json }; Returns: Json }
       asset_tile_name: { Args: { v: string }; Returns: string }
       delete_custom_role: {

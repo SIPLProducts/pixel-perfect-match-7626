@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { assetClassTiles } from './report-builders';
-export const assetReadFiltersSchema = z.object({ types: z.array(z.string().max(160)).max(500).default([]), plants: z.array(z.string().max(200)).max(500).default([]), locations: z.array(z.string().max(200)).max(500).default([]), status: z.array(z.string().max(50)).max(20).default([]), q: z.string().max(200).default('') });
+export const assetReadFiltersSchema = z.object({ types: z.array(z.string().max(160)).max(500).default([]), plants: z.array(z.string().max(200)).max(500).default([]), locations: z.array(z.string().max(200)).max(500).default([]), status: z.array(z.string().max(50)).max(20).default([]), q: z.string().max(200).default(''), register:z.boolean().optional() });
 export type AssetReadFilters = z.infer<typeof assetReadFiltersSchema>;
 export type AssetReadOption = { value: string; label: string };
-export type AssetReadOptions = { total: number; types: AssetReadOption[]; plants: AssetReadOption[]; locations: AssetReadOption[]; profitCentres: AssetReadOption[] };
+export type AssetReadOptions = { total: number; types: AssetReadOption[]; plants: AssetReadOption[]; locations: AssetReadOption[]; profitCentres: AssetReadOption[]; assetClasses: AssetReadOption[] };
 export type ValueBar = { name: string; count: number; value: number; details?: Array<[string,string]> };
 export type AssetSummary = { total: number; totalValue: number; tiles: Array<{ name: string; count: number; value: number; codes: string[] }>; visible: string[]; profit: ValueBar[]; cost: ValueBar[]; equipmentBars: ValueBar[]; years: ValueBar[]; months: Array<{ key: string; count: number; value: number }> };
 export const emptyAssetFilters = (): AssetReadFilters => ({ types: [], plants: [], locations: [], status: [], q: '' });

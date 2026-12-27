@@ -34,10 +34,10 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
     return [c.heading, values.map((v) => ({ value: v, label: v }))];
   })) as Record<string, { value: string; label: string }[]>, [allAssets]);
   const {user}=getRouteApi("/_authenticated").useRouteContext();
-  const requested={types:filters["Asset Class"]??[],plants:filters["Plant"]??[],locations:filters["Location"]??[],status,q:search.trim()};
+  const requested={types:filters["Asset Class"]??[],plants:filters["Plant"]??[],locations:filters["Location"]??[],status,q:search.trim(),register:true};
   const choices=useQuery(assetOptionsQuery(user.id));
   const result=useQuery(assetPageQuery(user.id,requested,page,100));
-  const options=choices.data?{"Plant":choices.data.plants,"Asset Class":choices.data.types,"Location":choices.data.locations}:localOptions;
+  const options=choices.data?{"Plant":choices.data.plants,"Asset Class":choices.data.assetClasses,"Location":choices.data.locations}:localOptions;
   const statusOptions=[{value:"active",label:"Active"},{value:"inactive",label:"Inactive"}];
   const active=Object.entries(filters).filter(([,v])=>v.length);
   const shown=(result.data?.assets??[]) as unknown as T[];
