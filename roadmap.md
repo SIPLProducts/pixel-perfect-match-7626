@@ -1,4 +1,8 @@
-# Current request: visible dist server deployment
+# Current request: asset table gateway request size
+- [x] Split shared Dashboard/Assets/export row lookups into bounded ID batches while preserving scope and order.
+- [x] Verify short responses, gateway-sized requests, failed batches, and typecheck (9 tests passed).
+
+## Completed: visible dist server deployment
 - [x] Add cross-platform server build scripts targeting dist without changing hosted builds.
 - [x] Document Quality/Production folder backups and safe PM2 entry-point switching.
 - [x] Verify a complete Node server build, browser assets, final offline-support files and successful typecheck.

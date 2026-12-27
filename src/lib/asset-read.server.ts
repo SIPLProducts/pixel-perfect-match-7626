@@ -9,11 +9,18 @@ export async function loadAssetReadPage(client:SupabaseClient<Database>,userId:s
  const membership=await client.from('user_roles').select('organization_id').eq('user_id',userId).eq('active',true).order('organization_id').limit(1).single();if(membership.error)throw new Error('Workspace access required');
  const select=`id,asset_id,source,name,asset_type,category_id,remarks,manufacturer,model,serial_number,plant,company_code,status,condition,location_id,department_id,assigned_employee_id,purchase_date,capitalization_date,purchase_value,current_value,warranty_end,created_at,external_asset_number,asset_subnumber,depreciation_key,depreciation_start_date,cost_center,planned_life,erp_location,special_depreciation,supplier,accumulated_depreciation,quantity,wbs_element,starting_book_value,base_unit,currency,write_ups,transaction_acquisition_value,transferred_accumulated_depreciation,planned_depreciation,erp_reference_1,erp_reference_2,erp_reference_3,erp_reference_4,${assetSapSelect},asset_categories(name,prefix),locations(name),departments(name),employees(full_name),asset_qr_codes(token,active)`;
  const assets:WorkspaceAssets=[];
- while(assets.length<page.ids.length){
-  const rows=await client.from('assets').select(select).eq('organization_id',membership.data.organization_id).in('id',page.ids).order('created_at',{ascending:false}).order('id').range(assets.length,page.ids.length-1);
-  if(rows.error)throw new Error('Assets could not be loaded');
-  if(!rows.data?.length)throw new Error('Asset access changed. Please refresh the list.');
-  assets.push(...rows.data.map(restoreListSapFields) as unknown as WorkspaceAssets);
+ // Keep the wide column projection plus UUID filter below gateway request-line limits.
+ // Continue within each batch when the Data API caps a response below 20 rows.
+ for(let start=0;start<page.ids.length;start+=20){
+  const ids=page.ids.slice(start,start+20);
+  let received=0;
+  while(received<ids.length){
+   const rows=await client.from('assets').select(select).eq('organization_id',membership.data.organization_id).in('id',ids).order('created_at',{ascending:false}).order('id').range(received,ids.length-1);
+   if(rows.error)throw new Error('Assets could not be loaded');
+   if(!rows.data?.length)throw new Error('Asset access changed. Please refresh the list.');
+   received+=rows.data.length;
+   assets.push(...rows.data.map(restoreListSapFields) as unknown as WorkspaceAssets);
+  }
  }
  const categories=await client.from('asset_categories').select('id,name,parent_id').eq('organization_id',membership.data.organization_id);
  if(categories.error)throw new Error('Asset categories could not be loaded');
