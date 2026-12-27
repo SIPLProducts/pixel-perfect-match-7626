@@ -15,7 +15,10 @@ const sapAutoSyncModule: NitroModule = {
   setup(nitro) {
     // Only self-hosted Node builds receive a process timer; hosted Worker builds omit it.
     if (nitro.options.preset === "node-server") {
-      nitro.options.plugins.push(fileURLToPath(new URL("./src/lib/sap-auto-sync.node.ts", import.meta.url)));
+      // Nitro generates imports from this path; forward slashes also resolve on Windows.
+      nitro.options.plugins.push(
+        fileURLToPath(new URL("./src/lib/sap-auto-sync.node.ts", import.meta.url)).replace(/\\/g, "/"),
+      );
     }
   },
 };
