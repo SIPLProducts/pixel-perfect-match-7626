@@ -1,20 +1,22 @@
 import { requireScreenAccess } from "./screen-access.server";
 import { readAllRows } from "./read-all-rows";
-import { editUserDetailsSchema, permissionUpdateSchema } from "./user-management";
+import { editUserDetailsSchema, permissionUpdateSchema, appRoles } from "./user-management";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAppAuth } from "@/lib/app-auth";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { createUserSchema, firstLoginPasswordSchema, fullNameOf, mustChangePassword, assignableRoles, canManageTarget, changeBlocker, inviteSchema, resendSchema, setActiveSchema, updateUserSchema } from "@/lib/user-management";
+import { createUserSchema, firstLoginPasswordSchema, fullNameOf, mustChangePassword, changeBlocker, inviteSchema, resendSchema, setActiveSchema, updateUserSchema } from "@/lib/user-management";
+
+const editableRoles = (editable: boolean) => editable ? [...appRoles] : [];
 
 type Client = SupabaseClient<Database>;
 
 async function callerAdmin(supabase: Client, userId: string, action: "view" | "edit" = "edit") {
   const membership = await requireScreenAccess(supabase, userId, "users", action);
   const edit = await supabase.rpc("has_screen_access", { _organization_id: membership.organization_id, _module: "users", _action: "edit" });
-  return { ...membership, role: edit.data ? "admin" as const : membership.role, editable: Boolean(edit.data) };
+  return { ...membership, editable: Boolean(edit.data) };
 }
 
 async function workspaceUsers(supabase: Client, _organizationId?: string) {
@@ -43,7 +45,7 @@ export const listUsers = createServerFn({ method: "GET" })
     const profiles = await readAllRows((from,to) => supabaseAdmin.from("profiles").select("id,preferences").eq("organization_id",me.organization_id).order("id").range(from,to));
     if (profiles.error) throw new Error("User details could not be loaded");
     const users = (await workspaceUsers(context.supabase, me.organization_id)).map(user => ({ ...user, details: profiles.data?.find(p => p.id === user.user_id)?.preferences ?? {} }));
-    return { permissions: permissions ?? [], editable: me.editable, plants: plants ?? [], departments: departments ?? [], users, callerRole: me.role, callerId: context.userId, assignable: me.editable ? assignableRoles("admin") : [], workspaceName: org?.name ?? "Current workspace" };
+    return { permissions: permissions ?? [], editable: me.editable, plants: plants ?? [], departments: departments ?? [], users, callerRole: me.role, callerId: context.userId, assignable: editableRoles(me.editable), workspaceName: org?.name ?? "Current workspace" };
   });
 
 export const inviteUser = createServerFn({ method: "POST" })
@@ -51,7 +53,7 @@ export const inviteUser = createServerFn({ method: "POST" })
   .inputValidator((input) => inviteSchema.parse(input))
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
-    if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
+    if (!editableRoles(me.editable).includes(data.role)) throw new Error("You cannot assign this role");
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
 
@@ -81,7 +83,6 @@ export const resendInvite = createServerFn({ method: "POST" })
     const target = (await workspaceUsers(context.supabase, me.organization_id)).find((u) => u.user_id === data.userId);
     if (!target || !target.email) throw new Error("User not found in this workspace");
     if (!target.invited || !target.active) throw new Error("Only pending invitations can be re-sent");
-    if (!canManageTarget(me.role, target.role)) throw new Error("You cannot manage this user");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(target.email, { redirectTo: redirectUrl() });
     if (error) { console.error("resend failed", error); throw new Error("The invitation could not be re-sent. Please retry later."); }
@@ -104,7 +105,7 @@ export const updateUser = createServerFn({ method: "POST" })
     const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
     const blocker = data.userId === context.userId && data.role === target.role
       ? null
-      : changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, activeSuperAdmins, targetActive: target.active });
+      : changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newRole: data.role, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
     const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: data.fullName, _role: data.role, _active: target.active, _details: {} });
     if (error) throw new Error(error.message);
@@ -117,7 +118,7 @@ export const deleteUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
     if (data.userId === context.userId) throw new Error("You cannot delete your own account");
-    const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newActive: false, activeSuperAdmins, targetActive: target.active });
+    const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newActive: false, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("user_roles").delete().eq("organization_id", me.organization_id).eq("user_id", data.userId);
@@ -135,7 +136,7 @@ export const setUserActive = createServerFn({ method: "POST" })
   .inputValidator((input) => setActiveSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
-    const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newActive: data.active, activeSuperAdmins, targetActive: target.active });
+    const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newActive: data.active, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
     const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: target.full_name, _role: target.role, _active: data.active, _details: {} });
     if (error) throw new Error(error.message);
@@ -165,7 +166,7 @@ export const createUser = createServerFn({ method: "POST" })
   .inputValidator((input) => createUserSchema.parse(input))
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
-    if (!assignableRoles(me.role).includes(data.role)) throw new Error("You cannot assign this role");
+    if (!editableRoles(me.editable).includes(data.role)) throw new Error("You cannot assign this role");
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
     if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).length) throw new Error("This username is already taken");
@@ -250,7 +251,7 @@ export const saveScreenPermissions = createServerFn({ method: "POST" }).middlewa
 });
 export const updateUserDetails = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator(input => editUserDetailsSchema.parse(input)).handler(async ({ data, context }) => {
   const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
-  const blocker = changeBlocker({ callerId: context.userId, callerRole: me.role, targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
+  const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
   if (blocker) throw new Error(blocker);
   if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).some(id => id !== data.userId)) throw new Error("This username is already taken");
   const department = await workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department");

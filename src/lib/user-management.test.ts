@@ -1,23 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { accessFor, assignableRoles, changeBlocker, editableModuleCount, inviteSchema, permissionModules, roleSummary, templateRoles } from "./user-management";
+import { accessFor, appRoles, assignableRoles, changeBlocker, editableModuleCount, inviteSchema, permissionModules, roleSummary, templateRoles } from "./user-management";
 
-const base = { callerId: "a", callerRole: "super_admin", targetId: "b", targetRole: "employee", activeSuperAdmins: 2, targetActive: true };
+const base = { callerId: "a", targetId: "b", targetRole: "employee", activeSuperAdmins: 2, targetActive: true, canManage: true, assignable: [...appRoles] };
 
 test("super admin can assign every role including super admin", () => {
   assert.ok(assignableRoles("super_admin").includes("super_admin"));
   assert.equal(changeBlocker({ ...base, newRole: "super_admin" }), null);
 });
-test("admin has full user management including Admin and Super Admin", () => {
+test("any Users & Access editor has full management including Admin and Super Admin", () => {
   assert.ok(assignableRoles("admin").includes("admin"));
   assert.ok(assignableRoles("admin").includes("super_admin"));
-  assert.equal(changeBlocker({ ...base, callerRole: "admin", newRole: "admin" }), null);
-  assert.equal(changeBlocker({ ...base, callerRole: "admin", targetRole: "admin", newActive: false }), null);
+  assert.equal(changeBlocker({ ...base, newRole: "admin" }), null);
+  assert.equal(changeBlocker({ ...base, targetRole: "admin", newActive: false }), null);
+  assert.equal(changeBlocker({ ...base, targetRole: "super_admin", newRole: "employee" }), null);
 });
-test("other roles cannot manage users", () => {
+test("a role without Users & Access edit cannot manage users", () => {
   assert.deepEqual(assignableRoles("client_tester"), []);
-  assert.equal(changeBlocker({ ...base, callerRole: "asset_manager", newActive: false }), "You do not have permission to manage users");
+  assert.equal(changeBlocker({ ...base, canManage: false, assignable: [], newActive: false }), "You do not have permission to manage users");
 });
 test("nobody can change their own role or status", () => {
   assert.equal(changeBlocker({ ...base, targetId: "a", targetRole: "super_admin", newRole: "admin" }), "You cannot change your own role or status");

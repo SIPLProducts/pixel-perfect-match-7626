@@ -20,6 +20,8 @@
 - [x] Edit and persist all existing user profile fields.
 - [x] Save tenant-scoped screen permissions and enforce them on server and screens.
 - [x] Test permissions and signed-in editing flows.
+- [x] Enable Users & Access actions for every role with screen Edit; keep self/last-admin safeguards. Verified with 29 tests and a temporary-user create/edit/deactivate/delete cycle.
+- [x] Add clear View/Edit borders to the Screen permissions matrix; verified in the running app.
 
 ## Current request: dropdowns and Asset details
 - [x] Pair Asset Class codes and names in the Asset master filter.

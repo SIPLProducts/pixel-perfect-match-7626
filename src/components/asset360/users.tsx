@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { appRoles, canManageTarget, editableModuleCount, createUserSchema, PASSWORD_MAX, permissionModules, roleInfo, roleSummary, userStatus, type AppRole } from "@/lib/user-management";
+import { appRoles, editableModuleCount, createUserSchema, PASSWORD_MAX, permissionModules, roleInfo, roleSummary, userStatus, type AppRole } from "@/lib/user-management";
 import { MultiSelectFilter } from "./shared/plant-multi-select";
 import { readUserScope, userScopeOptions, type ScopeOption } from "@/lib/user-scope";
 import { createUser, deleteUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
@@ -58,14 +58,14 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
     </div>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="roles">Roles</TabsTrigger><TabsTrigger value="matrix">Permission matrix</TabsTrigger></TabsList>
-      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} callerRole={loaded.callerRole} assignable={loaded.assignable as AppRole[]} workspace={loaded.workspaceName} scope={scope} departments={loaded.departments}/></TabsContent>
+      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} assignable={loaded.assignable as AppRole[]} workspace={loaded.workspaceName} scope={scope} departments={loaded.departments}/></TabsContent>
       <TabsContent value="roles" className="mt-4"><RolesTab permissions={loaded.permissions} users={users} onView={(r) => { setFocusRole(r); setTab("matrix"); }}/></TabsContent>
       <TabsContent value="matrix" className="mt-4"><PermissionsEditor permissions={loaded.permissions} focusRole={focusRole} editable={loaded.editable}/></TabsContent>
     </Tabs>
   </div>;
 }
 
-function UsersTab({ editable, users, callerId, callerRole, assignable, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; callerRole: string; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[] }) {
+function UsersTab({ editable, users, callerId, assignable, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[] }) {
   const [search, setSearch] = useState(""); const [role, setRole] = useState("all"); const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<User | "new" | null>(null); const [toggling, setToggling] = useState<User | null>(null); const [deleting, setDeleting] = useState<User | null>(null);
   const qc = useQueryClient(); const setActiveFn = useServerFn(setUserActive); const resendFn = useServerFn(resendInvite); const deleteFn = useServerFn(deleteUser);
@@ -85,7 +85,7 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
     <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-sm [&_td]:whitespace-nowrap">
       <thead className="text-left text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Access scope</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3 text-right">Actions</th><th className="px-4 py-3 text-right">Delete</th></tr></thead>
       <tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-12 text-center text-muted-foreground"><UsersIcon className="mx-auto mb-2 size-6"/>No users match these filters.</td></tr> : rows.map(u => {
-        const s = userStatus(u); const self = u.user_id === callerId; const manageable = editable && canManageTarget(callerRole, u.role);
+        const s = userStatus(u); const self = u.user_id === callerId;
         return <tr key={u.user_id} className="border-t">
           <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u)}</span><div className="min-w-0"><p className="font-medium">{u.full_name || "—"}{self && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p></div></div></td>
           <td className="px-4 py-3"><Badge variant="secondary">{roleInfo[u.role]?.label ?? u.role}</Badge></td>
@@ -93,11 +93,11 @@ function UsersTab({ editable, users, callerId, callerRole, assignable, workspace
           <td className="px-4 py-3"><Badge variant="outline" className={statusVariant[s]}>{statusLabel[s]}</Badge></td>
           <td className="px-4 py-3 text-muted-foreground" title={u.last_sign_in_at ? `Last sign-in ${fmtDate(u.last_sign_in_at)}` : "Never signed in"}>{fmtDate(u.created_at)}</td>
           <td className="px-4 py-3"><div className="flex justify-end gap-1">
-            {s === "invited" && manageable && <Button size="sm" variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate(u)}><Mail/>Resend</Button>}
-            <Button size="sm" variant="ghost" disabled={!editable || (!manageable && !self)} onClick={() => setEditing(u)}><Pencil/>Edit</Button>
-            <Button size="sm" variant="ghost" disabled={self || !manageable} title={self ? "You cannot change your own status" : undefined} onClick={() => setToggling(u)}><Power/>{u.active ? "Deactivate" : "Activate"}</Button>
+            {s === "invited" && editable && <Button size="sm" variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate(u)}><Mail/>Resend</Button>}
+            <Button size="sm" variant="ghost" disabled={!editable} onClick={() => setEditing(u)}><Pencil/>Edit</Button>
+            <Button size="sm" variant="ghost" disabled={self || !editable} title={self ? "You cannot change your own status" : undefined} onClick={() => setToggling(u)}><Power/>{u.active ? "Deactivate" : "Activate"}</Button>
           </div></td>
-          <td className="px-4 py-3 text-right"><Button size="icon" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={self || !manageable} aria-label={`Delete ${u.full_name || u.email}`} title={self ? "You cannot delete yourself" : "Delete user"} onClick={() => setDeleting(u)}><Trash2/></Button></td></tr>; })}</tbody>
+          <td className="px-4 py-3 text-right"><Button size="icon" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={self || !editable} aria-label={`Delete ${u.full_name || u.email}`} title={self ? "You cannot delete yourself" : "Delete user"} onClick={() => setDeleting(u)}><Trash2/></Button></td></tr>; })}</tbody>
     </table></div>
     {editing === "new" && <CreateUserDialog assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
     {editing && editing !== "new" && <CreateUserDialog user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}

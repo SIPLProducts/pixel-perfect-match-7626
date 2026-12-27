@@ -32,19 +32,16 @@ export function assignableRoles(callerRole: string): AppRole[] {
   return [];
 }
 
-export const canManageTarget = (callerRole: string, targetRole: string) =>
-  canManageUsers(callerRole) && appRoles.includes(targetRole as AppRole);
-
-type Change = { callerId: string; callerRole: string; targetId: string; targetRole: string; newRole?: string; newActive?: boolean; activeSuperAdmins: number; targetActive: boolean };
+type Change = { callerId: string; targetId: string; targetRole: string; newRole?: string; newActive?: boolean; activeSuperAdmins: number; targetActive: boolean; canManage: boolean; assignable: readonly AppRole[] };
 
 /** Returns an error message when the change is not allowed, otherwise null. */
 export function changeBlocker(c: Change): string | null {
-  if (!canManageUsers(c.callerRole)) return "You do not have permission to manage users";
+  if (!c.canManage) return "You do not have permission to manage users";
   const roleChanges = c.newRole !== undefined && c.newRole !== c.targetRole;
   const statusChanges = c.newActive !== undefined && c.newActive !== c.targetActive;
   if (c.callerId === c.targetId && (roleChanges || statusChanges)) return "You cannot change your own role or status";
-  if (!canManageTarget(c.callerRole, c.targetRole)) return "You cannot manage this user's role";
-  if (roleChanges && !assignableRoles(c.callerRole).includes(c.newRole as AppRole)) return "You cannot assign this role";
+  if (!appRoles.includes(c.targetRole as AppRole)) return "You cannot manage this user's role";
+  if (roleChanges && !c.assignable.includes(c.newRole as AppRole)) return "You cannot assign this role";
   const losesSuperAdmin = c.targetRole === "super_admin" && c.targetActive && (roleChanges || c.newActive === false);
   if (losesSuperAdmin && c.activeSuperAdmins <= 1) return "The workspace must keep at least one active Super admin";
   return null;
