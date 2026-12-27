@@ -1,0 +1,10 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { customRoleSchema, customRoleKey, roleLabel } from "./custom-roles";
+import { accessFor, createUserSchema, changeBlocker } from "./user-management";
+const id="10000000-0000-4000-8000-000000000001";
+test("Custom role access defaults to denied even on operational screens",()=>{assert.deepEqual(accessFor(customRoleKey(id),"assets",[]),{view:false,edit:false});assert.deepEqual(accessFor(customRoleKey(id),"users",[{role:customRoleKey(id),module:"users",can_view:true,can_edit:true}]),{view:true,edit:true});});
+test("Custom role names resolve for assignments without exposing a technical key",()=>{assert.equal(roleLabel(customRoleKey(id),[{id,name:"Operations",description:""}]),"Operations");});
+test("Custom role form validates Edit with View and prevents duplicate screens",()=>{assert.equal(customRoleSchema.safeParse({name:"Operations",permissions:[{module:"users",can_view:false,can_edit:true}]}).success,false);assert.equal(customRoleSchema.safeParse({name:"Operations",permissions:[{module:"users",can_view:true,can_edit:true},{module:"users",can_view:true,can_edit:true}]}).success,false);});
+test("Create user accepts a custom role reference and rejects malformed references",()=>{const v={firstName:"Ravi",email:"ravi@example.com",status:"active",password:"NewPass!2026",confirmPassword:"NewPass!2026"};assert.equal(createUserSchema.safeParse({...v,role:customRoleKey(id)}).success,true);assert.equal(createUserSchema.safeParse({...v,role:"custom:fake"}).success,false);});
+test("A delegated editor can manage a custom role user, but not their own role",()=>{const c={callerId:"a",targetId:"b",targetRole:customRoleKey(id),newRole:"employee",targetActive:true,activeSuperAdmins:1,canManage:true,assignable:["employee"]};assert.equal(changeBlocker(c),null);assert.equal(changeBlocker({...c,targetId:"a"}),"You cannot change your own role or status");});

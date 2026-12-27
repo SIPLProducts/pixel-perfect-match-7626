@@ -1,3 +1,5 @@
+import { resolveRole } from "./custom-roles.server";
+import { customRoleKey } from "./custom-roles";
 import { requireScreenAccess } from "./screen-access.server";
 import { readAllRows } from "./read-all-rows";
 import { editUserDetailsSchema, permissionUpdateSchema, appRoles } from "./user-management";
@@ -44,8 +46,14 @@ export const listUsers = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const profiles = await readAllRows((from,to) => supabaseAdmin.from("profiles").select("id,preferences").eq("organization_id",me.organization_id).order("id").range(from,to));
     if (profiles.error) throw new Error("User details could not be loaded");
-    const users = (await workspaceUsers(context.supabase, me.organization_id)).map(user => ({ ...user, details: profiles.data?.find(p => p.id === user.user_id)?.preferences ?? {} }));
-    return { permissions: permissions ?? [], editable: me.editable, plants: plants ?? [], departments: departments ?? [], users, callerRole: me.role, callerId: context.userId, assignable: editableRoles(me.editable), workspaceName: org?.name ?? "Current workspace" };
+    const [roles, customPermissions, memberships] = await Promise.all([
+      context.supabase.from("custom_roles").select("id,name,description").eq("organization_id", me.organization_id).order("name").order("id"),
+      context.supabase.from("custom_role_permissions").select("custom_role_id,module,can_view,can_edit").eq("organization_id", me.organization_id),
+      supabaseAdmin.from("user_roles").select("user_id,custom_role_id").eq("organization_id", me.organization_id),
+    ]);
+    if (roles.error || customPermissions.error || memberships.error) throw new Error("Roles could not be loaded");
+    const users = (await workspaceUsers(context.supabase, me.organization_id)).map(user => ({ ...user, role: memberships.data?.find(m => m.user_id === user.user_id)?.custom_role_id ? customRoleKey(memberships.data.find(m => m.user_id === user.user_id)!.custom_role_id!) : user.role, details: profiles.data?.find(p => p.id === user.user_id)?.preferences ?? {} }));
+    return { customRoles: roles.data ?? [], customPermissions: (customPermissions.data ?? []).map(p=>({...p,role:customRoleKey(p.custom_role_id)})), permissions: permissions ?? [], editable: me.editable, plants: plants ?? [], departments: departments ?? [], users, callerRole: me.role, callerId: context.userId, assignable: me.editable ? [...appRoles, ...(roles.data ?? []).map(r=>customRoleKey(r.id))] : [], workspaceName: org?.name ?? "Current workspace" };
   });
 
 export const inviteUser = createServerFn({ method: "POST" })
@@ -53,7 +61,7 @@ export const inviteUser = createServerFn({ method: "POST" })
   .inputValidator((input) => inviteSchema.parse(input))
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
-    if (!editableRoles(me.editable).includes(data.role)) throw new Error("You cannot assign this role");
+    const selectedRole = await resolveRole(context.supabase, me.organization_id, data.role);
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
 
@@ -66,7 +74,7 @@ export const inviteUser = createServerFn({ method: "POST" })
     }
     const newId = invited.user.id;
     const { error: profileError } = await supabaseAdmin.from("profiles").upsert({ id: newId, organization_id: me.organization_id, full_name: data.fullName });
-    const { error: roleError } = profileError ? { error: profileError } : await supabaseAdmin.from("user_roles").insert({ user_id: newId, organization_id: me.organization_id, role: data.role, active: true });
+    const { error: roleError } = profileError ? { error: profileError } : await supabaseAdmin.from("user_roles").insert({ user_id: newId, organization_id: me.organization_id, ...selectedRole, active: true });
     if (profileError || roleError) {
       await supabaseAdmin.auth.admin.deleteUser(newId);
       console.error("invite setup failed", profileError ?? roleError);
@@ -103,11 +111,12 @@ export const updateUser = createServerFn({ method: "POST" })
   .inputValidator((input) => updateUserSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
+    const selectedRole = await resolveRole(context.supabase, me.organization_id, data.role);
     const blocker = data.userId === context.userId && data.role === target.role
       ? null
-      : changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newRole: data.role, activeSuperAdmins, targetActive: target.active });
+      : changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newRole: selectedRole.role, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
-    const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: data.fullName, _role: data.role, _active: target.active, _details: {} });
+    const { error } = await context.supabase.rpc("update_workspace_user_role", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: data.fullName, _role: selectedRole.role, _custom_role_id: selectedRole.custom_role_id!, _active: target.active, _details: {} });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -121,7 +130,7 @@ export const deleteUser = createServerFn({ method: "POST" })
     const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newActive: false, activeSuperAdmins, targetActive: target.active });
     if (blocker) throw new Error(blocker);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("user_roles").delete().eq("organization_id", me.organization_id).eq("user_id", data.userId);
+    const { error } = await context.supabase.rpc("remove_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId });
     if (error) throw new Error("User could not be deleted");
     const { count } = await supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", data.userId);
     if (!count) {
@@ -166,7 +175,7 @@ export const createUser = createServerFn({ method: "POST" })
   .inputValidator((input) => createUserSchema.parse(input))
   .handler(async ({ data, context }) => {
     const me = await callerAdmin(context.supabase, context.userId);
-    if (!editableRoles(me.editable).includes(data.role)) throw new Error("You cannot assign this role");
+    const selectedRole = await resolveRole(context.supabase, me.organization_id, data.role);
     const users = await workspaceUsers(context.supabase, me.organization_id);
     if (users.some((u) => u.email?.toLowerCase() === data.email)) throw new Error("This person is already a member of your workspace");
     if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).length) throw new Error("This username is already taken");
@@ -200,7 +209,7 @@ export const createUser = createServerFn({ method: "POST" })
     try {
       const { error: profileError } = await supabaseAdmin.from("profiles").insert({ id: newId, organization_id: me.organization_id, full_name: fullName, preferences: { user_details: profileDetails } });
       if (profileError) throw profileError;
-      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: newId, organization_id: me.organization_id, role: data.role, active: data.status === "active" });
+      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: newId, organization_id: me.organization_id, ...selectedRole, active: data.status === "active" });
       if (roleError) throw roleError;
     } catch (original) {
       const cleanup: string[] = [];
@@ -251,12 +260,13 @@ export const saveScreenPermissions = createServerFn({ method: "POST" }).middlewa
 });
 export const updateUserDetails = createServerFn({ method: "POST" }).middleware([requireAppAuth]).inputValidator(input => editUserDetailsSchema.parse(input)).handler(async ({ data, context }) => {
   const { me, target, activeSuperAdmins } = await loadChange(context.supabase, context.userId, data.userId);
-  const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: editableRoles(me.editable), targetId: data.userId, targetRole: target.role, newRole: data.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
+  const selectedRole = await resolveRole(context.supabase, me.organization_id, data.role);
+  const blocker = changeBlocker({ callerId: context.userId, canManage: me.editable, assignable: [...appRoles, data.role], targetId: data.userId, targetRole: target.role, newRole: selectedRole.role, newActive: data.status === "active", activeSuperAdmins, targetActive: target.active });
   if (blocker) throw new Error(blocker);
   if (data.username && (await (await import("./sign-in.server")).profilesWithUsername(data.username)).some(id => id !== data.userId)) throw new Error("This username is already taken");
   const department = await workspaceRecord(context.supabase,"departments",data.departmentId,me.organization_id,"department");
   const details = { first_name: data.firstName, last_name: data.lastName || null, username: data.username || null, contact: data.contact || null, info_1: data.info1 || null, plant_codes: data.plantCodes, profit_centres: data.profitCentres, asset_classes: data.assetClasses, department_id: department?.id ?? null, department_code: department?.code ?? null, department_name: department?.name ?? null, purchase_group: data.purchaseGroup || null, distribution_channel: data.distributionChannel || null };
-  const { error } = await context.supabase.rpc("update_workspace_user", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: fullNameOf(data), _role: data.role, _active: data.status === "active", _details: details });
+  const { error } = await context.supabase.rpc("update_workspace_user_role", { _organization_id: me.organization_id, _user_id: data.userId, _full_name: fullNameOf(data), _role: selectedRole.role, _custom_role_id: selectedRole.custom_role_id!, _active: data.status === "active", _details: details });
   if (error) throw new Error(error.message);
   if (data.password) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

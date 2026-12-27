@@ -28,3 +28,10 @@
 - [x] Use checkbox multi-selection for all Dashboard filters and downloads.
 - [x] Move Asset details actions to the top and darken faint text.
 - [x] Verify multi-plant selection and CSV summaries in a signed-in test workspace; verify top Asset details actions and dark text on desktop/mobile. Class code/name mapping verified by tests.
+
+## Current request: custom roles and full screen-authorised access
+- [x] Add persistent workspace custom roles, atomic saves and permission enforcement.
+- [x] Enable custom-role forms, assignment and permission matrix.
+- [x] Test authorised/denied rules (42 tests), custom-role login, role create/edit/assignment and user CRUD; deployment notes saved in custom-roles-deployment.md.
+
+- [ ] Verify separately hosted local, Quality and Production after the owner applies migrations 0043–0046 and deploys the new app output; these environments are not accessible here.

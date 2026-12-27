@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -931,6 +931,75 @@ export type Database = {
           },
         ]
       }
+      custom_role_permissions: {
+        Row: {
+          can_edit: boolean
+          can_view: boolean
+          custom_role_id: string
+          module: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_edit?: boolean
+          can_view?: boolean
+          custom_role_id: string
+          module: string
+          organization_id: string
+        }
+        Update: {
+          can_edit?: boolean
+          can_view?: boolean
+          custom_role_id?: string
+          module?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_role_permissions_organization_id_custom_role_id_fkey"
+            columns: ["organization_id", "custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      custom_roles: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           code: string
@@ -1796,6 +1865,7 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          custom_role_id: string | null
           id: string
           organization_id: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1805,6 +1875,7 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          custom_role_id?: string | null
           id?: string
           organization_id: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -1813,12 +1884,20 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          custom_role_id?: string | null
           id?: string
           organization_id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_roles_custom_role_fk"
+            columns: ["organization_id", "custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "user_roles_organization_id_fkey"
             columns: ["organization_id"]
@@ -1881,6 +1960,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_custom_role: {
+        Args: { _id: string; _organization_id: string }
+        Returns: undefined
+      }
       edit_asset_transfer: {
         Args: {
           _expected_updated_at: string
@@ -1976,6 +2059,20 @@ export type Database = {
         Args: { _action: string; _asset_ids: string[]; _operation_id: string }
         Returns: number
       }
+      remove_workspace_user: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: undefined
+      }
+      save_custom_role: {
+        Args: {
+          _description: string
+          _id: string
+          _name: string
+          _organization_id: string
+          _permissions: Json
+        }
+        Returns: string
+      }
       save_screen_permissions: {
         Args: { _organization_id: string; _permissions: Json }
         Returns: undefined
@@ -2013,6 +2110,18 @@ export type Database = {
       update_workspace_user: {
         Args: {
           _active: boolean
+          _details: Json
+          _full_name: string
+          _organization_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      update_workspace_user_role: {
+        Args: {
+          _active: boolean
+          _custom_role_id: string
           _details: Json
           _full_name: string
           _organization_id: string

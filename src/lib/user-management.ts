@@ -6,6 +6,7 @@ import { transferRoles } from "@/lib/transfer-schema";
 
 export const appRoles = ["super_admin", "admin", "asset_manager", "facility_manager", "it_manager", "finance", "auditor", "employee", "viewer", "client_tester"] as const;
 export type AppRole = (typeof appRoles)[number];
+const selectionSchema = z.union([z.enum(appRoles), z.string().regex(/^custom:[0-9a-f-]{36}$/i).refine(v => z.string().uuid().safeParse(v.slice(7)).success)]);
 
 export const roleInfo: Record<AppRole, { label: string; description: string }> = {
   super_admin: { label: "Super admin", description: "Full control of the workspace, including every user and role." },
@@ -32,7 +33,7 @@ export function assignableRoles(callerRole: string): AppRole[] {
   return [];
 }
 
-type Change = { callerId: string; targetId: string; targetRole: string; newRole?: string; newActive?: boolean; activeSuperAdmins: number; targetActive: boolean; canManage: boolean; assignable: readonly AppRole[] };
+type Change = { callerId: string; targetId: string; targetRole: string; newRole?: string; newActive?: boolean; activeSuperAdmins: number; targetActive: boolean; canManage: boolean; assignable: readonly string[] };
 
 /** Returns an error message when the change is not allowed, otherwise null. */
 export function changeBlocker(c: Change): string | null {
@@ -40,7 +41,7 @@ export function changeBlocker(c: Change): string | null {
   const roleChanges = c.newRole !== undefined && c.newRole !== c.targetRole;
   const statusChanges = c.newActive !== undefined && c.newActive !== c.targetActive;
   if (c.callerId === c.targetId && (roleChanges || statusChanges)) return "You cannot change your own role or status";
-  if (!appRoles.includes(c.targetRole as AppRole)) return "You cannot manage this user's role";
+  if (!appRoles.includes(c.targetRole as AppRole) && !selectionSchema.safeParse(c.targetRole).success) return "You cannot manage this user's role";
   if (roleChanges && !c.assignable.includes(c.newRole as AppRole)) return "You cannot assign this role";
   const losesSuperAdmin = c.targetRole === "super_admin" && c.targetActive && (roleChanges || c.newActive === false);
   if (losesSuperAdmin && c.activeSuperAdmins <= 1) return "The workspace must keep at least one active Super admin";
@@ -50,9 +51,9 @@ export function changeBlocker(c: Change): string | null {
 export const inviteSchema = z.object({
   fullName: z.string().trim().min(2, "Enter the full name").max(100),
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(255),
-  role: z.enum(appRoles),
+  role: selectionSchema,
 });
-export const updateUserSchema = z.object({ userId: z.string().uuid(), fullName: z.string().trim().min(2, "Enter the full name").max(100), role: z.enum(appRoles) });
+export const updateUserSchema = z.object({ userId: z.string().uuid(), fullName: z.string().trim().min(2, "Enter the full name").max(100), role: selectionSchema });
 export const setActiveSchema = z.object({ userId: z.string().uuid(), active: z.boolean() });
 export const resendSchema = z.object({ userId: z.string().uuid() });
 
@@ -81,6 +82,7 @@ export const accessFor = (role: string, moduleId: string, overrides: PermissionO
   const m = permissionModules.find((x) => x.id === moduleId);
   if (!m) return { view: false, edit: false };
   if (canManageUsers(role)) return { view: true, edit: m.edit ? true : null };
+  if (role.startsWith("custom:")) { const p = overrides.find(x => x.role === role && x.module === moduleId); return { view: p?.can_view ?? false, edit: m.edit ? Boolean(p?.can_view && p.can_edit) : null }; }
   const saved = overrides.find(p => p.role === role && p.module === moduleId);
   return saved ? { view: saved.can_view, edit: m.edit ? saved.can_view && saved.can_edit : null } : { view: m.view(role), edit: m.edit ? m.edit(role) : null };
 };
@@ -131,7 +133,7 @@ export const createUserSchema = z.object({
   purchaseGroup: optionalText(50),
   distributionChannel: optionalText(50),
   status: z.enum(["active", "inactive"]),
-  role: z.enum(appRoles),
+  role: selectionSchema,
   password: passwordSchema,
   confirmPassword: z.string(),
   forcePasswordChange: z.boolean().default(true),

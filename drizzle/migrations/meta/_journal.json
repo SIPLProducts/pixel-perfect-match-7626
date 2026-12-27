@@ -302,6 +302,34 @@
       "when": 1796913518131,
       "tag": "0042_sap_sync_schedules",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798367310865,
+      "tag": "0043_workspace_custom_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798367340867,
+      "tag": "0044_custom_role_atomic_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798367489115,
+      "tag": "0045_custom_role_self_edit_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798367877445,
+      "tag": "0046_atomic_workspace_user_removal",
+      "breakpoints": true
     }
   ]
 }

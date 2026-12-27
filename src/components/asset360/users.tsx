@@ -1,3 +1,6 @@
+import { CustomRoleDialog } from "./custom-role-dialog";
+import { customRoleKey, roleLabel, type CustomRole } from "@/lib/custom-roles";
+import { deleteCustomRole } from "@/lib/custom-roles.functions";
 import { PermissionsEditor } from "./permissions-editor";
 import { getRouteApi } from "@tanstack/react-router";
 import { editUserDetailsSchema, type PermissionOverride } from "@/lib/user-management";
@@ -22,7 +25,7 @@ import { readUserScope, userScopeOptions, type ScopeOption } from "@/lib/user-sc
 import { createUser, deleteUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
 
 type Option = { id: string; code: string; name: string };
-type User = { user_id: string; email: string; full_name: string; role: AppRole; active: boolean; invited: boolean; last_sign_in_at: string | null; created_at: string; details?: unknown };
+type User = { user_id: string; email: string; full_name: string; role: string; active: boolean; invited: boolean; last_sign_in_at: string | null; created_at: string; details?: unknown };
 const statusLabel = { active: "Active", invited: "Invited", deactivated: "Deactivated" } as const;
 const statusVariant = { active: "border-success/30 bg-success/10 text-success", invited: "border-warning/30 bg-warning/10 text-warning", deactivated: "border-destructive/30 bg-destructive/10 text-destructive" } as const;
 const fmtDate = (v: string | null) => v ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(v)) : "—";
@@ -58,14 +61,14 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
     </div>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="roles">Roles</TabsTrigger><TabsTrigger value="matrix">Permission matrix</TabsTrigger></TabsList>
-      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} assignable={loaded.assignable as AppRole[]} workspace={loaded.workspaceName} scope={scope} departments={loaded.departments}/></TabsContent>
-      <TabsContent value="roles" className="mt-4"><RolesTab permissions={loaded.permissions} users={users} onView={(r) => { setFocusRole(r); setTab("matrix"); }}/></TabsContent>
-      <TabsContent value="matrix" className="mt-4"><PermissionsEditor permissions={loaded.permissions} focusRole={focusRole} editable={loaded.editable}/></TabsContent>
+      <TabsContent value="users" className="mt-4"><UsersTab editable={loaded.editable} users={users} callerId={loaded.callerId} assignable={loaded.assignable} customRoles={loaded.customRoles} workspace={loaded.workspaceName} scope={scope} departments={loaded.departments}/></TabsContent>
+      <TabsContent value="roles" className="mt-4"><RolesTab editable={loaded.editable} customRoles={loaded.customRoles} customPermissions={loaded.customPermissions} permissions={loaded.permissions} users={users} onView={(r) => { setFocusRole(r); setTab("matrix"); }}/></TabsContent>
+      <TabsContent value="matrix" className="mt-4"><PermissionsEditor customRoles={loaded.customRoles} customPermissions={loaded.customPermissions} permissions={loaded.permissions} focusRole={focusRole} editable={loaded.editable}/></TabsContent>
     </Tabs>
   </div>;
 }
 
-function UsersTab({ editable, users, callerId, assignable, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[] }) {
+function UsersTab({ editable, users, callerId, assignable, customRoles, workspace, scope, departments }: { editable: boolean; users: User[]; callerId: string; assignable: string[]; customRoles: CustomRole[]; workspace: string; scope: Scope; departments: Option[] }) {
   const [search, setSearch] = useState(""); const [role, setRole] = useState("all"); const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<User | "new" | null>(null); const [toggling, setToggling] = useState<User | null>(null); const [deleting, setDeleting] = useState<User | null>(null);
   const qc = useQueryClient(); const setActiveFn = useServerFn(setUserActive); const resendFn = useServerFn(resendInvite); const deleteFn = useServerFn(deleteUser);
@@ -79,7 +82,7 @@ function UsersTab({ editable, users, callerId, assignable, workspace, scope, dep
     <div className="flex items-center justify-between gap-3 border-b p-4"><div><h2 className="font-display font-semibold">Users</h2><p className="text-sm text-muted-foreground">{rows.length === users.length ? `${users.length} ${users.length === 1 ? "user" : "users"}` : `${rows.length} of ${users.length} users`}</p></div><Button disabled={!editable} onClick={() => setEditing("new")}><UserPlus/>Create user</Button></div>
     <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Search users" className="pl-9" placeholder="Search name or email" value={search} onChange={e => setSearch(e.target.value)}/></div>
-      <Select value={role} onValueChange={setRole}><SelectTrigger className="lg:w-48" aria-label="Filter by role"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem>{appRoles.map(r => <SelectItem key={r} value={r}>{roleInfo[r].label}</SelectItem>)}</SelectContent></Select>
+      <Select value={role} onValueChange={setRole}><SelectTrigger className="lg:w-48" aria-label="Filter by role"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem>{[...appRoles,...customRoles.map(r=>customRoleKey(r.id))].map(r => <SelectItem key={r} value={r}>{roleLabel(r,customRoles)}</SelectItem>)}</SelectContent></Select>
       <Select value={status} onValueChange={setStatus}><SelectTrigger className="lg:w-40" aria-label="Filter by status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="invited">Invited</SelectItem><SelectItem value="deactivated">Deactivated</SelectItem></SelectContent></Select>
     </div>
     <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-sm [&_td]:whitespace-nowrap">
@@ -88,7 +91,7 @@ function UsersTab({ editable, users, callerId, assignable, workspace, scope, dep
         const s = userStatus(u); const self = u.user_id === callerId;
         return <tr key={u.user_id} className="border-t">
           <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u)}</span><div className="min-w-0"><p className="font-medium">{u.full_name || "—"}{self && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p></div></div></td>
-          <td className="px-4 py-3"><Badge variant="secondary">{roleInfo[u.role]?.label ?? u.role}</Badge></td>
+          <td className="px-4 py-3"><Badge variant="secondary">{roleLabel(u.role,customRoles)}</Badge></td>
           <td className="max-w-[260px] px-4 py-3"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><Building2 className="size-3.5"/>{workspace}</span>{scopeText(u) && <p className="mt-0.5 truncate text-xs text-foreground/80" title={scopeText(u)}>{scopeText(u)}</p>}</td>
           <td className="px-4 py-3"><Badge variant="outline" className={statusVariant[s]}>{statusLabel[s]}</Badge></td>
           <td className="px-4 py-3 text-muted-foreground" title={u.last_sign_in_at ? `Last sign-in ${fmtDate(u.last_sign_in_at)}` : "Never signed in"}>{fmtDate(u.created_at)}</td>
@@ -99,8 +102,8 @@ function UsersTab({ editable, users, callerId, assignable, workspace, scope, dep
           </div></td>
           <td className="px-4 py-3 text-right"><Button size="icon" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={self || !editable} aria-label={`Delete ${u.full_name || u.email}`} title={self ? "You cannot delete yourself" : "Delete user"} onClick={() => setDeleting(u)}><Trash2/></Button></td></tr>; })}</tbody>
     </table></div>
-    {editing === "new" && <CreateUserDialog assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
-    {editing && editing !== "new" && <CreateUserDialog user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
+    {editing === "new" && <CreateUserDialog customRoles={customRoles} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
+    {editing && editing !== "new" && <CreateUserDialog customRoles={customRoles} user={editing} self={editing.user_id === callerId} assignable={assignable} workspace={workspace} scope={scope} departments={departments} onClose={() => setEditing(null)}/>}
     <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {deleting?.full_name || deleting?.email}?</AlertDialogTitle><AlertDialogDescription>They are removed from this workspace and can no longer sign in. Assets, transfers and requests they created stay. This cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={remove.isPending} onClick={e => { e.preventDefault(); if (deleting) remove.mutate(deleting); }}>{remove.isPending && <LoaderCircle className="animate-spin"/>}Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={!!toggling} onOpenChange={o => !o && setToggling(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{toggling?.active ? "Deactivate" : "Reactivate"} {toggling?.full_name || toggling?.email}?</AlertDialogTitle><AlertDialogDescription>{toggling?.active ? "They lose access to this workspace. Membership in any other workspace is not affected, and their history stays." : "They can sign in again with their current role."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction disabled={toggle.isPending} onClick={e => { e.preventDefault(); if (toggling) toggle.mutate(toggling); }}>{toggle.isPending && <LoaderCircle className="animate-spin"/>}{toggling?.active ? "Deactivate" : "Reactivate"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
@@ -108,7 +111,7 @@ function UsersTab({ editable, users, callerId, assignable, workspace, scope, dep
 
 const emptyCreate = { firstName: "", lastName: "", username: "", email: "", contact: "", info1: "", departmentId: "", purchaseGroup: "", distributionChannel: "", status: "active", role: "", password: "", confirmPassword: "" };
 
-function CreateUserDialog({ user, self = false, assignable, workspace, scope, departments, onClose }: { user?: User; self?: boolean; assignable: AppRole[]; workspace: string; scope: Scope; departments: Option[]; onClose: () => void }) {
+function CreateUserDialog({ user, self = false, assignable, customRoles, workspace, scope, departments, onClose }: { user?: User; self?: boolean; assignable: string[]; customRoles: CustomRole[]; workspace: string; scope: Scope; departments: Option[]; onClose: () => void }) {
   const raw = user?.details && typeof user.details === "object" ? user.details as Record<string,unknown> : {};
   const details = raw["user_details"] && typeof raw["user_details"] === "object" ? raw["user_details"] as Record<string,unknown> : {};
   const textDetail = (key: string) => typeof details[key] === "string" ? String(details[key]) : "";
@@ -121,7 +124,7 @@ function CreateUserDialog({ user, self = false, assignable, workspace, scope, de
   const payload = () => ({ ...form, ...lists, departmentId: form.departmentId || null, forcePasswordChange: force });
   const save = useMutation({
     mutationFn: async () => user ? updateFn({ data: editUserDetailsSchema.parse({ ...payload(), userId: user.user_id }) }) : createFn({ data: createUserSchema.parse(payload()) }),
-    onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["workspace-users"] }), qc.invalidateQueries({ queryKey: ["workspace"] })]); toast.success(user ? "User updated" : `User ${form.email.trim()} created`); onClose(); },
+    onSuccess: () => { toast.success(user ? "User updated" : `User ${form.email.trim()} created`); onClose(); void Promise.all([qc.invalidateQueries({ queryKey: ["workspace-users"] }), qc.invalidateQueries({ predicate: q=>q.queryKey[0]==="workspace"&&q.queryKey.length===2 })]); },
     onError: (e) => toast.error(e.message),
   });
   function submit(e: FormEvent) {
@@ -141,22 +144,24 @@ function CreateUserDialog({ user, self = false, assignable, workspace, scope, de
     <fieldset disabled={save.isPending} className="my-5 space-y-5">
       {section("Basic information", <>{text("firstName", "First name", 50, { required: true })}{text("lastName", "Last name", 50)}{text("username", "Username", 30)}{text("email", "Email", 255, { required: true, type: "email" })}{text("contact", "Contact", 20, { type: "tel" })}{text("info1", "Info 1", 255)}</>)}
       {section("Contact & organisation", <>{multi("plantCodes", "Plant", "plants", scope.plants)}{multi("profitCentres", "Profit centre", "profit centres", scope.profitCentres)}{multi("assetClasses", "Asset class", "asset classes", scope.assetClasses)}{pick("departmentId", "Department", departments)}{text("purchaseGroup", "Purchase group", 50)}{text("distributionChannel", "Distribution channel", 50)}</>)}
-      {section("Access", <><div><Label>Role *</Label><Select disabled={self} value={form.role} onValueChange={v => set("role", v)}><SelectTrigger className="mt-1.5" aria-label="Role"><SelectValue placeholder="Select role"/></SelectTrigger><SelectContent>{assignable.map(r => <SelectItem key={r} value={r}>{roleInfo[r].label}</SelectItem>)}</SelectContent></Select>{err("role")}</div><div><Label>Status *</Label><Select disabled={self} value={form.status} onValueChange={v => set("status", v)}><SelectTrigger className="mt-1.5" aria-label="Status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select></div><div className="hidden lg:block"/>{pw("password", user ? "New password" : "Password")}{pw("confirmPassword", user ? "Confirm new password" : "Confirm password")}<label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3"><Checkbox checked={force} onCheckedChange={v => setForce(v === true)}/>Require a password change at {user ? "next" : "first"} sign-in{user && " (only when a new password is set)"}</label>{user && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Leave the password fields blank to keep the current password.</p>}</>)}
+      {section("Access", <><div><Label>Role *</Label><Select disabled={self} value={form.role} onValueChange={v => set("role", v)}><SelectTrigger className="mt-1.5" aria-label="Role"><SelectValue placeholder="Select role"/></SelectTrigger><SelectContent>{assignable.map(r => <SelectItem key={r} value={r}>{roleLabel(r,customRoles)}</SelectItem>)}</SelectContent></Select>{err("role")}</div><div><Label>Status *</Label><Select disabled={self} value={form.status} onValueChange={v => set("status", v)}><SelectTrigger className="mt-1.5" aria-label="Status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select></div><div className="hidden lg:block"/>{pw("password", user ? "New password" : "Password")}{pw("confirmPassword", user ? "Confirm new password" : "Confirm password")}<label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3"><Checkbox checked={force} onCheckedChange={v => setForce(v === true)}/>Require a password change at {user ? "next" : "first"} sign-in{user && " (only when a new password is set)"}</label>{user && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Leave the password fields blank to keep the current password.</p>}</>)}
       {!user && <p className="rounded-md bg-primary/5 p-3 text-xs text-muted-foreground">Share the initial password privately. It is never stored or shown in Asset360. Existing accounts can't be created again.</p>}
     </fieldset>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={save.isPending}>{save.isPending && <LoaderCircle className="animate-spin"/>}{user ? "Save changes" : "Create user"}</Button></DialogFooter>
   </form></DialogContent></Dialog>;
 }
 
-function RolesTab({ permissions, users, onView }: { permissions: PermissionOverride[]; users: User[]; onView: (r: string) => void }) {
+function RolesTab({ permissions, users, onView, editable, customRoles, customPermissions }: { permissions: PermissionOverride[]; users: User[]; onView: (r: string) => void; editable: boolean; customRoles: CustomRole[]; customPermissions: PermissionOverride[] }) {
+  const [editing,setEditing]=useState<CustomRole|"new"|null>(null);const [deleting,setDeleting]=useState<CustomRole|null>(null);
+  const fn=useServerFn(deleteCustomRole);const qc=useQueryClient();const remove=useMutation({mutationFn:()=>fn({data:{id:deleting!.id}}),onSuccess:()=>{setDeleting(null);toast.success("Role deleted");void qc.invalidateQueries({queryKey:["workspace-users"]});},onError:e=>toast.error(e.message)});
   return <TooltipProvider><div className="space-y-4">
     <div className="flex items-center justify-between gap-3"><div><h2 className="font-display font-semibold">Roles</h2><p className="text-sm text-muted-foreground">{appRoles.length} system roles</p></div>
-      <Tooltip><TooltipTrigger asChild><span tabIndex={0}><Button disabled><Plus/>Create role</Button></span></TooltipTrigger><TooltipContent>Custom roles are a future enhancement. System roles are protected.</TooltipContent></Tooltip></div>
+      <Button disabled={!editable} onClick={()=>setEditing("new")}><Plus/>Create role</Button></div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{appRoles.map(r => {
       const n = users.filter(u => u.role === r).length; const s = roleSummary(r, permissions);
       return <div key={r} className="glass-panel flex flex-col rounded-2xl p-5">
         <div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><h3 className="font-display font-semibold">{roleInfo[r].label}</h3></div><Badge variant="outline" className="mt-2"><Lock className="size-3"/>System</Badge></div>
-          <Tooltip><TooltipTrigger asChild><span tabIndex={0}><Button size="icon" variant="ghost" onClick={() => onView(r)} aria-label={`Edit ${roleInfo[r].label}`}><Pencil/></Button></span></TooltipTrigger><TooltipContent>Edit screen permissions</TooltipContent></Tooltip></div>
+          <Tooltip><TooltipTrigger asChild><span tabIndex={0}><Button size="icon" variant="ghost" onClick={() => onView(r)} disabled={!editable} aria-label={`Edit ${roleInfo[r].label}`}><Pencil/></Button></span></TooltipTrigger><TooltipContent>Edit screen permissions</TooltipContent></Tooltip></div>
         <p className="mt-2 flex-1 text-sm text-muted-foreground">{roleInfo[r].description}</p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-muted/50 p-2"><p className="font-display text-lg font-bold">{s.viewCount}</p><p className="text-[11px] text-muted-foreground">View of {permissionModules.length}</p></div>
@@ -166,5 +171,8 @@ function RolesTab({ permissions, users, onView }: { permissions: PermissionOverr
         <p className="mt-3 text-xs text-muted-foreground">{s.restricted.length ? `Restricted access: ${s.restricted.join(", ")}` : "Operational access only; master data and users locked."}</p>
         <Button variant="outline" size="sm" className="mt-4 self-start" onClick={() => onView(r)}><Eye/>View permissions</Button>
       </div>; })}</div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{customRoles.map(r=>{const members=users.filter(u=>u.role===customRoleKey(r.id));return <div key={r.id} data-testid={`custom-role-${r.id}`} className="glass-panel rounded-2xl p-5"><h3 className="font-semibold">{r.name}</h3><Badge variant="outline">Custom</Badge><p className="my-3 text-sm">{r.description||"Custom screen permissions"}</p><p className="text-sm">{members.length} users</p>{members.length>0&&<p className="text-xs text-muted-foreground">Reassign before deletion: {members.map(u=>u.full_name||u.email).join(", ")}</p>}<div className="mt-4 flex gap-2"><Button size="sm" disabled={!editable} onClick={()=>setEditing(r)}>Edit role</Button><Button size="sm" variant="outline" disabled={!editable||members.length>0} onClick={()=>setDeleting(r)}>Delete role</Button><Button size="sm" variant="ghost" onClick={()=>onView(customRoleKey(r.id))}>View permissions</Button></div></div>;})}</div>
+    {editing&&<CustomRoleDialog role={editing==="new"?null:editing} permissions={customPermissions} onClose={()=>setEditing(null)}/>}
+    <AlertDialog open={!!deleting} onOpenChange={o=>!o&&setDeleting(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete role {deleting?.name}?</AlertDialogTitle><AlertDialogDescription>Deletes this custom role and its permissions. System roles are protected.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction disabled={remove.isPending} onClick={e=>{e.preventDefault();remove.mutate();}}>Delete role</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div></TooltipProvider>;
 }

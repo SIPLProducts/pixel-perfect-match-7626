@@ -19,7 +19,7 @@ import { transferSchema, editTransferSchema } from "@/lib/transfer-schema";
 
 
 async function getMemberships(supabase: SupabaseClient<Database>, userId: string) {
-  const { data, error } = await supabase.from("user_roles").select("organization_id, role, active").eq("user_id", userId);
+  const { data, error } = await supabase.from("user_roles").select("organization_id, role, active, custom_role_id").eq("user_id", userId);
   if (error) throw new Error(error.message);
   return data ?? [];
 }
@@ -170,8 +170,12 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
     const organizationId = membership.organization_id;
     const permissionResult = await context.supabase.from("role_screen_permissions").select("role,module,can_view,can_edit").eq("organization_id", organizationId);
     if (permissionResult.error) throw new Error("Screen permissions could not be loaded");
-    const permissions = permissionResult.data ?? [];
-    const canReadAssets = ["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(membership.role,m,permissions).view);
+    const customResult = membership.custom_role_id ? await context.supabase.from("custom_role_permissions").select("module,can_view,can_edit").eq("organization_id",organizationId).eq("custom_role_id",membership.custom_role_id) : {data:[],error:null};
+    if(customResult.error)throw new Error("Screen permissions could not be loaded");
+    const effectiveRole = membership.custom_role_id ? `custom:${membership.custom_role_id}` : membership.role;
+    const roleRecord = membership.custom_role_id ? await context.supabase.from("custom_roles").select("name").eq("organization_id",organizationId).eq("id",membership.custom_role_id).single() : null;
+    const permissions = [...(permissionResult.data ?? []), ...(customResult.data ?? []).map(p=>({...p,role:effectiveRole}))];
+    const canReadAssets = ["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(effectiveRole,m,permissions).view);
     const loadAssets = async () => { const fs = await scopeFilters(context.supabase, context.userId, membership.role); return readAllRows((from, to) => { let q = assetRowsQuery(context.supabase, organizationId); for (const f of fs) q = q.filter(f.column, "in", f.list); return q.range(from, to); }); };
     const [organization, profile, assets, categories, locations, departments] = await Promise.all([
       context.supabase.from("organizations").select("id,name,mode").eq("id", organizationId).single(),
@@ -210,7 +214,7 @@ async function loadWorkspaceData(context: AppAuthContext, includeAssets = false)
       }));
       serviceRequests.push(...batch);
     }
-    return { needsOnboarding: false as const, cars: cars.data ?? [], carMessages: carMessages.data ?? [], organization: organization.data, profile: profile.data, role: membership.role, permissions, workspaceUsers: printUsers.data ?? [], qrPrintHistory: printHistory, attachments: attachments.data ?? [], assets: (assets.data ?? []).map(asset => ({ ...asset, qr_print_count: printCounts.get(asset.id) ?? 0, parent_category_name: parentCategoryName(categories.data ?? [], asset.category_id) })), categories: categories.data ?? [], locations: locations.data ?? [], departments: departments.data ?? [], employees: employees.data ?? [], transfers: transfers.data ?? [], maintenance: serviceRequests, verifications: verifications.data ?? [], events: events.data ?? [] };
+    return { needsOnboarding: false as const, cars: cars.data ?? [], carMessages: carMessages.data ?? [], organization: organization.data, profile: profile.data, role: effectiveRole, roleLabel: roleRecord?.data?.name ?? membership.role.replaceAll("_"," "), permissions, workspaceUsers: printUsers.data ?? [], qrPrintHistory: printHistory, attachments: attachments.data ?? [], assets: (assets.data ?? []).map(asset => ({ ...asset, qr_print_count: printCounts.get(asset.id) ?? 0, parent_category_name: parentCategoryName(categories.data ?? [], asset.category_id) })), categories: categories.data ?? [], locations: locations.data ?? [], departments: departments.data ?? [], employees: employees.data ?? [], transfers: transfers.data ?? [], maintenance: serviceRequests, verifications: verifications.data ?? [], events: events.data ?? [] };
 }
 
 export const recordQrPrints = createServerFn({ method: "POST" })
