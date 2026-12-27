@@ -1,4 +1,4 @@
-# Fix Users & Access action buttons
+# Fix Users & Access actions for every authorised role
 
 ## Current finding
 - The Roles tab's **Create role** button is hard-coded disabled; it is not controlled by the Admin Edit tick. It will stay unchanged because you chose to keep the existing system roles.
@@ -7,7 +7,7 @@
 - If every Admin action is disabled on Quality or Production, the first check is whether that deployment has the current `.output` and migrations 0038–0041; the current source alone does not explain an Admin-wide lockout.
 
 ## Changes
-1. Make the server-derived **Users & Access → Edit** result the single UI permission gate for **Create user**, **Edit**, **Activate/Deactivate**, and **Delete** on other users. Remove any extra target-role restriction that stops an authorised user from managing an Admin or Super Admin.
+1. For **every role**, make the server-derived **Users & Access → Edit** result the single UI permission gate for **Create user**, **Edit**, **Activate/Deactivate**, and **Delete** on other users. A role with that Edit permission must not see those actions disabled merely because it is not Admin. Remove any extra target-role restriction that stops an authorised user from managing an Admin or Super Admin.
 2. Align the server-side user-management checks with that same screen permission, so a non-Admin role explicitly granted Users & Access edit receives the same working actions. Preserve workspace isolation, target-user validation, self-protection, and the last-active-Super-Admin safeguard.
 3. Keep the ten existing system roles and permission rules unchanged. Do not implement custom roles or enable **Create role**.
 4. Make the **Screen permissions** table easier to read: add visible vertical and horizontal borders around every View/Edit cell, a stronger divider between role groups, and matching borders in the two header rows. Keep the existing role order, horizontal scrolling, checkbox behaviour and column widths.
