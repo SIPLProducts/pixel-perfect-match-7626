@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   // Administrator-set initial passwords must be replaced before the app opens (server enforces it too).
   beforeLoad: ({ context }) => { if (context.user.app_metadata?.["must_change_password"] === true) throw redirect({ to: "/reset-password" }); },
   loader: async ({ context }) => { await context.queryClient.ensureQueryData(workspaceQueryOptions(context.user.id)); },
-  pendingComponent: () => <main className="grid min-h-screen place-items-center bg-background text-muted-foreground">Preparing your workspace…</main>,
+  pendingComponent: () => <main aria-busy="true" className="app-backdrop min-h-screen p-8"><div className="h-10 w-64 animate-pulse rounded bg-muted/40"/><div className="mt-8 h-72 animate-pulse rounded bg-muted/30"/></main>,
   errorComponent: WorkspaceError,
   notFoundComponent: () => <main className="p-8">Workspace not found.</main>,
   head: () => ({ meta: [

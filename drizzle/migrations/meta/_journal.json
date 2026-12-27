@@ -330,6 +330,27 @@
       "when": 1798367877445,
       "tag": "0046_atomic_workspace_user_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798368841809,
+      "tag": "0047_scoped_asset_summaries_and_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798369137325,
+      "tag": "0048_lean_asset_summary_projection",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798369267080,
+      "tag": "0049_relational_asset_summary_grouping",
+      "breakpoints": true
     }
   ]
 }

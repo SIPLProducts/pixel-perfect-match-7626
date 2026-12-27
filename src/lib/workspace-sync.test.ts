@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { beginBulkSync, endBulkSync, isBulkSyncing, workspaceSubscriptions } from "./workspace-sync";
+import { scopeChangingTable, beginBulkSync, endBulkSync, isBulkSyncing, workspaceSubscriptions } from "./workspace-sync";
 import { readAllRows } from "./read-all-rows";
 
 test("asset, service and reference updates subscribe only to the active organization", () => {
@@ -33,3 +33,4 @@ test("bulk-sync refresh suppression is scoped to the signed-in account and ends 
   endBulkSync("user-a");
   assert.equal(isBulkSyncing("user-a"), false);
 });
+test("scope and custom permission changes clear old asset data; ordinary asset updates do not",()=>{for(const table of ["profiles","user_roles","role_screen_permissions","custom_role_permissions","custom_roles"])assert.equal(scopeChangingTable(table),true);assert.equal(scopeChangingTable("assets"),false);assert.equal(scopeChangingTable("asset_qr_prints"),false);});

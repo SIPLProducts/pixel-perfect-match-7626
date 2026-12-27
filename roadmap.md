@@ -35,3 +35,10 @@
 - [x] Test authorised/denied rules (42 tests), custom-role login, role create/edit/assignment and user CRUD; deployment notes saved in custom-roles-deployment.md.
 
 - [ ] Verify separately hosted local, Quality and Production after the owner applies migrations 0043–0046 and deploys the new app output; these environments are not accessible here.
+
+## Current request: fast screens without loading cards
+- [ ] Measure authenticated asset loading and query plans.
+- [ ] Remove automatic loading cards/banners from every screen and top navigation.
+- [ ] Load complete scoped Dashboard summaries and visible asset pages without downloading the register.
+- [ ] Preserve scope, filters, detail actions, exports and quiet updates with regression tests.
+- [ ] Verify speed and screens; provide separate-deployment instructions.

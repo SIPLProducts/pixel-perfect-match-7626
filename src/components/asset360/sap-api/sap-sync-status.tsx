@@ -12,7 +12,7 @@ const formatTime = (value: string) => dateTime.format(new Date(value));
 export function SapSyncStatus() {
   const load = useServerFn(getSapSyncStatus);
   const query = useQuery({ queryKey: ["sap-sync-status"], queryFn: () => load(), refetchInterval: 30_000, refetchOnWindowFocus: "always" });
-  if (query.isLoading) return <Badge variant="outline" className="h-9 gap-2 px-3"><LoaderCircle className="size-3.5 animate-spin" />Sync status</Badge>;
+  if (query.isLoading) return <span aria-busy="true" className="h-9 w-40 animate-pulse rounded bg-muted/30"/>;
   if (query.error || !query.data) return <Badge variant="outline" className="h-9 gap-2 border-destructive/30 bg-destructive/10 px-3 text-destructive"><AlertCircle className="size-3.5" />Sync status unavailable</Badge>;
 
   const { configured, latest, lastSyncedAt, nextAutomaticAt } = query.data;

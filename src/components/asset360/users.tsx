@@ -1,3 +1,4 @@
+import {assetOptionsQuery} from "@/lib/asset-read-query";
 import { CustomRoleDialog } from "./custom-role-dialog";
 import { customRoleKey, roleLabel, type CustomRole } from "@/lib/custom-roles";
 import { deleteCustomRole } from "@/lib/custom-roles.functions";
@@ -40,16 +41,18 @@ function scopeText(u: User) {
   return [short("Plant", sc.plantCodes), short("PC", sc.profitCentres), short("Class", sc.assetClasses)].filter(Boolean).join(" · ");
 }
 export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<string, unknown>> }) {
-  const scope = useMemo(() => userScopeOptions(assets), [assets]);
+  const localScope = useMemo(() => userScopeOptions(assets), [assets]);
   const list = useServerFn(listUsers);
   const { user: sessionUser } = getRouteApi("/_authenticated").useRouteContext();
+  const options=useQuery(assetOptionsQuery(sessionUser.id));
+  const scope=options.data?{plants:options.data.plants,profitCentres:options.data.profitCentres,assetClasses:options.data.types}:localScope;
   const query = useQuery({ queryKey: ["workspace-users", sessionUser.id], queryFn: () => list(), refetchInterval: 60_000 });
   const [tab, setTab] = useState("users");
   const [focusRole, setFocusRole] = useState<string | null>(null);
   const users = (query.data?.users ?? []) as User[];
   const counts = { total: users.length, active: users.filter(u => userStatus(u) === "active").length, invited: users.filter(u => userStatus(u) === "invited").length, deactivated: users.filter(u => !u.active).length };
 
-  if (query.isLoading) return <div className="glass-panel grid place-items-center rounded-2xl p-12"><LoaderCircle className="size-6 animate-spin text-primary"/><p className="mt-2 text-sm text-muted-foreground">Loading users…</p></div>;
+  if (query.isLoading) return <div aria-busy="true" className="space-y-4"><div className="h-10 w-64 animate-pulse rounded bg-muted/40"/><div className="h-48 animate-pulse rounded bg-muted/30"/></div>;
   if (query.error) return <div className="glass-panel rounded-2xl p-8 text-center"><p className="text-sm text-destructive">{query.error.message}</p><Button className="mt-4" variant="outline" onClick={() => query.refetch()}>Retry</Button></div>;
 
   if (!query.data) return null;

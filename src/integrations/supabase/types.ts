@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -1960,6 +1960,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      asset_read_data: {
+        Args: {
+          _filters?: Json
+          _limit?: number
+          _mode?: string
+          _offset?: number
+        }
+        Returns: Json
+      }
+      asset_read_indian_number: { Args: { v: number }; Returns: string }
+      asset_read_member_orgs: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      asset_read_number: { Args: { v: string }; Returns: number }
+      asset_read_search: { Args: { f: Json }; Returns: string }
+      asset_register_values: { Args: { a: Json }; Returns: Json }
+      asset_tile_name: { Args: { v: string }; Returns: string }
       delete_custom_role: {
         Args: { _id: string; _organization_id: string }
         Returns: undefined

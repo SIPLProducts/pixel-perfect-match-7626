@@ -26,7 +26,7 @@ export function SapScheduleTab({ editable }: { editable: boolean }) {
     onSuccess: () => { toast.success("Schedule saved"); void qc.invalidateQueries({ queryKey: ["sap-schedule"] }); void qc.invalidateQueries({ queryKey: ["sap-sync-status"] }); },
     onError: (e) => toast.error(e.message),
   });
-  if (query.isLoading) return <div className="glass-panel mt-4 rounded-2xl p-6"><LoaderCircle className="animate-spin" /></div>;
+  if (query.isLoading) return <div aria-busy="true" className="space-y-4"><div className="h-10 w-64 animate-pulse rounded bg-muted/40"/><div className="h-48 animate-pulse rounded bg-muted/30"/></div>;
   return <div className="glass-panel mt-4 space-y-5 rounded-2xl p-6">
     <div className="flex items-center gap-3"><CalendarClock className="size-5 text-primary" /><div><h3 className="font-display font-bold">Automatic sync</h3><p className="text-sm text-muted-foreground">At the chosen days and time (India time) all plants are fetched; new assets are added and existing ones updated.</p></div></div>
     <div className="flex items-center gap-2"><Switch id="sched-on" disabled={!editable} checked={enabled} onCheckedChange={setEnabled} /><Label htmlFor="sched-on">{enabled ? "On" : "Off"}</Label></div>

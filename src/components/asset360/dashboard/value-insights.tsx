@@ -1,3 +1,4 @@
+import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
 import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
@@ -20,8 +21,7 @@ const tileTones = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6", "#EC48
 export function classTone(tileName: string) { const i = (assetClassTiles as readonly string[]).indexOf(tileName); return i < 0 ? "#94A3B8" : tileTones[i % tileTones.length]!; }
 export const assetClassTone = (className: string) => classTone(className ? tileForName(className) : "Others");
 
-export function useValueInsights(assets: Asset[]) {
-  return useMemo(() => {
+export function buildValueInsights(assets: Asset[]) {
     const rows = assets.map((a) => ({ code: assetRegisterType(a as never), className: txt(a, "Asset Class Name"), value: bookVal(a) }));
     const tiles = classTileSummary(rows);
     const totalValue = rows.reduce((s, r) => s + r.value, 0);
@@ -41,10 +41,24 @@ export function useValueInsights(assets: Asset[]) {
       { title: `Month wise adding ${new Date().getFullYear()}`, headings: ["Month", "Assets", "End book val"], rows: months.map((r) => [r.name, r.count, Math.round(r.value)]) },
     ];
     return { tiles, totalValue, profit, cost, equipmentBars, years, dated, sections };
-  }, [assets]);
 }
+export function useValueInsights(assets: Asset[]) { return useMemo(() => buildValueInsights(assets), [assets]); }
 
-type Insights = ReturnType<typeof useValueInsights>;
+type Insights = Omit<ReturnType<typeof buildValueInsights>, "dated"> & { dated?: Array<{date:string|null;value:number}>; monthly?: AssetSummary["months"] };
+
+
+export function summaryValueInsights(s: AssetSummary): Insights {
+ const months=summaryMonths(s,new Date().getFullYear());
+ const sections=[
+ {title:"Asset class tiles (End book val)",headings:["Tile","Assets","End book val"],rows:[["All assets",s.total,Math.round(s.totalValue)],...s.tiles.map(t=>[t.name,t.count,Math.round(t.value)])]},
+ {title:"Top 20 profit centres",headings:["Profit centre","Assets","End book val"],rows:s.profit.map(r=>[r.name,r.count,Math.round(r.value)])},
+ {title:"Top 20 equipments",headings:["Description","Asset class name","Plant","End book val"],rows:s.equipmentBars.map(r=>[r.name,r.details?.find(d=>d[0]==="Asset class name")?.[1]??"",r.details?.find(d=>d[0]==="Plant")?.[1]??"",Math.round(r.value)])},
+ {title:"Top 20 cost centres",headings:["Cost centre","Assets","End book val"],rows:s.cost.map(r=>[r.name,r.count,Math.round(r.value)])},
+ {title:"Year wise adding",headings:["Year","Assets","End book val"],rows:s.years.map(r=>[r.name,r.count,Math.round(r.value)])},
+ {title:`Month wise adding ${new Date().getFullYear()}`,headings:["Month","Assets","End book val"],rows:months.map(r=>[r.name,r.count,Math.round(r.value)])}
+ ];
+ return {tiles:s.tiles,totalValue:s.totalValue,profit:s.profit,cost:s.cost,equipmentBars:s.equipmentBars.map(r=>({...r,details:r.details??[]})),years:s.years,monthly:s.months,sections};
+}
 
 const cardWashes: Record<string, string> = {
   sky: "linear-gradient(135deg, color-mix(in oklab, #38BDF8 22%, var(--card)) 0%, color-mix(in oklab, #5EEAD4 18%, var(--card)) 100%)",
@@ -93,7 +107,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const yearOptions = [...new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
-  const months = useMemo(() => addedByMonth(insights.dated, year), [insights.dated, year]);
+  const months = useMemo(() => insights.monthly ? summaryMonths({ months: insights.monthly },year) : addedByMonth(insights.dated ?? [], year), [insights.dated, insights.monthly, year]);
   const tiles = [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
     <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

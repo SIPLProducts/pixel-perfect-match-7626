@@ -38,7 +38,7 @@ export function SapApiSettings() {
   const fetchSettings = useServerFn(getSapSettings);
   const query = useQuery({ queryKey: sapQueryKey, queryFn: () => fetchSettings() });
   const [editing, setEditing] = useState<string | null>(null);
-  if (query.isLoading) return <div className="glass-panel grid place-items-center rounded-2xl p-12"><LoaderCircle className="size-6 animate-spin text-primary" /></div>;
+  if (query.isLoading) return <div aria-busy="true" className="space-y-4"><div className="h-10 w-64 animate-pulse rounded bg-muted/40"/><div className="h-48 animate-pulse rounded bg-muted/30"/></div>;
   if (query.error || !query.data) return <div className="glass-panel rounded-2xl p-6 text-sm text-destructive">{(query.error as Error)?.message ?? "SAP settings could not be loaded"}</div>;
   const endpoint = query.data.endpoints.find(e => e.id === editing);
   if (endpoint) return <SapEndpointDetail endpoint={endpoint} onBack={() => setEditing(null)} />;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isBulkSyncing, workspaceSubscriptions } from "@/lib/workspace-sync";
+import { scopeChangingTable, isBulkSyncing, workspaceSubscriptions } from "@/lib/workspace-sync";
 
 export function useWorkspaceSync(organizationId: string | undefined, userId: string) {
   const client = useQueryClient();
@@ -13,6 +13,7 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
     let timer: ReturnType<typeof setTimeout> | undefined;
     let refreshing = false;
     let dirty = false;
+    let connectedOnce=false;
     const refresh = async () => {
       if (disposed || !navigator.onLine || isBulkSyncing(userId)) return;
       dirty = true;
@@ -31,12 +32,18 @@ export function useWorkspaceSync(organizationId: string | undefined, userId: str
     };
     const channel = supabase.channel(`workspace:${organizationId}:${userId}`);
     for (const { table, filter } of workspaceSubscriptions(organizationId, userId)) {
-      channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, schedule);
+      channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () => {
+        if(scopeChangingTable(table)) {
+          void client.resetQueries({predicate:q=>q.queryKey[0]==="workspace"&&q.queryKey[1]===userId&&q.queryKey.length>2});
+          void import("@/lib/asset-device-cache").then(m=>m.clearRegisterCache());
+        }
+        schedule();
+      });
     }
     channel.subscribe(state => {
       if (disposed) return;
       setStatus(!navigator.onLine ? "Offline" : state === "SUBSCRIBED" ? "Live updates" : "Reconnecting");
-      if (state === "SUBSCRIBED") schedule();
+      if (state === "SUBSCRIBED") { if(connectedOnce) schedule(); connectedOnce=true; }
     });
     const online = () => { setStatus(channel.state === "joined" ? "Live updates" : "Reconnecting"); schedule(); };
     const offline = () => setStatus("Offline");

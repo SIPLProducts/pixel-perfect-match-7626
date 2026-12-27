@@ -380,6 +380,6 @@ export const getPublicAsset = createServerFn({ method: "GET" })
 async function requireAssetRead(supabase: SupabaseClient<Database>,userId: string) {
  const membership = await getMembership(supabase,userId);
  if (!membership) throw new Error("Workspace access required");
- const {data,error} = await supabase.from("role_screen_permissions").select("role,module,can_view,can_edit").eq("organization_id",membership.organization_id);
- if (error || !["assets","dashboard","reports","excel","qr","transfers","service"].some(m => accessFor(membership.role,m,data ?? []).view)) throw new Error("Asset view access required");
+ for(const m of ["assets","dashboard","reports","excel","qr","transfers","service"]){const c=await supabase.rpc("has_screen_access",{_organization_id:membership.organization_id,_module:m,_action:"view"});if(!c.error&&c.data)return;}
+ throw new Error("Asset view access required");
 }
