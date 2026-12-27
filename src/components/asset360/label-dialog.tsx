@@ -73,7 +73,7 @@ export function LabelDialog({ open, onOpenChange, assets, organization }: { open
     {assets.length !== ready.length && <p role="status" className="text-sm text-warning">{assets.length - ready.length} assets have no QR token and will not be included.</p>}
     {ready.length ? <div className="max-h-[52vh] space-y-3 overflow-y-auto pr-1">{ready.map(asset => {
       const src = previews[asset.id];
-      const meta = labelMetaLines(asset, organization);
+      const meta = labelMetaLines(asset, organization, size);
       return <div key={asset.id} className="mx-auto overflow-hidden rounded border border-border bg-card shadow-xs" style={{ width: `${layout.width * scale}px`, maxWidth: "100%", aspectRatio: `${layout.width} / ${layout.height}`, padding: `${layout.paddingY * scale}px ${layout.paddingX * scale}px`, display: "grid", gridTemplateColumns: `${layout.qrSize * scale}px minmax(0, 1fr)`, alignItems: "center", columnGap: `${layout.gap * scale}px` }}>
         {src ? <img src={src} alt={`QR code for ${asset.asset_id}`} style={{ width: `${layout.qrSize * scale}px`, height: `${layout.qrSize * scale}px` }} className="block shrink-0"/> : <div style={{ width: `${layout.qrSize * scale}px`, height: `${layout.qrSize * scale}px` }} className="grid shrink-0 place-items-center"><LoaderCircle className="animate-spin"/></div>}
         <div className="min-w-0 max-h-full overflow-hidden leading-tight text-foreground">

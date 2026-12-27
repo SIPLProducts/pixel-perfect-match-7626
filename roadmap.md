@@ -55,3 +55,7 @@
 - [x] Share decade grouping and year-by-year tooltips across Dashboard and CWIP Dashboard.
 - [x] Match full-width chart presentation, preserve scoped summaries and other cards.
 - [x] Test decade totals and verify both charts and tooltip visibility in the browser; 29 tests and real-data Dashboard/CWIP/filter/zero-value/laptop checks passed.
+
+## Current request: Compact QR label metadata
+- [x] Omit serial number only from Compact preview, print and PDF; keep all other details and other sizes.
+- [x] Verify label tests, real preview size switching, print document and PDF output; 12 tests passed and PDF text/visual checks confirmed retained metadata.

@@ -40,7 +40,7 @@ export function labelLayout(size: LabelSize): LabelLayout {
   return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 2 };
 }
 
-export function labelMetaLines(asset: LabelAsset, _organization: string) {
+export function labelMetaLines(asset: LabelAsset, _organization: string, size: LabelSize) {
   const date = asset.capitalization_date?.slice(0, 10);
   const capitalizedOn = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
     ? date.split("-").reverse().join("/")
@@ -48,7 +48,7 @@ export function labelMetaLines(asset: LabelAsset, _organization: string) {
   return [
     asset.plant ? `Plant: ${asset.plant}` : "",
     `Capitalized on: ${capitalizedOn || "—"}`,
-    `S.NO: ${asset.serial_number?.trim() || "—"}`,
+    size === "compact" ? "" : `S.NO: ${asset.serial_number?.trim() || "—"}`,
   ].filter(Boolean);
 }
 
@@ -128,7 +128,7 @@ export async function buildLabelsPdf(assets: LabelAsset[], size: LabelSize, orga
     pdf.text(nameLines, textX, textY);
     textY += nameLines.length * layout.lineHeightMm + 0.5;
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(layout.metaPt);
-    for (const line of labelMetaLines(asset, organization)) {
+    for (const line of labelMetaLines(asset, organization, size)) {
       if (textY > layout.height - layout.paddingY) break;
       pdf.text(fitPdfLines(pdf, line, textWidth, 1), textX, textY);
       textY += layout.lineHeightMm;
@@ -146,7 +146,7 @@ export async function buildLabelsPrintDocument(assets: LabelAsset[], size: Label
   const layout = labelLayout(size);
   const qrImages = await Promise.all(assets.map(labelQr));
   const labels = assets.map((asset, index) => {
-    const meta = labelMetaLines(asset, organization);
+    const meta = labelMetaLines(asset, organization, size);
     return `<article class="label"><img src="${qrImages[index]}" alt=""/><div class="details"><div class="asset-id">${escapeHtml(asset.asset_id)}</div><div class="asset-name">${escapeHtml(asset.name)}</div>${meta.map(line => `<div class="meta">${escapeHtml(line)}</div>`).join("")}</div></article>`;
   });
   return `<!doctype html><html><head><meta charset="utf-8"><style>
