@@ -1,4 +1,9 @@
-# Current request: CWIP count and Asset Dashboard name
+# Current request: visible dist server deployment
+- [x] Add cross-platform server build scripts targeting dist without changing hosted builds.
+- [x] Document Quality/Production folder backups and safe PM2 entry-point switching.
+- [x] Verify a complete Node server build, browser assets, final offline-support files and successful typecheck.
+
+## Completed: CWIP count and Asset Dashboard name
 - [x] Add the accessible CWIP total beside its sidebar entry.
 - [x] Rename main Dashboard labels to Asset Dashboard without changing navigation or permissions.
 - [x] Verify count scope and all-status totals with 11 CWIP tests; browser checks confirmed 475 records, filter independence, renamed labels/title and collapsed sidebar.
