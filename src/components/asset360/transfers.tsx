@@ -1,3 +1,6 @@
+import {useQuery} from "@tanstack/react-query";
+import {getRouteApi} from "@tanstack/react-router";
+import {assetPageQuery} from "@/lib/asset-read-query";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,7 +30,9 @@ export function Transfers({data}:{data:WorkspaceData}) {
  const userName=(id:string|null)=>id?data.workspaceUsers.find(u=>u.id===id)?.full_name||`User ${id}`:"—";
  const selected=data.transfers.find(t=>t.id===selectedId);
  const history=data.transfers.filter(t=>t.asset_id===historyAsset).sort((a,b)=>b.transfer_date.localeCompare(a.transfer_date)||b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
- const asset=data.assets.find(a=>a.id===historyAsset);
+ const {user}=getRouteApi("/_authenticated").useRouteContext();
+ const assetHistory=useQuery({...assetPageQuery(user.id,{types:[],plants:[],locations:[],status:[],q:history[0]?.assets?.asset_id??""},0,1),enabled:Boolean(historyAsset&&history[0]?.assets?.asset_id)});
+ const asset=assetHistory.data?.assets.find(a=>a.id===historyAsset)??data.assets.find(a=>a.id===historyAsset);
  const requests=data.transfers.filter(t=>(status==="all"||t.status===status)&&(location==="all"||t.from_location_id===location||t.to_location_id===location)&&(custodian==="all"||t.from_employee_id===custodian||t.to_employee_id===custodian)&&(!start||t.transfer_date>=start)&&(!end||t.transfer_date<=end)&&[t.id,t.assets?.asset_id,t.assets?.name,t.reason,t.remarks,locationName(t.from_location_id),locationName(t.to_location_id),employeeName(t.from_employee_id),employeeName(t.to_employee_id)].some(v=>v?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b)=>sort==="oldest"?a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id):b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
  const totalPages=Math.max(1,Math.ceil(requests.length/10));const currentPage=Math.min(page,totalPages);const shown=requests.slice((currentPage-1)*10,currentPage*10);
  const change=(setter:(v:string)=>void)=>(v:string)=>{setter(v);setPage(1)};

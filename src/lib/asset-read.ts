@@ -15,7 +15,7 @@ export function orderedSummary(summary: AssetSummary): AssetSummary {
 }
 /** Follow actual returned rows, never assume the service honours the requested page size. */
 export async function collectAssetPages<T>(load:(offset:number,limit:number)=>Promise<{assets:T[];total:number}>, limit=1000):Promise<T[]> {
- const rows:T[]=[];let total:number|undefined;
- while(total===undefined || rows.length<total){const next=await load(rows.length,limit);if(total!==undefined&&total!==next.total)throw new Error('Assets changed while preparing the export. Please try again.');total=next.total;if(!next.assets.length){if(rows.length<total)throw new Error('The export is incomplete. Please try again.');break;}rows.push(...next.assets);}
+ const rows:T[]=[];let total:number|undefined;const ids=new Set<string>();
+ while(total===undefined || rows.length<total){const next=await load(rows.length,limit);if(total!==undefined&&total!==next.total)throw new Error('Assets changed while preparing the export. Please try again.');total=next.total;if(!next.assets.length){if(rows.length<total)throw new Error('The export is incomplete. Please try again.');break;}for(const item of next.assets){if(item&&typeof item==="object"&&"id" in item&&typeof item.id==="string"){if(ids.has(item.id))throw new Error("Assets changed while preparing the export. Please try again.");ids.add(item.id);}}rows.push(...next.assets);if(rows.length>total)throw new Error("Assets changed while preparing the export. Please try again.");}
  return rows;
 }

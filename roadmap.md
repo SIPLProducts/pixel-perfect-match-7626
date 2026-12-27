@@ -37,8 +37,9 @@
 - [ ] Verify separately hosted local, Quality and Production after the owner applies migrations 0043–0046 and deploys the new app output; these environments are not accessible here.
 
 ## Current request: fast screens without loading cards
-- [ ] Measure authenticated asset loading and query plans.
-- [ ] Remove automatic loading cards/banners from every screen and top navigation.
-- [ ] Load complete scoped Dashboard summaries and visible asset pages without downloading the register.
-- [ ] Preserve scope, filters, detail actions, exports and quiet updates with regression tests.
-- [ ] Verify speed and screens; provide separate-deployment instructions.
+- [x] Measure authenticated asset loading and query plans; baseline Dashboard completion 45 seconds / 28 requests.
+- [x] Remove automatic loading cards/banners from every screen and top navigation; all 12 navigation screens verified.
+- [x] Load complete scoped Dashboard summaries and visible asset pages without downloading the register; derived fields stay synchronized on writes.
+- [x] Preserve scope, filters, exports and quiet updates; 113 regression tests passed.
+- [x] Verify scoped Dashboard, pagination, details and real Excel downloads; repeat Dashboard 0.32 seconds, Asset master first page 2.58 seconds, cold scoped Dashboard 8.79 seconds. Deployment guidance saved in asset-loading-deployment.md.
+- [ ] Verify separate Quality/Production deployments after migrations 0047–0052 and the complete app output are installed; no access from this sandbox.

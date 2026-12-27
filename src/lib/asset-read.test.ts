@@ -5,3 +5,5 @@ test('exports follow short response pages and include every matching asset',asyn
 test('failed or incomplete export does not produce partial success',async()=>{await assert.rejects(collectAssetPages(async offset=>({assets:offset?[]:[1],total:4})),/incomplete/);await assert.rejects(collectAssetPages(async()=>{throw new Error('page failed');}),/page failed/);});
 test('changing matching count aborts export',async()=>{await assert.rejects(collectAssetPages(async offset=>({assets:[offset],total:offset?3:2})),/changed/);});
 test('month chart has all twelve months for the chosen year only',()=>{const months=summaryMonths({months:[{key:'2025-02',count:5,value:125},{key:'2026-02',count:3,value:80}]},2025);assert.equal(months.length,12);assert.deepEqual(months[1],{name:'Feb',count:5,value:125});assert.deepEqual(months[0],{name:'Jan',count:0,value:0});});
+
+test("duplicate asset identities abort an export instead of hiding a missing row",async()=>{await assert.rejects(collectAssetPages(async()=>({assets:[{id:"same"}],total:2})),/changed/);});

@@ -1,3 +1,4 @@
+import {assetOptionsQuery,assetSummaryQuery} from "@/lib/asset-read-query";
 import { redirect, createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { Workspace } from "@/components/asset360/workspace";
 import { workspaceQueryOptions } from "@/lib/workspace-query";
@@ -7,7 +8,11 @@ import { useRouter } from "@tanstack/react-router";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   // Administrator-set initial passwords must be replaced before the app opens (server enforces it too).
   beforeLoad: ({ context }) => { if (context.user.app_metadata?.["must_change_password"] === true) throw redirect({ to: "/reset-password" }); },
-  loader: async ({ context }) => { await context.queryClient.ensureQueryData(workspaceQueryOptions(context.user.id)); },
+  loader: async ({ context }) => {
+    void context.queryClient.prefetchQuery(assetOptionsQuery(context.user.id));
+    void context.queryClient.prefetchQuery(assetSummaryQuery(context.user.id,{types:[],plants:[],locations:[],status:["active"],q:""}));
+    await context.queryClient.ensureQueryData(workspaceQueryOptions(context.user.id));
+  },
   pendingComponent: () => <main aria-busy="true" className="app-backdrop min-h-screen p-8"><div className="h-10 w-64 animate-pulse rounded bg-muted/40"/><div className="mt-8 h-72 animate-pulse rounded bg-muted/30"/></main>,
   errorComponent: WorkspaceError,
   notFoundComponent: () => <main className="p-8">Workspace not found.</main>,
