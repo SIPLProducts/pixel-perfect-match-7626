@@ -1,4 +1,9 @@
-# Current request: CWIP QR labels
+# Current request: CWIP count and Asset Dashboard name
+- [x] Add the accessible CWIP total beside its sidebar entry.
+- [x] Rename main Dashboard labels to Asset Dashboard without changing navigation or permissions.
+- [x] Verify count scope and all-status totals with 11 CWIP tests; browser checks confirmed 475 records, filter independence, renamed labels/title and collapsed sidebar.
+
+## Completed: CWIP QR labels
 - [x] Add stable CWIP QR identities and separate protected output history.
 - [x] Match Assets table selection and details QR label actions.
 - [x] Reuse label sizes, PDF/PNG/print outputs and verify counts/history.

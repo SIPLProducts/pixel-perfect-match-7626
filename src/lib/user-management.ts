@@ -60,7 +60,7 @@ export const resendSchema = z.object({ userId: z.string().uuid() });
 export type Access = { view: boolean; edit: boolean | null };
 const all = () => true;
 export const permissionModules: { id: string; label: string; view: (r: string) => boolean; edit: ((r: string) => boolean) | null }[] = [
-  { id: "dashboard", label: "Dashboard", view: all, edit: null },
+  { id: "dashboard", label: "Asset Dashboard", view: all, edit: null },
   { id: "assets", label: "Assets", view: all, edit: all },
   { id: "cwip-dashboard", label: "CWIP Dashboard", view: all, edit: null },
   { id: "cwip", label: "CWIP", view: all, edit: all },
