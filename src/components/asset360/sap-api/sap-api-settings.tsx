@@ -1,3 +1,6 @@
+import { configureCwipApi } from "@/lib/cwip.functions";
+import { isCwipEndpoint } from "@/lib/cwip";
+import { useMutation } from "@tanstack/react-query";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +74,8 @@ function ApiList({ endpoints, onEdit }: { endpoints: SapEndpoint[]; onEdit: (id:
   const [creating, setCreating] = useState(false); const [deleting, setDeleting] = useState<SapEndpoint | null>(null);
   const update = useServerFn(updateSapEndpoint); const remove = useServerFn(deleteSapEndpoint);
   const { test, running, results } = useTest();
+  const configure = useServerFn(configureCwipApi);
+  const cwipSetup = useMutation({mutationFn:()=>configure(),onSuccess:()=>{void qc.invalidateQueries({queryKey:sapQueryKey});toast.success("Get IN95 series (CWIP) API added");},onError:e=>toast.error(e.message)});
   const q = search.toLowerCase();
   const shown = endpoints.filter(e => (module === "all" || e.module === module) && `${e.name} ${e.path}`.toLowerCase().includes(q));
   async function toggle(e: SapEndpoint, active: boolean) { try { await update({ data: { id: e.id, active } }); await qc.invalidateQueries({ queryKey: sapQueryKey }); toast.success(active ? "Endpoint activated" : "Endpoint deactivated"); } catch (err) { toast.error((err as Error).message); } }
@@ -78,7 +83,7 @@ function ApiList({ endpoints, onEdit }: { endpoints: SapEndpoint[]; onEdit: (id:
   return <div className="glass-panel mt-4 overflow-hidden rounded-2xl">
     <div className="flex flex-col gap-3 border-b border-glass-border p-4 lg:flex-row lg:items-center"><Badge variant="outline">{endpoints.length} APIs</Badge><div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="bg-card/60 pl-9" placeholder="Search API name or endpoint path…" value={search} onChange={e => setSearch(e.target.value)} /></div>
       <Select value={module} onValueChange={setModule}><SelectTrigger className="w-full bg-card/60 lg:w-44" aria-label="Module"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All Modules</SelectItem>{sapModules.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
-      <Button disabled={!editable} onClick={() => setCreating(true)}><Plus />New Endpoint</Button></div>
+      <Button disabled={!editable || cwipSetup.isPending || endpoints.some(isCwipEndpoint)} onClick={()=>cwipSetup.mutate()}>Add CWIP API</Button><Button disabled={!editable} onClick={() => setCreating(true)}><Plus />New Endpoint</Button></div>
     {shown.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-muted-foreground"><tr>{["Name", "Description", "Module", "Method", "Endpoint Path", "Status", "Actions"].map(h => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>
       {shown.map(e => <tr key={e.id} className="border-t border-glass-border hover:bg-primary/5"><td className="px-4 py-3 font-semibold">{e.name}</td><td className="max-w-56 truncate px-4 py-3 text-muted-foreground">{e.description || "—"}</td><td className="px-4 py-3"><Badge variant="outline">{e.module}</Badge></td><td className="px-4 py-3"><MethodBadge method={e.method} /></td><td className="max-w-72 truncate px-4 py-3 font-mono text-xs">{e.path}</td><td className="px-4 py-3"><Switch disabled={!editable} checked={e.active} onCheckedChange={v => toggle(e, v)} aria-label="Active" /></td>
         <td className="px-4 py-3"><div className="flex items-center gap-1"><Button size="sm" variant="outline" disabled={!editable || running === e.id} onClick={() => test(e.id, { data: { target: "endpoint", endpointId: e.id } })}>{running === e.id ? <LoaderCircle className="animate-spin" /> : <Activity />}{results[e.id] ? `${results[e.id]?.latency} ms` : "Test"}</Button><Button size="icon" variant="ghost" aria-label="Edit" onClick={() => onEdit(e.id)}><Pencil /></Button><Button size="icon" variant="ghost" disabled={!editable} aria-label="Delete" className="text-destructive" onClick={() => setDeleting(e)}><Trash2 /></Button></div></td></tr>)}

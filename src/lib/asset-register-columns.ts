@@ -64,7 +64,7 @@ export function registerFilterOptions(assets: RegisterAsset[], column: RegisterC
   return Array.from(set).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 }
 
-export type RegisterExportOptions = { columns?: ReadonlyArray<RegisterColumn>; workspace?: string; status?: (a: RegisterAsset) => string; filename?: string };
+export type RegisterExportOptions = { columns?: ReadonlyArray<RegisterColumn>; workspace?: string; status?: (a: RegisterAsset) => string; filename?: string; title?: string };
 /** Export headings: Asset ID, the visible register columns in table order, then Status when provided. */
 export function registerExportHeadings(columns: ReadonlyArray<RegisterColumn>, withStatus: boolean): string[] {
   return ["Asset ID", ...columns.map((c) => c.heading), ...(withStatus ? ["Status"] : [])];
@@ -76,11 +76,11 @@ export async function exportAssetRegisterXlsx(assets: RegisterAsset[], options: 
   const columns = options.columns ?? assetRegisterColumns;
   const { Workbook } = await import("exceljs");
   const workbook = new Workbook();
-  const sheet = workbook.addWorksheet("Asset Register");
+  const sheet = workbook.addWorksheet(options.title ?? "Asset Register");
   const headings = registerExportHeadings(columns, Boolean(options.status));
   const n = headings.length;
   sheet.mergeCells(1, 1, 1, n); sheet.mergeCells(2, 1, 2, n);
-  const title = sheet.getCell(1, 1); title.value = "Asset Register";
+  const title = sheet.getCell(1, 1); title.value = options.title ?? "Asset Register";
   title.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
   title.fill = { type: "gradient", gradient: "angle", degree: 0, stops: [{ position: 0, color: { argb: "FF2563EB" } }, { position: 1, color: { argb: "FF7C3AED" } }] };
   title.alignment = { vertical: "middle", horizontal: "left", indent: 1 }; sheet.getRow(1).height = 30;

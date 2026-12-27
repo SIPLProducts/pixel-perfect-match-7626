@@ -1,3 +1,4 @@
+import { isCwipEndpoint } from "./cwip";
 /** Pure scheduling and endpoint-selection rules shared by manual and automatic SAP sync. */
 export const SAP_AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const SAP_SYNC_STALE_MS = 45 * 60 * 1000;
@@ -22,10 +23,11 @@ export type SapSyncEndpointChoice = { id: string; name: string; path?: string };
 
 /** Keeps the existing Asset QR API selection order used by the manual sync dialog. */
 export function selectAssetQrEndpoint<T extends SapSyncEndpointChoice>(endpoints: T[]): T | undefined {
-  return endpoints.find(e => e.name.trim().toLowerCase() === "asset qr api")
-    ?? endpoints.find(e => String(e.path ?? "").includes("/asset/qr/report"))
-    ?? endpoints.find(e => /asset\s*qr/i.test(e.name))
-    ?? endpoints[0];
+  const assets = endpoints.filter(e => !isCwipEndpoint(e));
+  return assets.find(e => e.name.trim().toLowerCase() === "asset qr api")
+    ?? assets.find(e => String(e.path ?? "").includes("/asset/qr/report"))
+    ?? assets.find(e => /asset\s*qr/i.test(e.name))
+    ?? assets[0];
 }
 
 /** Weekly SAP sync slots chosen in SAP API Settings (days 0=Sunday, time "HH:MM" India time, UTC+05:30, no DST). */

@@ -43,3 +43,10 @@
 - [x] Preserve scope, filters, exports and quiet updates; 113 regression tests passed.
 - [x] Verify scoped Dashboard, pagination, details and real Excel downloads; repeat Dashboard 0.32 seconds, Asset master first page 2.58 seconds, cold scoped Dashboard 8.79 seconds. Deployment guidance saved in asset-loading-deployment.md.
 - [ ] Verify separate Quality/Production deployments after migrations 0047–0052 and the complete app output are installed; no access from this sandbox.
+
+## Current request: CWIP Dashboard and register
+- [x] Add separate scoped CWIP storage, summary/page reads and idempotent sync.
+- [x] Add CWIP Dashboard, ageing, register filters/search/Excel and navigation.
+- [x] Extend system/custom role permissions and separate SAP endpoint selection.
+- [x] Test rules and running screens; 47 tests and real summary/ageing/search/details/Excel/API registration checks passed; temporary data removed. Deployment instructions are in cwip-deployment.md.
+- [ ] Verify real CWIP SAP sync on the private network and separate Quality/Production after migrations 0053–0055 and app deployment; inaccessible from hosted preview.

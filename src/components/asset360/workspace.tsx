@@ -1,3 +1,4 @@
+import { CwipScreen } from "./cwip/cwip-screen";
 import { assetOptionsQuery,assetPageQuery } from "@/lib/asset-read-query";
 import { ScreenAccessContext, useScreenAccess } from "@/lib/screen-access";
 import { accessFor } from "@/lib/user-management";
@@ -6,7 +7,7 @@ import { getWorkspaceAssetSapDetails } from "@/lib/asset360.functions";
 import { AssetRegister } from "@/components/asset360/asset-register-table";
 import { sapReportFields, sapFieldValue, assetRegisterType, assetRegisterPlant, plantNamesByCode, resolvedPlant } from "@/lib/sap-report-fields";
 import { useEffect, useMemo, useContext, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch, getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { assetProgressKey, assetTotalKey, assetPreviewKey, workspaceAssetsQueryOptions, workspaceQueryOptions } from "@/lib/workspace-query";
 import { useWorkspaceSync } from "./use-workspace-sync";
@@ -59,18 +60,19 @@ const assetAgeMonths = (asset: Asset) => Math.max(0, Math.floor((Date.now() - ne
 const formatAge = (months: number) => months < 12 ? `${months} mo` : `${Math.floor(months / 12)} yr${Math.floor(months / 12)===1?"":"s"} ${months % 12} mo`;
 const formatDate = (value: string) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
 const nav = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "assets", label: "Assets", icon: Boxes }, { id: "transfers", label: "Transfers", icon: ArrowRightLeft }, { id: "maintenance", label: "Service requests", icon: Wrench },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "assets", label: "Assets", icon: Boxes }, { id: "cwip-dashboard", label: "CWIP Dashboard", icon: LayoutDashboard }, { id: "cwip", label: "CWIP", icon: Boxes }, { id: "transfers", label: "Transfers", icon: ArrowRightLeft }, { id: "maintenance", label: "Service requests", icon: Wrench },
   { id: "categories", label: "Categories", icon: Archive }, { id: "locations", label: "Locations", icon: Building2 }, { id: "employees", label: "Employees", icon: Users }, { id: "reports", label: "Reports", icon: FileSpreadsheet }, { id: "audit", label: "Audit trail", icon: History }, { id: "settings", label: "Settings", icon: Settings }, { id: "sap-api", label: "SAP API Settings", icon: Plug }, { id: "users", label: "Users & Access", icon: UserCog },
 ];
-const pageCopy: Record<string, [string, string]> = { dashboard: ["Dashboard", "Your asset operations at a glance."], assets: ["Asset master", "Search, filter, and manage every registered asset."], transfers: ["Asset transfers", "Track handovers and approval status."], maintenance: ["Service requests", "Equipment breakdowns and service records."], categories: ["Asset categories", "Manage identification prefixes and classes."], locations: ["Locations", "Navigate your company’s physical hierarchy."], employees: ["Employees", "Manage custodians and ownership."], reports: ["Reports", "Export operational insights for review."], audit: ["Audit trail", "Review immutable activity across the workspace."], users: ["Users & Access", "Invite people, manage roles and review enforced permissions."], settings: ["Settings", "Configure your organization and integrations."], "sap-api": ["SAP API Settings", "Register SAP endpoints and connection settings."] };
+const pageCopy: Record<string, [string, string]> = { "cwip-dashboard": ["CWIP Dashboard", "Construction work in progress — values, ageing and insights."], cwip: ["CWIP", "Get IN95 series (CWIP) — search and review the register."], dashboard: ["Dashboard", "Your asset operations at a glance."], assets: ["Asset master", "Search, filter, and manage every registered asset."], transfers: ["Asset transfers", "Track handovers and approval status."], maintenance: ["Service requests", "Equipment breakdowns and service records."], categories: ["Asset categories", "Manage identification prefixes and classes."], locations: ["Locations", "Navigate your company’s physical hierarchy."], employees: ["Employees", "Manage custodians and ownership."], reports: ["Reports", "Export operational insights for review."], audit: ["Audit trail", "Review immutable activity across the workspace."], users: ["Users & Access", "Invite people, manage roles and review enforced permissions."], settings: ["Settings", "Configure your organization and integrations."], "sap-api": ["SAP API Settings", "Register SAP endpoints and connection settings."] };
 
-export function Workspace({ carPage = false }: { carPage?: boolean }) {
+export function Workspace({ carPage = false, initialScreen = "dashboard" }: { carPage?: boolean; initialScreen?: string }) {
   const { user } = getRouteApi("/_authenticated").useRouteContext();
   const queryClient = useQueryClient();
   const bulkSyncing = useSyncExternalStore(subscribeBulkSync, () => isBulkSyncing(user.id), () => false);
   const query = useSuspenseQuery(workspaceQueryOptions(user.id));
   const organizationId = query.data.needsOnboarding ? "" : query.data.organization?.id ?? "";
-  const [active, setActive] = useState("dashboard");
+  const routeSearch = useSearch({strict:false});
+  const [active, setActive] = useState(routeSearch.screen ?? initialScreen);
   useEffect(()=>{ if(active!=="transfers") void queryClient.cancelQueries({queryKey:["workspace",user.id,"assets"],exact:true}); },[active,queryClient,user.id]);
   const assetsQuery = useQuery({ ...workspaceAssetsQueryOptions(user.id, organizationId, queryClient), enabled: false, refetchInterval: false });
   const previewQuery = useQuery<WorkspaceData["assets"]>({ queryKey: assetPreviewKey(user.id), queryFn: async () => [], enabled: false });
@@ -80,6 +82,11 @@ export function Workspace({ carPage = false }: { carPage?: boolean }) {
   const syncStatus = useWorkspaceSync(query.data.needsOnboarding ? undefined : query.data.organization?.id, user.id);
   const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const changeScreen = (id: string) => {
+    if (id === "cwip" || id === "cwip-dashboard") { void navigate({to:id === "cwip" ? "/cwip" : "/cwip-dashboard",search:{}}); }
+    else if(initialScreen === "cwip" || initialScreen === "cwip-dashboard") { void navigate({to:"/dashboard",search:{screen:id}}); }
+    else setActive(id);
+  };
   const [importOpen, setImportOpen] = useState(false); const [editingAsset, setEditingAsset] = useState<Asset | null>(null); const [search, setSearch] = useState(""); const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const filtered = assetsQuery.data ?? previewQuery.data ?? [];
   if (query.isLoading) return <LoadingScreen />;
@@ -95,18 +102,18 @@ export function Workspace({ carPage = false }: { carPage?: boolean }) {
   const title = carPage ? ["QRmyCAR", "Vehicle register and parking messages."] : pageCopy[current ?? "dashboard"] ?? pageCopy["dashboard"] ?? ["Dashboard", "Your asset operations at a glance."];
 
   return <ScreenAccessContext.Provider value={{ role: data.role, permissions: data.permissions }}><div className="app-backdrop min-h-screen">
-    <Sidebar data={data} assetCount={assetOptions.data?.total ?? assetsQuery.data?.length ?? totalQuery.data ?? 0} active={carPage ? "qrmycar" : active} setActive={(id) => {if (carPage) { void navigate({to:"/dashboard"}); } else setActive(id);setMobileOpen(false)}} collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}/>
+    <Sidebar data={data} assetCount={assetOptions.data?.total ?? assetsQuery.data?.length ?? totalQuery.data ?? 0} active={carPage ? "qrmycar" : active} setActive={(id) => {if (carPage) { void navigate({to:"/dashboard"}); } else changeScreen(id);setMobileOpen(false)}} collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}/>
     <div className={`min-h-screen transition-[margin] duration-200 ${collapsed ? "lg:ml-[76px]" : "lg:ml-[248px]"}`}>
       <Topbar data={data} assets={liveAssets} syncStatus="" onMenu={() => setMobileOpen(true)} onSelectAsset={(asset) => { setSelectedAsset(asset); setActive("assets"); }} />
       <main className="mx-auto max-w-[1600px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Operations center</p><h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]}</h1>{!editingAsset && !importOpen && <p className="mt-1 text-sm text-muted-foreground">{title[1]}</p>}</div>{!carPage && !editingAsset && !importOpen && <PageActions active={current ?? ""} onImport={()=>setImportOpen(true)} data={data} assets={data.assets}/>}</div>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Operations center</p><h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]}</h1>{!editingAsset && !importOpen && <p className="mt-1 text-sm text-muted-foreground">{title[1]}</p>}</div>{!carPage && !editingAsset && !importOpen && current !== "cwip" && current !== "cwip-dashboard" && <PageActions active={current ?? ""} onImport={()=>setImportOpen(true)} data={data} assets={data.assets}/>}</div>
         {assetsQuery.isError && <div role="alert" className="mb-4 flex items-center gap-3 text-sm text-destructive">{liveAssets.length ? "Showing your saved assets — the latest changes could not be loaded." : "Assets could not be loaded."}<Button variant="outline" onClick={() => void assetsQuery.refetch()}>Retry</Button></div>}
         {importOpen && <AssetImport data={data} onClose={()=>setImportOpen(false)}/>}
         {editingAsset && <AssetForm key={editingAsset.id} data={data} asset={editingAsset} onClose={()=>setEditingAsset(null)}/>}
-        <div hidden={Boolean(editingAsset) || importOpen}>{!current ? <p className="py-10 text-muted-foreground">No screens are assigned to your role.</p> : current === "dashboard" ? <Dashboard data={data} setActive={setActive} onAsset={setSelectedAsset}/> : current === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : current === "maintenance" ? <ServiceRequests data={data}/> : current === "transfers" ? <Transfers data={data}/> : current === "categories" ? <Categories data={data}/> : current === "locations" ? <Locations data={data}/> : current === "employees" ? <Employees data={data}/> : <ModulePage id={current ?? ""} data={data}/>}</div>
+        <div hidden={Boolean(editingAsset) || importOpen}>{!current ? <p className="py-10 text-muted-foreground">No screens are assigned to your role.</p> : current === "dashboard" ? <Dashboard data={data} setActive={setActive} onAsset={setSelectedAsset}/> : current === "assets" ? <Assets loading={assetsLoading} data={data} assets={filtered} search={search} setSearch={setSearch} onAsset={setSelectedAsset} onEdit={asset=>setEditingAsset(asset)}/> : current === "cwip-dashboard" || current === "cwip" ? <CwipScreen dashboard={current === "cwip-dashboard"} workspace={data.organization?.name ?? "HBL Asset360"}/> : current === "maintenance" ? <ServiceRequests data={data}/> : current === "transfers" ? <Transfers data={data}/> : current === "categories" ? <Categories data={data}/> : current === "locations" ? <Locations data={data}/> : current === "employees" ? <Employees data={data}/> : <ModulePage id={current ?? ""} data={data}/>}</div>
       </main>
     </div>
-    {carPage ? <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden"><Button asChild variant="secondary" className="w-full"><Link to="/dashboard">Back to Asset360</Link></Button></div> : <MobileNav active={current ?? ""} setActive={setActive}/>}
+    {carPage ? <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden"><Button asChild variant="secondary" className="w-full"><Link to="/dashboard">Back to Asset360</Link></Button></div> : <MobileNav active={current ?? ""} setActive={changeScreen}/>}
     <AssetDetail printHistory={data.qrPrintHistory} attachments={data.attachments} asset={liveAssets.find(asset=>asset.id===selectedAsset?.id) ?? selectedAsset} onClose={() => setSelectedAsset(null)} onEdit={asset=>{setSelectedAsset(null);setEditingAsset(asset);setActive("assets");}}/>
   </div></ScreenAccessContext.Provider>;
 }

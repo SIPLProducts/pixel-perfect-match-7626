@@ -49,15 +49,15 @@ test("template-link roles match the database rule", () => {
   const roles = [...(sql.match(/r\.role IN \(([^)]*)\)/)?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual(new Set(roles), templateRoles);
 });
-test("role card counts match the 15-module matrix", () => {
-  const expected: Record<string, [number, number]> = { super_admin: [15, 11], admin: [15, 11], asset_manager: [13, 9], facility_manager: [13, 7], it_manager: [13, 5], finance: [13, 4], auditor: [13, 4], employee: [13, 4], viewer: [13, 4], client_tester: [13, 4] };
+test("role card counts match the 17-module matrix", () => {
+  const expected: Record<string, [number, number]> = { super_admin: [17, 12], admin: [17, 12], asset_manager: [15, 10], facility_manager: [15, 8], it_manager: [15, 6], finance: [15, 5], auditor: [15, 5], employee: [15, 5], viewer: [15, 5], client_tester: [15, 5] };
   for (const [role, [v, e]] of Object.entries(expected)) {
     const s = roleSummary(role);
     assert.deepEqual([s.viewCount, s.editCount], [v, e], role);
     assert.equal(permissionModules.filter((m) => accessFor(role, m.id).view).length, v);
   }
-  assert.equal(permissionModules.length, 15);
-  assert.equal(editableModuleCount, 11);
+  assert.equal(permissionModules.length, 17);
+  assert.equal(editableModuleCount, 12);
 });
 test("audit trail is visible to every role and never editable", () => {
   for (const r of ["super_admin", "viewer", "client_tester", "auditor"]) assert.deepEqual(accessFor(r, "audit"), { view: true, edit: null });

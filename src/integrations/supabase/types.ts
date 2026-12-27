@@ -1003,6 +1003,72 @@ export type Database = {
           },
         ]
       }
+      cwip_assets: {
+        Row: {
+          asset_class: string
+          asset_class_name: string
+          asset_number: string
+          capitalized_on: string | null
+          company_code: string
+          cost_center: string
+          description: string
+          end_book_value: number
+          id: string
+          organization_id: string
+          plant_code: string
+          profit_center: string
+          sap_fields: NonNullable<Json>
+          status: string
+          sub_number: string
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_class: string
+          asset_class_name?: string
+          asset_number: string
+          capitalized_on?: string | null
+          company_code?: string
+          cost_center?: string
+          description?: string
+          end_book_value?: number
+          id?: string
+          organization_id: string
+          plant_code?: string
+          profit_center?: string
+          sap_fields?: NonNullable<Json>
+          status?: string
+          sub_number?: string
+          synced_at?: string
+        }
+        Update: {
+          asset_class?: string
+          asset_class_name?: string
+          asset_number?: string
+          capitalized_on?: string | null
+          company_code?: string
+          cost_center?: string
+          description?: string
+          end_book_value?: number
+          id?: string
+          organization_id?: string
+          plant_code?: string
+          profit_center?: string
+          sap_fields?: NonNullable<Json>
+          status?: string
+          sub_number?: string
+          synced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cwip_assets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           code: string
@@ -2012,6 +2078,16 @@ export type Database = {
       }
       asset_register_values: { Args: { a: Json }; Returns: Json }
       asset_tile_name: { Args: { v: string }; Returns: string }
+      cwip_read_data: {
+        Args: {
+          _filters?: Json
+          _limit?: number
+          _mode?: string
+          _offset?: number
+        }
+        Returns: Json
+      }
+      cwip_read_scope: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_custom_role: {
         Args: { _id: string; _organization_id: string }
         Returns: undefined
@@ -2145,6 +2221,10 @@ export type Database = {
           _token: string
         }
         Returns: string
+      }
+      sync_cwip_batch: {
+        Args: { _organization_id: string; _rows: Json }
+        Returns: Json
       }
       sync_sap_asset_batch: {
         Args: {

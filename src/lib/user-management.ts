@@ -62,6 +62,8 @@ const all = () => true;
 export const permissionModules: { id: string; label: string; view: (r: string) => boolean; edit: ((r: string) => boolean) | null }[] = [
   { id: "dashboard", label: "Dashboard", view: all, edit: null },
   { id: "assets", label: "Assets", view: all, edit: all },
+  { id: "cwip-dashboard", label: "CWIP Dashboard", view: all, edit: null },
+  { id: "cwip", label: "CWIP", view: all, edit: all },
   { id: "qr", label: "QR labels", view: all, edit: all },
   { id: "excel", label: "Excel import / export", view: all, edit: all },
   { id: "categories", label: "Categories", view: all, edit: (r) => categoryRoles.has(r) },
@@ -88,7 +90,7 @@ export const accessFor = (role: string, moduleId: string, overrides: PermissionO
 };
 
 /** Modules every active workspace member can edit (no role check in the server functions). */
-export const operationalModuleIds = new Set(["assets", "qr", "excel", "service"]);
+export const operationalModuleIds = new Set(["assets", "qr", "excel", "service", "cwip"]);
 export const editableModuleCount = permissionModules.filter((m) => m.edit).length;
 
 /** Counts derived from the same matrix rows the Permission matrix renders. */

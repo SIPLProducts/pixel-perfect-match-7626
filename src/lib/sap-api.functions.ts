@@ -1,3 +1,4 @@
+import { isCwipEndpoint, normalizeCwipRows } from "./cwip";
 import { requireScreenAccess } from "./screen-access.server";
 import { readAllRows } from "./read-all-rows";
 import { createServerFn } from "@tanstack/react-start";
@@ -150,11 +151,22 @@ export const testSap = createServerFn({ method: "POST" }).middleware([requireApp
     if (data.target === "endpoint" && result.ok) {
       try {
         const rows = findSapRows(JSON.parse(result.body)) as SapRow[];
-        const ids = [...new Set(rows.map(r => sapAssetId(r)).filter((v): v is string => Boolean(v)))];
-        const existing = await readAllRows((from, to) => context.supabase.from("assets").select("asset_id").eq("organization_id", org).order("id").range(from, to));
-        const known = new Set((existing.data ?? []).map(a => a.asset_id));
-        const toUpdate = ids.filter(id => known.has(id)).length;
-        counts = { received: rows.length, toInsert: ids.length - toUpdate, toUpdate };
+        const savedEndpoint = await context.supabase.from("sap_endpoints").select("name,path").eq("id",data.endpointId ?? "").eq("organization_id",org).maybeSingle();
+        if(savedEndpoint.data && isCwipEndpoint(savedEndpoint.data)) {
+          const incoming=normalizeCwipRows(rows);
+          const privileged=await admin();
+          const existing=await readAllRows((from,to)=>privileged.from("cwip_assets").select("company_code,asset_number,sub_number").eq("organization_id",org).order("id").range(from,to));
+          if(existing.error)throw new Error("CWIP counts could not be loaded");
+          const known=new Set((existing.data??[]).map(r=>JSON.stringify([r.company_code,r.asset_number,r.sub_number])));
+          const toUpdate=incoming.filter(r=>known.has(JSON.stringify([r["BUKRS"]??"",r["ANLN1"],r["ANLN2"]]))).length;
+          counts={received:rows.length,toInsert:incoming.length-toUpdate,toUpdate};
+        } else {
+          const ids = [...new Set(rows.map(r => sapAssetId(r)).filter((v): v is string => Boolean(v)))];
+          const existing = await readAllRows((from, to) => context.supabase.from("assets").select("asset_id").eq("organization_id", org).order("id").range(from, to));
+          const known = new Set((existing.data ?? []).map(a => a.asset_id));
+          const toUpdate = ids.filter(id => known.has(id)).length;
+          counts = { received: rows.length, toInsert: ids.length - toUpdate, toUpdate };
+        }
       } catch { counts = null; }
     }
     return { ...result, body: result.body.slice(0, 200_000), counts };
@@ -253,6 +265,8 @@ export const runSapSyncNow = createServerFn({ method: "POST" }).middleware([requ
   .handler(async ({ context, data }) => {
     await requireScreenAccess(context.supabase, context.userId, "sap-api", "edit");
     const org = await callerAdmin(context.supabase, context.userId);
+    const selectedEndpoint=await context.supabase.from("sap_endpoints").select("name,path").eq("id",data.endpointId).eq("organization_id",org).maybeSingle();
+    if(selectedEndpoint.error || !selectedEndpoint.data || isCwipEndpoint(selectedEndpoint.data))throw new Error("Use Sync CWIP for the CWIP API, not Sync SAP");
     const { saveSapRowsForRun } = await import("./sap-sync-core.server");
     const { data: conn } = await context.supabase.from("sap_connection_settings").select("*").eq("organization_id", org).maybeSingle();
     const run = await beginSapSyncRun(org, "manual", 0, context.userId);

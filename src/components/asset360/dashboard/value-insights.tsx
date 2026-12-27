@@ -69,7 +69,7 @@ const cardWashes: Record<string, string> = {
 };
 const cardEdges: Record<string, string> = { sky: "#7DD3FC", peach: "#FDBA74", rose: "#F9A8D4", violet: "#A5B4FC", mint: "#5EEAD4" };
 
-function Card({ title, subtitle, children, action, tone = "sky" }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode; tone?: keyof typeof cardWashes }) {
+export function Card({ title, subtitle, children, action, tone = "sky" }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode; tone?: keyof typeof cardWashes }) {
   return <div className="relative h-full min-w-0 rounded-2xl border shadow-sm transition hover:z-20 hover:shadow-lg" style={{ background: cardWashes[tone], borderColor: cardEdges[tone] }}><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="inline-block border-b-2 pb-1 font-display text-base font-bold tracking-tight" style={{ borderColor: cardEdges[tone] }}>{title}</h2><p className="mt-1 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
 }
 

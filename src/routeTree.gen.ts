@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedCwipRouteImport } from './routes/_authenticated/cwip'
+import { Route as AuthenticatedCwipDashboardRouteImport } from './routes/_authenticated/cwip-dashboard'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ATokenRouteImport } from './routes/a.$token'
 import { Route as ApiPublicJobsSapSyncRouteImport } from './routes/api/public/jobs/sap-sync'
@@ -36,6 +38,17 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCwipRoute = AuthenticatedCwipRouteImport.update({
+  id: '/cwip',
+  path: '/cwip',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCwipDashboardRoute =
+  AuthenticatedCwipDashboardRouteImport.update({
+    id: '/cwip-dashboard',
+    path: '/cwip-dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -56,6 +69,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/cwip': typeof AuthenticatedCwipRoute
+  '/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
@@ -64,6 +79,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/cwip': typeof AuthenticatedCwipRoute
+  '/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
@@ -74,6 +91,8 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/cwip': typeof AuthenticatedCwipRoute
+  '/_authenticated/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
@@ -84,6 +103,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/cwip'
+    | '/cwip-dashboard'
     | '/dashboard'
     | '/a/$token'
     | '/api/public/jobs/sap-sync'
@@ -92,6 +113,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/cwip'
+    | '/cwip-dashboard'
     | '/dashboard'
     | '/a/$token'
     | '/api/public/jobs/sap-sync'
@@ -101,6 +124,8 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/cwip'
+    | '/_authenticated/cwip-dashboard'
     | '/_authenticated/dashboard'
     | '/a/$token'
     | '/api/public/jobs/sap-sync'
@@ -145,6 +170,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/cwip': {
+      id: '/_authenticated/cwip'
+      path: '/cwip'
+      fullPath: '/cwip'
+      preLoaderRoute: typeof AuthenticatedCwipRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cwip-dashboard': {
+      id: '/_authenticated/cwip-dashboard'
+      path: '/cwip-dashboard'
+      fullPath: '/cwip-dashboard'
+      preLoaderRoute: typeof AuthenticatedCwipDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -170,10 +209,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCwipRoute: typeof AuthenticatedCwipRoute
+  AuthenticatedCwipDashboardRoute: typeof AuthenticatedCwipDashboardRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCwipRoute: AuthenticatedCwipRoute,
+  AuthenticatedCwipDashboardRoute: AuthenticatedCwipDashboardRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
 }
 

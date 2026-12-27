@@ -1,3 +1,4 @@
+import { isCwipEndpoint } from "@/lib/cwip";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ type Update = { id: string; [k: string]: unknown };
 
 export function SapEndpointDetail({ endpoint, onBack }: { endpoint: SapEndpoint; onBack: () => void }) {
   const editable = useScreenAccess("sap-api").edit;
-  const isAssetQr = /asset\s*qr/i.test(endpoint.name) || endpoint.path.includes("/asset/qr/report");
+  const isAssetQr = !isCwipEndpoint(endpoint) && (/asset\s*qr/i.test(endpoint.name) || endpoint.path.includes("/asset/qr/report"));
   const qc = useQueryClient(); const update = useServerFn(updateSapEndpoint); const run = useServerFn(testSap); const logsFn = useServerFn(getSapTestLogs);
   const logs = useQuery({ queryKey: ["sap-test-logs", endpoint.id], queryFn: () => logsFn({ data: { endpointId: endpoint.id } }) });
   const [running, setRunning] = useState(false); const [result, setResult] = useState<Awaited<ReturnType<typeof run>> | null>(null);
