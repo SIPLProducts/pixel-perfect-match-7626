@@ -1,7 +1,7 @@
 # Faster asset loading without loading banners
 
 ## Goal
-Remove the asset-loading card and the loading message in the top navigation. Make the Dashboard and Asset master usable quickly without requiring every asset to download first. Preserve accurate figures, existing colours, filters, access restrictions and exports.
+Remove loading cards and loading banners from every screen, and the loading message in the top navigation. Make the Dashboard and Asset master usable quickly without requiring every asset to download first. Preserve accurate figures, existing colours, filters, access restrictions and exports.
 
 ## What the checks confirmed
 - The workspace contains 24,137 assets.
@@ -18,8 +18,10 @@ Remove the asset-loading card and the loading message in the top navigation. Mak
 ### 1. Establish the authenticated baseline
 Measure first Dashboard figures, first Asset master page, complete export preparation, response sizes and request counts with the 24,137-row workspace. Compare cold visits and repeat navigation. Check scoped users and custom-role users as well as an administrator. Inspect authenticated query plans for the actual reads before changing policies or indexes.
 
-### 2. Remove the two unwanted loading displays
-Remove the “Loaded … of … assets — figures update…” card and asset-loading text in the top navigation. Keep background updates and genuine failure/retry messages. Use small placeholders inside the content waiting for its first response, not another loading banner or misleading zero totals.
+### 2. Remove loading cards across every screen
+Remove the shared “Loaded … of … assets — figures update…” card wherever it appears, the Asset master “Loading remaining assets…” strip, and loading text in the top navigation. Replace standalone loading cards in Users & Access, SAP API Settings, Scheduler and workspace startup with unobtrusive placeholders within the normal screen layout. Audit every navigation screen for the same pattern, including Reports, transfers, service requests and master-data screens.
+
+Keep background updates and genuine failure/retry messages. Use small placeholders inside the content waiting for its first response, not another loading banner or misleading zero totals. Preserve necessary feedback for user-triggered saves, uploads, downloads and SAP sync; this request removes automatic data-loading cards, not the progress of actions the user started.
 
 ### 3. Stop making Dashboard figures depend on downloading all assets
 Add authenticated, scoped summary reads that compute complete counts, End book val totals, class tiles, Top 20 profit/cost centres and equipment, and year/month additions in SQL. Return the required small results and complete filter choices, not 24,137 detailed records. Apply Dashboard selections in these reads and preserve Active as the default, class-name grouping, related-code behaviour and hiding inaccessible class tiles.
@@ -43,7 +45,7 @@ Load all matching rows only after a full-data export or bulk action is requested
 After the baseline, reduce repeated row-level membership work and unnecessary embedded joins where query plans prove a benefit. Preserve tenant isolation, screen permissions and plant/profit-centre/asset-class restrictions; never disable row-level security or use elevated access to bypass it. Add only indexes justified by the final filter/sort plans. Recheck query plans after each targeted change.
 
 ## Technical scope
-- Presentation: workspace/top navigation, Dashboard, value insights and both asset tables.
+- Presentation: workspace/top navigation, Dashboard, value insights, both asset tables and every screen with a standalone loading card.
 - Data loading: workspace queries, authenticated asset read functions, query invalidation and on-demand exports.
 - Database: forward migrations for scoped summary functions and only verified policy/index improvements. Summary reads must respect caller row-level access and explicitly apply profile scope; public/anonymous callers receive no private data.
 - Shared pure contracts: filter, grouping and pagination helpers with small regression tests.
@@ -51,7 +53,7 @@ After the baseline, reduce repeated row-level membership work and unnecessary em
 - No SAP middleware or scheduler changes. Provide migration order and full-app redeployment instructions for separate Quality and Production copies if migrations are needed.
 
 ## Verification
-- Browser: neither requested loading display appears; the first complete Dashboard figures and first table page appear without a full-register download.
+- Browser: visit every navigation screen and verify no automatic data-loading card or banner remains, including during a cold load and background refresh. The first complete Dashboard figures and first table page appear without a full-register download.
 - Accuracy: filtered summary counts and values match database aggregates over all permitted rows; End book val and class grouping remain correct.
 - Access: administrators, scoped users and custom-role users see only permitted data; scope changes do not reuse forbidden cached rows.
 - Pagination/search: no missing or duplicate rows, including short service responses and matches beyond the first page.
