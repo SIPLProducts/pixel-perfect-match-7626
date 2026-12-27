@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 
 export type LabelAsset = {
+  qr_kind?: "assets" | "cwip";
   id: string;
   asset_id: string;
   name: string;
@@ -93,7 +94,7 @@ export function assetVerificationUrl(origin: string, token: string, configuredOr
 export async function labelQr(asset: LabelAsset) {
   if (!asset.asset_qr_codes?.token) throw new Error(`${asset.asset_id} has no QR token`);
   const origin = typeof window !== "undefined" ? window.location.origin : ASSET_PUBLIC_ORIGIN;
-  return QRCode.toDataURL(assetVerificationUrl(origin, asset.asset_qr_codes.token), { width: 600, margin: 1, errorCorrectionLevel: "M" });
+  return QRCode.toDataURL(asset.qr_kind === "cwip" ? new URL(`/cwip-qr/${encodeURIComponent(asset.asset_qr_codes.token)}`, resolveAssetPublicOrigin(origin)).href : assetVerificationUrl(origin, asset.asset_qr_codes.token), { width: 600, margin: 1, errorCorrectionLevel: "M" });
 }
 
 function fitPdfLines(pdf: jsPDF, text: string, maxWidth: number, maxLines: number) {

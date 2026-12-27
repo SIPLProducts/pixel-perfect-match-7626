@@ -38,3 +38,4 @@
 - Auto SAP sync follows sap_sync_schedules weekly slots (IST) via dueScheduledSlot, checked every 15 min (hosted cron / Node plugin) so each slot fires once.
 
 - Use asset-filter-values.ts for code-based filter labels, matching and download summaries to keep selections consistent.
+- CWIP QR tokens remain on CWIP rows and outputs use a separate immutable ledger; shared label renderers accept an explicit record kind so CWIP IDs never enter Assets tracking, and scan details stay authenticated and profile-scoped.

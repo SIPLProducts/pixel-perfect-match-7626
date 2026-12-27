@@ -1017,12 +1017,14 @@ export type Database = {
           organization_id: string
           plant_code: string
           profit_center: string
+          qr_token: string
           sap_fields: NonNullable<Json>
           status: string
           sub_number: string
           synced_at: string
+          cwip_qr_can_read: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "cwip_qr_can_read"
         Insert: {
           asset_class: string
           asset_class_name?: string
@@ -1036,6 +1038,7 @@ export type Database = {
           organization_id: string
           plant_code?: string
           profit_center?: string
+          qr_token?: string
           sap_fields?: NonNullable<Json>
           status?: string
           sub_number?: string
@@ -1054,6 +1057,7 @@ export type Database = {
           organization_id?: string
           plant_code?: string
           profit_center?: string
+          qr_token?: string
           sap_fields?: NonNullable<Json>
           status?: string
           sub_number?: string
@@ -1062,6 +1066,52 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "cwip_assets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cwip_qr_prints: {
+        Row: {
+          action: string
+          asset_id: string
+          created_at: string
+          created_by: string
+          id: string
+          operation_id: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          asset_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          operation_id: string
+          organization_id: string
+        }
+        Update: {
+          action?: string
+          asset_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          operation_id?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cwip_qr_prints_organization_id_asset_id_fkey"
+            columns: ["organization_id", "asset_id"]
+            isOneToOne: false
+            referencedRelation: "cwip_assets"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "cwip_qr_prints_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -2078,6 +2128,19 @@ export type Database = {
       }
       asset_register_values: { Args: { a: Json }; Returns: Json }
       asset_tile_name: { Args: { v: string }; Returns: string }
+      cwip_qr_can_read: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["cwip_assets"]["Row"],
+            Database["public"]["Tables"]["cwip_assets"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      cwip_qr_page_data: {
+        Args: { _filters: Json; _limit: number; _offset: number }
+        Returns: Json
+      }
       cwip_read_data: {
         Args: {
           _filters?: Json
@@ -2184,6 +2247,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["workflow_status"]
       }
       record_asset_qr_prints: {
+        Args: { _action: string; _asset_ids: string[]; _operation_id: string }
+        Returns: number
+      }
+      record_cwip_qr_prints: {
         Args: { _action: string; _asset_ids: string[]; _operation_id: string }
         Returns: number
       }

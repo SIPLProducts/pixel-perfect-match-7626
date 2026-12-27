@@ -393,6 +393,13 @@
       "when": 1798374684782,
       "tag": "0055_cwip_code_grouping_and_sync_timestamp",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798377843544,
+      "tag": "0056_cwip_qr_labels_and_output_history",
+      "breakpoints": true
     }
   ]
 }

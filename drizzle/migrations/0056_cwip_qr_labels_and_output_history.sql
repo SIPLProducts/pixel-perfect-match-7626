@@ -1,0 +1,26 @@
+ALTER TABLE public.cwip_assets ADD COLUMN qr_token uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE public.cwip_assets ADD CONSTRAINT cwip_qr_token_unique UNIQUE(qr_token);
+ALTER TABLE public.cwip_assets ADD CONSTRAINT cwip_org_id_unique UNIQUE(organization_id,id);
+CREATE FUNCTION public.guard_cwip_qr_identity() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.id IS DISTINCT FROM OLD.id OR NEW.organization_id IS DISTINCT FROM OLD.organization_id OR NEW.qr_token IS DISTINCT FROM OLD.qr_token THEN RAISE EXCEPTION 'CWIP QR identity cannot change'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER guard_cwip_qr_identity BEFORE UPDATE ON public.cwip_assets FOR EACH ROW EXECUTE FUNCTION public.guard_cwip_qr_identity();
+CREATE FUNCTION public.cwip_qr_can_read(a public.cwip_assets) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT auth.uid() IS NOT NULL AND a.organization_id=(s->>'org')::uuid AND public.has_screen_access(a.organization_id,'cwip','view') AND (coalesce((s->>'unrestricted')::boolean,false) OR ((s->'plants'='[]'::jsonb OR s->'plants' ? a.plant_code) AND (s->'profits'='[]'::jsonb OR s->'profits' ? a.profit_center) AND (s->'classes'='[]'::jsonb OR s->'classes' ? a.asset_class))) FROM (SELECT public.cwip_read_scope() s) q $$;
+REVOKE ALL ON FUNCTION public.cwip_qr_can_read(public.cwip_assets) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.cwip_qr_can_read(public.cwip_assets) TO authenticated,service_role;
+CREATE TABLE public.cwip_qr_prints(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),operation_id uuid NOT NULL,organization_id uuid NOT NULL REFERENCES public.organizations(id),asset_id uuid NOT NULL,action text NOT NULL CHECK(action IN ('print','pdf','png')),created_by uuid NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(organization_id,asset_id) REFERENCES public.cwip_assets(organization_id,id),UNIQUE(operation_id,asset_id));
+GRANT SELECT ON public.cwip_qr_prints TO authenticated; GRANT ALL ON public.cwip_qr_prints TO service_role;
+ALTER TABLE public.cwip_qr_prints ENABLE ROW LEVEL SECURITY;
+CREATE INDEX cwip_qr_prints_org_asset_time ON public.cwip_qr_prints(organization_id,asset_id,created_at DESC,id);
+CREATE INDEX cwip_qr_prints_asset_idx ON public.cwip_qr_prints(asset_id);
+CREATE POLICY cwip_qr_history_read ON public.cwip_qr_prints FOR SELECT TO authenticated USING(EXISTS(SELECT 1 FROM public.cwip_assets a WHERE a.id=asset_id AND a.organization_id=cwip_qr_prints.organization_id AND public.cwip_qr_can_read(a)));
+CREATE FUNCTION public.record_cwip_qr_prints(_operation_id uuid,_asset_ids uuid[],_action text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE expected integer; matched integer; inserted integer; BEGIN
+ IF auth.uid() IS NULL OR _operation_id IS NULL OR _action IS NULL OR _action NOT IN ('print','pdf','png') OR coalesce(cardinality(_asset_ids),0) NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'Invalid CWIP label operation'; END IF;
+ SELECT count(DISTINCT id) INTO expected FROM unnest(_asset_ids) ids(id);
+ IF expected<>cardinality(_asset_ids) THEN RAISE EXCEPTION 'Duplicate or invalid CWIP records'; END IF;
+ SELECT count(*) INTO matched FROM public.cwip_assets a WHERE a.id=ANY(_asset_ids) AND public.cwip_qr_can_read(a) AND public.has_screen_access(a.organization_id,'qr','edit');
+ IF matched<>expected THEN RAISE EXCEPTION 'CWIP record or QR permission unavailable'; END IF;
+ IF EXISTS(SELECT 1 FROM public.cwip_qr_prints p WHERE p.operation_id=_operation_id AND (p.created_by<>auth.uid() OR p.action<>_action)) THEN RAISE EXCEPTION 'Invalid operation identity'; END IF;
+ INSERT INTO public.cwip_qr_prints(operation_id,organization_id,asset_id,action,created_by) SELECT _operation_id,a.organization_id,a.id,_action,auth.uid() FROM public.cwip_assets a WHERE a.id=ANY(_asset_ids) ON CONFLICT(operation_id,asset_id) DO NOTHING;
+ GET DIAGNOSTICS inserted=ROW_COUNT; RETURN inserted; END $$;
+REVOKE ALL ON FUNCTION public.record_cwip_qr_prints(uuid,uuid[],text) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.record_cwip_qr_prints(uuid,uuid[],text) TO authenticated;
+CREATE FUNCTION public.cwip_qr_page_data(_filters jsonb,_offset integer,_limit integer) RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path=public AS $$ DECLARE page jsonb; BEGIN page=public.cwip_read_data(_filters,'page',_offset,_limit); RETURN jsonb_set(page,'{rows}',coalesce((SELECT jsonb_agg(r.value || jsonb_build_object('qr_print_count',(SELECT count(*) FROM public.cwip_qr_prints p WHERE p.asset_id=(r.value->>'id')::uuid))) FROM jsonb_array_elements(page->'rows') r),'[]'::jsonb)); END $$;
+REVOKE ALL ON FUNCTION public.cwip_qr_page_data(jsonb,integer,integer) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.cwip_qr_page_data(jsonb,integer,integer) TO authenticated;
+COMMENT ON TABLE public.cwip_qr_prints IS 'Immutable CWIP label output history. Preview is not counted; physical printer completion is not observable.';

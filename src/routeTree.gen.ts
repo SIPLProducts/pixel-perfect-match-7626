@@ -17,6 +17,7 @@ import { Route as AuthenticatedCwipRouteImport } from './routes/_authenticated/c
 import { Route as AuthenticatedCwipDashboardRouteImport } from './routes/_authenticated/cwip-dashboard'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ATokenRouteImport } from './routes/a.$token'
+import { Route as AuthenticatedCwipQrTokenRouteImport } from './routes/_authenticated/cwip-qr.$token'
 import { Route as ApiPublicJobsSapSyncRouteImport } from './routes/api/public/jobs/sap-sync'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,12 @@ const ATokenRoute = ATokenRouteImport.update({
   path: '/a/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCwipQrTokenRoute =
+  AuthenticatedCwipQrTokenRouteImport.update({
+    id: '/cwip-qr/$token',
+    path: '/cwip-qr/$token',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicJobsSapSyncRoute = ApiPublicJobsSapSyncRouteImport.update({
   id: '/api/public/jobs/sap-sync',
   path: '/api/public/jobs/sap-sync',
@@ -73,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
+  '/cwip-qr/$token': typeof AuthenticatedCwipQrTokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
 }
 export interface FileRoutesByTo {
@@ -83,6 +91,7 @@ export interface FileRoutesByTo {
   '/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
+  '/cwip-qr/$token': typeof AuthenticatedCwipQrTokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
 }
 export interface FileRoutesById {
@@ -95,6 +104,7 @@ export interface FileRoutesById {
   '/_authenticated/cwip-dashboard': typeof AuthenticatedCwipDashboardRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/a/$token': typeof ATokenRoute
+  '/_authenticated/cwip-qr/$token': typeof AuthenticatedCwipQrTokenRoute
   '/api/public/jobs/sap-sync': typeof ApiPublicJobsSapSyncRoute
 }
 export interface FileRouteTypes {
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/cwip-dashboard'
     | '/dashboard'
     | '/a/$token'
+    | '/cwip-qr/$token'
     | '/api/public/jobs/sap-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/cwip-dashboard'
     | '/dashboard'
     | '/a/$token'
+    | '/cwip-qr/$token'
     | '/api/public/jobs/sap-sync'
   id:
     | '__root__'
@@ -128,6 +140,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cwip-dashboard'
     | '/_authenticated/dashboard'
     | '/a/$token'
+    | '/_authenticated/cwip-qr/$token'
     | '/api/public/jobs/sap-sync'
   fileRoutesById: FileRoutesById
 }
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ATokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/cwip-qr/$token': {
+      id: '/_authenticated/cwip-qr/$token'
+      path: '/cwip-qr/$token'
+      fullPath: '/cwip-qr/$token'
+      preLoaderRoute: typeof AuthenticatedCwipQrTokenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/jobs/sap-sync': {
       id: '/api/public/jobs/sap-sync'
       path: '/api/public/jobs/sap-sync'
@@ -212,12 +232,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCwipRoute: typeof AuthenticatedCwipRoute
   AuthenticatedCwipDashboardRoute: typeof AuthenticatedCwipDashboardRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedCwipQrTokenRoute: typeof AuthenticatedCwipQrTokenRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCwipRoute: AuthenticatedCwipRoute,
   AuthenticatedCwipDashboardRoute: AuthenticatedCwipDashboardRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedCwipQrTokenRoute: AuthenticatedCwipQrTokenRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -8,15 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildLabelsPdf, buildLabelsPrintDocument, labelLayout, labelMetaLines, labelQr, labelSizes, printLabelsInFrame, type LabelAsset, type LabelSize } from "@/lib/asset-labels";
+import { getCwipLabels, recordCwipQrPrints } from "@/lib/cwip-qr.functions";
 import { recordQrPrints } from "@/lib/asset360.functions";
 import { deliverTrackedLabels } from "@/lib/qr-print-tracking";
 
-export function LabelDialog({ open, onOpenChange, assets, organization }: { open: boolean; onOpenChange: (value: boolean) => void; assets: LabelAsset[]; organization: string }) {
+export function LabelDialog({ open, onOpenChange, assets, organization, source = "assets" }: { source?: "assets" | "cwip"; open: boolean; onOpenChange: (value: boolean) => void; assets: LabelAsset[]; organization: string }) {
   const [size, setSize] = useState<LabelSize>("compact");
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const inProgress = useRef(false);
-  const record = useServerFn(recordQrPrints);
+  const recordAsset = useServerFn(recordQrPrints);
+  const recordCwip = useServerFn(recordCwipQrPrints);
+  const prepareCwip = useServerFn(getCwipLabels);
+  const record = source === "cwip" ? recordCwip : recordAsset;
   const queryClient = useQueryClient();
   const ready = assets.filter(asset => asset.asset_qr_codes?.token);
   const first = ready[0];
@@ -42,14 +46,15 @@ export function LabelDialog({ open, onOpenChange, assets, organization }: { open
     if (ready.length > 500) { toast.error("Select up to 500 assets per label batch."); return; }
     inProgress.current = true; setBusy(true);
     try {
+      const current = source === "cwip" ? await prepareCwip({data:{assetIds:ready.map(a=>a.id)}}) : ready;
       const operationId = randomId();
       await deliverTrackedLabels(async () => {
         if (print) {
-          const html = await buildLabelsPrintDocument(ready, size, organization);
+          const html = await buildLabelsPrintDocument(current, size, organization);
           await printLabelsInFrame(html);
         } else {
-          const pdf = await buildLabelsPdf(ready, size, organization);
-          await pdf.save("HBL-Asset360-QR-Labels.pdf", { returnPromise: true });
+          const pdf = await buildLabelsPdf(current, size, organization);
+          await pdf.save(source === "cwip" ? "HBL-CWIP-QR-Labels.pdf" : "HBL-Asset360-QR-Labels.pdf", { returnPromise: true });
         }
       }, () => record({ data: { operationId, assetIds: ready.map(asset => asset.id), action: print ? "print" : "pdf" } }));
       void queryClient.invalidateQueries({ queryKey: ["workspace"] });
@@ -60,7 +65,8 @@ export function LabelDialog({ open, onOpenChange, assets, organization }: { open
     if (!first || inProgress.current) return;
     inProgress.current = true; setBusy(true);
     try {
-      const link = document.createElement("a"); link.href = await labelQr(first); link.download = `${first.asset_id}-qr.png`;
+      const current = source === "cwip" ? (await prepareCwip({data:{assetIds:[first.id]}}))[0]! : first;
+      const link = document.createElement("a"); link.href = await labelQr(current); link.download = `${first.asset_id}-qr.png`;
       const operationId = randomId();
       await deliverTrackedLabels(() => link.click(), () => record({ data: { operationId, assetIds: [first.id], action: "png" } }));
       void queryClient.invalidateQueries({ queryKey: ["workspace"] });

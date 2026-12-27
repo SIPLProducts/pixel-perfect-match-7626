@@ -9,6 +9,7 @@ before(async()=>{
  await db.exec(await readFile(new URL('../../drizzle/migrations/0053_cwip_register_and_screen_permissions.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../../drizzle/migrations/0054_cwip_permission_save_safeguards.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../../drizzle/migrations/0055_cwip_code_grouping_and_sync_timestamp.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../drizzle/migrations/0056_cwip_qr_labels_and_output_history.sql',import.meta.url),'utf8'));
  await db.exec(`INSERT INTO organizations VALUES('${org}'),('${other}');INSERT INTO user_roles VALUES('${org}','${user}','admin',true,null);INSERT INTO profiles VALUES('${user}','{}');SELECT set_config('test.user','${user}',false);SET ROLE authenticated;`);
 },{timeout:20000});after(()=>db.close());
 test('CWIP inserts and then updates the same identity without duplicate assets',async()=>{assert.equal((await sync([row])).inserted,1);assert.equal((await sync([row])).skipped,1);assert.equal((await sync([{...row,BTR17:200}])).updated,1);assert.equal((await read()).total,1);assert.equal((await read()).value,200);});
@@ -17,4 +18,27 @@ test('CWIP code groups do not split when SAP names vary and unchanged sync refre
 test('CWIP never accepts non-IN95 records or writes another workspace',async()=>{await assert.rejects(sync([{...row,ANLKL:'IN2000'}]),/Invalid IN95/);await assert.rejects(sync([row],other),/CWIP edit access required/);});
 test('CWIP reads enforce plant/profit/class scope at database boundary',async()=>{await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{"user_details":{"plant_codes":["1600"],"profit_centres":["P1"],"asset_classes":["IN9500"]}}';SET ROLE authenticated;`);assert.equal((await read({status:['active']})).total,1);assert.equal((await read({status:['active']})).value,200);assert.equal((await read({},'options')).groups.filter((g:any)=>g.kind==='plants').length,1);await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{}';SET ROLE authenticated;`);});
 test('CWIP Dashboard rejects saved Edit permission while CWIP accepts View and Edit',async()=>{await assert.rejects(db.query('SELECT save_screen_permissions($1,$2)',[org,[{role:'viewer',module:'cwip-dashboard',can_view:true,can_edit:true}]]),/read only/);await db.query('SELECT save_screen_permissions($1,$2)',[org,[{role:'viewer',module:'cwip',can_view:true,can_edit:true}]]);await db.exec(`RESET ROLE;DELETE FROM role_screen_permissions WHERE organization_id='${org}' AND role='viewer';SET ROLE authenticated;`);});
+test('CWIP QR identity survives unchanged and changed SAP sync and cannot be replaced',async()=>{
+ const a=(await read({},'page')).rows.find((r:any)=>r.asset_number===row.ANLN1);assert.ok(a.qr_token);
+ await sync([{...row,BTR17:201}]);await sync([{...row,BTR17:201}]);const b=(await read({},'page')).rows.find((r:any)=>r.id===a.id);assert.equal(b.qr_token,a.qr_token);
+ await db.exec('RESET ROLE');await assert.rejects(db.query("UPDATE cwip_assets SET qr_token=gen_random_uuid() WHERE id=$1",[a.id]),/identity cannot change/);await db.exec('SET ROLE authenticated');
+});
+test('CWIP QR outputs count once per operation, exclude previews, and retain actor',async()=>{
+ const a=(await read({},'page')).rows[0];const op='60000000-0000-4000-8000-000000000001';
+ const record=()=>db.query<{n:number}>('SELECT record_cwip_qr_prints($1,$2,$3) n',[op,[a.id],'pdf']);assert.equal((await record()).rows[0]?.n,1);assert.equal((await record()).rows[0]?.n,0);
+ const p=await db.query<{value:any}>("SELECT cwip_qr_page_data('{}',0,100) value");assert.equal(p.rows[0]?.value.rows.find((r:any)=>r.id===a.id).qr_print_count,1);
+ const h=await db.query<{created_by:string}>('SELECT created_by FROM cwip_qr_prints WHERE asset_id=$1',[a.id]);assert.equal(h.rows[0]?.created_by,user);
+ await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',[op,[a.id],'png']),/operation identity/);
+ await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',[op,[a.id,a.id],'pdf']),/Duplicate/);
+});
+test('CWIP QR output rejects scoped-out, cross-tenant and missing QR Edit access',async()=>{
+ const a=(await read({},'page')).rows.find((r:any)=>r.sap_fields.WERKS==='1400');
+ await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{"user_details":{"plant_codes":["1600"]}}';SET ROLE authenticated;`);
+ await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',['60000000-0000-4000-8000-000000000002',[a.id],'print']),/permission unavailable/);
+ await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{}';UPDATE user_roles SET role='viewer';INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','qr',true,false);SET ROLE authenticated;`);
+ await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',['60000000-0000-4000-8000-000000000003',[a.id],'print']),/permission unavailable/);
+ await db.exec(`RESET ROLE;UPDATE user_roles SET role='admin';`);
+ const hidden=(await db.query<{id:string}>("INSERT INTO cwip_assets(organization_id,asset_number,asset_class) VALUES($1,'OTHER','IN95') RETURNING id",[other])).rows[0]!.id;await db.exec('SET ROLE authenticated');
+ await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',['60000000-0000-4000-8000-000000000004',[hidden],'print']),/permission unavailable/);
+});
 test('CWIP view-only role can read but cannot sync; custom roles inherit nothing',async()=>{await db.exec(`RESET ROLE;UPDATE user_roles SET role='viewer';INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','cwip',true,false);SET ROLE authenticated;`);assert.equal((await read()).total,3);await assert.rejects(sync([row]),/CWIP edit access required/);await db.exec(`RESET ROLE;UPDATE user_roles SET custom_role_id='70000000-0000-4000-8000-000000000001';SET ROLE authenticated;`);assert.equal((await read()).total,0);await assert.rejects(sync([row]),/CWIP edit access required/);});

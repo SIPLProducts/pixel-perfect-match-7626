@@ -6,7 +6,7 @@ export const isCwipEndpoint = (e:{name:string;path?:string}) => /cwip|in95/i.tes
 export const cwipFiltersSchema = z.object({plants:z.array(z.string()).max(500).default([]),profits:z.array(z.string()).max(500).default([]),costs:z.array(z.string()).max(500).default([]),classes:z.array(z.string()).max(500).default([]),status:z.array(z.string()).max(50).default(['active']),q:z.string().max(200).default('')});
 export type CwipFilters = z.infer<typeof cwipFiltersSchema>;
 export const defaultCwipFilters = ():CwipFilters=>({plants:[],profits:[],costs:[],classes:[],status:['active'],q:''});
-export type CwipRow = {id:string;asset_number:string;sub_number:string;company_code:string;asset_class:string;asset_class_name:string;description:string;status:string;capitalized_on:string|null;end_book_value:number;sap_fields:Record<string,string|number|null>;synced_at:string};
+export type CwipRow = {qr_token?:string;qr_print_count?:number;id:string;asset_number:string;sub_number:string;company_code:string;asset_class:string;asset_class_name:string;description:string;status:string;capitalized_on:string|null;end_book_value:number;sap_fields:Record<string,string|number|null>;synced_at:string};
 export type CwipGroup = {kind:string;code:string;label:string;count:number;value:number};
 export type CwipRead = {total:number;value:number;rows:CwipRow[];groups:CwipGroup[];lastSyncedAt:string|null};
 const column=(heading:string,sapKey:string,kind:RegisterColumn['kind']='text'):RegisterColumn=>({heading,sapKey,kind});
