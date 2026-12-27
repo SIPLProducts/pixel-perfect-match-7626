@@ -1,3 +1,4 @@
+import { DecadeAdditionsChart } from "./decade-additions-chart";
 import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
 import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -75,7 +76,6 @@ export function Card({ title, subtitle, children, action, tone = "sky" }: { titl
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
 const gradients: Record<string, [string, string]> = { profit: ["#2563EB", "#7C3AED"], equip: ["#06B6D4", "#2563EB"], cost: ["#7C3AED", "#C026D3"] };
-const yearSpectrum = ["#2563EB", "#1D9BF0", "#06B6D4", "#3B82F6", "#6366F1", "#7C3AED", "#8B5CF6", "#A855F7"];
 const monthSpectrum = ["#06B6D4", "#0EA5E9", "#3B82F6", "#4F46E5", "#6D28D9", "#7C3AED", "#9333EA", "#A855F7", "#C026D3", "#DB2777", "#8B5CF6", "#2563EB"];
 
 const pillColors = ["#2563EB", "#14A38B", "#3E9A5C", "#E8962E", "#9B51C9", "#DC4B5C", "#3B8CF0", "#17AFC2", "#C9962F", "#6366F1"];
@@ -132,7 +132,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
       </Card>
       <Card tone="rose" title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} gradient="cost" /></Card>
     </section>
-      <Card tone="violet" title="Year wise adding" subtitle="End book val by Capitalized On year · labels show asset count"><ValueBars data={insights.years} spectrum={yearSpectrum} /></Card>
+      <Card tone="violet" title="Year wise adding" subtitle="End book val by Capitalized On decade · labels show asset count · tooltip shows each year"><DecadeAdditionsChart years={insights.years} /></Card>
       <Card tone="mint" title="Month wise adding" subtitle={`Jan–Dec ${year} by Capitalized On · labels show asset count`} action={<Select value={String(year)} onValueChange={(v) => setYear(Number(v))}><SelectTrigger className="h-8 w-[110px]" aria-label="Month wise year"><SelectValue /></SelectTrigger><SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={months} spectrum={monthSpectrum} highlight={year === now.getFullYear() ? now.getMonth() : undefined} /></Card>
   </>;
 }

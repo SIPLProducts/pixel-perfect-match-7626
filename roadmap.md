@@ -50,3 +50,8 @@
 - [x] Extend system/custom role permissions and separate SAP endpoint selection.
 - [x] Test rules and running screens; 47 tests and real summary/ageing/search/details/Excel/API registration checks passed; temporary data removed. Deployment instructions are in cwip-deployment.md.
 - [ ] Verify real CWIP SAP sync on the private network and separate Quality/Production after migrations 0053–0055 and app deployment; inaccessible from hosted preview.
+
+## Current request: decade year charts
+- [x] Share decade grouping and year-by-year tooltips across Dashboard and CWIP Dashboard.
+- [x] Match full-width chart presentation, preserve scoped summaries and other cards.
+- [x] Test decade totals and verify both charts and tooltip visibility in the browser; 29 tests and real-data Dashboard/CWIP/filter/zero-value/laptop checks passed.

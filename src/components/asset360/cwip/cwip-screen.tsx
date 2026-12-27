@@ -16,6 +16,7 @@ import { Popover,PopoverContent,PopoverTrigger } from '@/components/ui/popover';
 import { Sheet,SheetContent,SheetHeader,SheetTitle } from '@/components/ui/sheet';
 import { MultiSelectFilter } from '../shared/plant-multi-select';
 import { Card } from '../dashboard/value-insights';
+import { DecadeAdditionsChart } from '../dashboard/decade-additions-chart';
 const currency=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
 const colors=['#2563EB','#7C3AED','#06B6D4','#EC4899','#10B981'];
 const tone=(code:string)=>colors[[...code].reduce((n,c)=>n+c.charCodeAt(0),0)%colors.length]!;
@@ -43,7 +44,8 @@ export function CwipScreen({dashboard=false,workspace}:{dashboard?:boolean;works
  {error&&<div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">{error.message}<Button variant="outline" onClick={()=>{void rows.refetch();void summary.refetch();void options.refetch();}}>Retry</Button></div>}
  {dashboard&&<>
  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"><Tile label="All CWIP" count={summary.data?.total} value={summary.data?.value} code="all" onClick={()=>update({...filters,classes:[]})}/>{groups.filter(g=>g.kind==='classes').map(g=><Tile key={g.code} label={`${g.code} - ${g.label}`} count={g.count} value={g.value} code={g.code} onClick={()=>update({...filters,classes:[g.code]})}/>)}</div>
- <div className="grid gap-5 md:grid-cols-2"><GroupCard title="CWIP ageing" subtitle="Age from Capitalized On (AKTIV) • counts and End book val" kind="ageing" groups={groups} tone="peach"/><GroupCard title="Year-wise additions" subtitle="Capitalized year • End book val" kind="years" groups={groups} tone="violet"/></div>
+ <GroupCard title="CWIP ageing" subtitle="Age from Capitalized On (AKTIV) • counts and End book val" kind="ageing" groups={groups} tone="peach"/>
+ <Card title="Year-wise additions" subtitle="End book val by Capitalized On decade · labels show CWIP count · tooltip shows each year" tone="violet"><DecadeAdditionsChart noun="CWIP records" years={groups.filter(g=>g.kind==='years').map(g=>({name:g.code,count:g.count,value:g.value}))}/></Card>
  <div className="grid gap-5 md:grid-cols-3"><GroupCard title="Top 20 Plants" subtitle="CWIP by plant" kind="plants" groups={groups} tone="sky"/><GroupCard title="Top 20 Profit Centres" subtitle="CWIP by profit centre" kind="profits" groups={groups} tone="peach"/><GroupCard title="Top 20 Cost Centres" subtitle="CWIP by cost centre" kind="costs" groups={groups} tone="rose"/></div>
  <GroupCard title="Top 20 Suppliers" subtitle="CWIP by supplier • End book val" kind="suppliers" groups={groups} tone="mint"/>
  </>}
