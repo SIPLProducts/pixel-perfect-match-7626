@@ -15,6 +15,12 @@ const editableRoles = (editable: boolean) => editable ? [...appRoles] : [];
 
 type Client = SupabaseClient<Database>;
 
+export const readUserScopeChoices = createServerFn({ method: "GET" }).middleware([requireAppAuth]).handler(async ({ context }) => {
+  const result = await context.supabase.rpc("user_scope_choices");
+  if (result.error) throw new Error("User access choices could not be loaded. Please retry.");
+  return result.data as unknown as { plants: import('./user-scope').ScopeOption[]; profitCentres: import('./user-scope').ScopeOption[]; assetClasses: import('./user-scope').ScopeOption[] };
+});
+
 async function callerAdmin(supabase: Client, userId: string, action: "view" | "edit" = "edit") {
   const membership = await requireScreenAccess(supabase, userId, "users", action);
   const edit = await supabase.rpc("has_screen_access", { _organization_id: membership.organization_id, _module: "users", _action: "edit" });

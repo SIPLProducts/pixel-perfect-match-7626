@@ -1,4 +1,9 @@
-# Current request: asset table gateway request size
+# Current request: CWIP access parity for Quality and Production
+- [x] Align empty/legacy CWIP scope with Assets without clearing explicit assignments.
+- [x] Include both registers in user access choices and distinguish explicit selections from unrestricted access.
+- [x] Verify viewer reads, cross-tenant safety, UI and typecheck; document both server deployments.
+
+## Completed: asset table gateway request size
 - [x] Split shared Dashboard/Assets/export row lookups into bounded ID batches while preserving scope and order.
 - [x] Verify short responses, gateway-sized requests, failed batches, and typecheck (9 tests passed).
 

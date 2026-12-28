@@ -2329,6 +2329,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      user_scope_choices: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role:

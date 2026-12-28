@@ -16,6 +16,7 @@ export function MultiSelectFilter({
   value,
   onChange,
   allLabel,
+  allSelectedLabel,
   pluralNoun,
   label: fieldLabel,
   ariaLabel,
@@ -28,6 +29,7 @@ export function MultiSelectFilter({
   value: string[];
   onChange: (v: string[]) => void;
   allLabel: string;
+  allSelectedLabel?: string;
   pluralNoun?: string;
   label?: string;
   ariaLabel?: string;
@@ -43,8 +45,10 @@ export function MultiSelectFilter({
     : options;
   const single = value.length === 1 ? options.find(o => o.value === value[0])?.label ?? value[0] : "";
   const isFiltered = value.length > 0 && value.length < options.length;
-  const buttonLabel = value.length === 0 || (options.length > 0 && value.length === options.length)
+  const buttonLabel = value.length === 0
     ? allLabel
+    : options.length > 0 && value.length === options.length
+      ? allSelectedLabel ?? allLabel
     : value.length === 1
       ? single
       : `${value.length} selected`;

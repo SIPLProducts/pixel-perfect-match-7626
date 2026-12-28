@@ -400,6 +400,13 @@
       "when": 1798377843544,
       "tag": "0056_cwip_qr_labels_and_output_history",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798466606172,
+      "tag": "0057_cwip_scope_parity_and_user_choices",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,3 @@
-import {assetOptionsQuery} from "@/lib/asset-read-query";
 import { CustomRoleDialog } from "./custom-role-dialog";
 import { customRoleKey, roleLabel, type CustomRole } from "@/lib/custom-roles";
 import { deleteCustomRole } from "@/lib/custom-roles.functions";
@@ -23,7 +22,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { appRoles, editableModuleCount, createUserSchema, PASSWORD_MAX, permissionModules, roleInfo, roleSummary, userStatus, type AppRole } from "@/lib/user-management";
 import { MultiSelectFilter } from "./shared/plant-multi-select";
 import { readUserScope, userScopeOptions, type ScopeOption } from "@/lib/user-scope";
-import { createUser, deleteUser, listUsers, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
+import { createUser, deleteUser, listUsers, readUserScopeChoices, resendInvite, setUserActive, updateUserDetails } from "@/lib/user-management.functions";
 
 type Option = { id: string; code: string; name: string };
 type User = { user_id: string; email: string; full_name: string; role: string; active: boolean; invited: boolean; last_sign_in_at: string | null; created_at: string; details?: unknown };
@@ -44,7 +43,8 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
   const localScope = useMemo(() => userScopeOptions(assets), [assets]);
   const list = useServerFn(listUsers);
   const { user: sessionUser } = getRouteApi("/_authenticated").useRouteContext();
-  const options=useQuery(assetOptionsQuery(sessionUser.id));
+  const readChoices = useServerFn(readUserScopeChoices);
+  const options=useQuery({queryKey:['workspace',sessionUser.id,'user-scope-choices'],queryFn:()=>readChoices(),staleTime:60_000,refetchInterval:60_000});
   const scope=options.data?{plants:options.data.plants,profitCentres:options.data.profitCentres,assetClasses:options.data.assetClasses}:localScope;
   const query = useQuery({ queryKey: ["workspace-users", sessionUser.id], queryFn: () => list(), refetchInterval: 60_000 });
   const [tab, setTab] = useState("users");
@@ -138,7 +138,7 @@ function CreateUserDialog({ user, self = false, assignable, customRoles, workspa
   }
   const err = (k: string) => errors[k] && <p className="mt-1 text-xs text-destructive">{errors[k]}</p>;
   const text = (k: keyof typeof form, label: string, max: number, opts: { required?: boolean; type?: string; auto?: string } = {}) => <div><Label htmlFor={`cu-${k}`}>{label}{opts.required && " *"}</Label><Input id={`cu-${k}`} className="mt-1.5" type={opts.type ?? "text"} readOnly={Boolean(user && k === "email")} value={form[k]} maxLength={max} autoComplete={opts.auto ?? "off"} aria-invalid={!!errors[k]} onChange={e => set(k, e.target.value)}/>{err(k)}</div>;
-  const multi = (k: keyof typeof lists, label: string, noun: string, items: ScopeOption[]) => { const known = new Set(items.map(i => i.value)); const opts = [...items, ...lists[k].filter(v => !known.has(v)).map(v => ({ value: v, label: v }))]; return <div><Label>{label}</Label><MultiSelectFilter className="mt-1.5 w-full" options={opts} value={lists[k]} onChange={v => setLists(l => ({ ...l, [k]: v }))} allLabel="Not assigned" pluralNoun={noun} ariaLabel={label} emptyLabel="No values in Asset master yet"/>{err(k)}</div>; };
+  const multi = (k: keyof typeof lists, label: string, noun: string, items: ScopeOption[]) => { const known = new Set(items.map(i => i.value)); const opts = [...items, ...lists[k].filter(v => !known.has(v)).map(v => ({ value: v, label: v }))]; return <div><Label>{label}</Label><MultiSelectFilter className="mt-1.5 w-full" options={opts} value={lists[k]} onChange={v => setLists(l => ({ ...l, [k]: v }))} allLabel="All (unrestricted)" allSelectedLabel={`${lists[k].length} selected`} pluralNoun={noun} ariaLabel={label} emptyLabel="No values in Assets or CWIP yet"/>{err(k)}</div>; };
   const pick = (k: "departmentId", label: string, items: Option[]) => <div><Label>{label}</Label><Select value={form[k] || "none"} onValueChange={v => set(k, v === "none" ? "" : v)}><SelectTrigger className="mt-1.5" aria-label={label}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{items.map(i => <SelectItem key={i.id} value={i.id}>{i.code} · {i.name}</SelectItem>)}</SelectContent></Select>{err(k)}</div>;
   const pw = (k: "password" | "confirmPassword", label: string) => <div><Label htmlFor={`cu-${k}`}>{label}{user ? "" : " *"}</Label><div className="relative mt-1.5"><Input id={`cu-${k}`} className="pr-11" type={show ? "text" : "password"} value={form[k]} maxLength={PASSWORD_MAX} autoComplete="new-password" aria-invalid={!!errors[k]} onChange={e => set(k, e.target.value)}/><Button type="button" size="icon" variant="ghost" className="absolute right-0.5 top-0.5 size-8" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>{show ? <EyeOff/> : <Eye/>}</Button></div>{err(k)}</div>;
   const section = (title: string, body: ReactNode) => <section className="space-y-4 border-t pt-5 first:border-t-0 first:pt-0"><h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{body}</div></section>;
