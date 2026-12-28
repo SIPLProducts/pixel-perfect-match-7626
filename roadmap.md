@@ -1,4 +1,9 @@
-# Current request: CWIP access parity for Quality and Production
+# Completed: IN95 scope for every permitted role
+- [x] Apply IN95-only CWIP class scope while preserving Plants, Profit centres and screen permissions.
+- [x] Test summaries, pages, counts, QR access and user choices for system/custom roles (50 regression tests passed).
+- [x] Update Quality/Production deployment instructions; verify database change, dropdown in the running app and successful application checks.
+
+## Completed: CWIP access parity for Quality and Production
 - [x] Align empty/legacy CWIP scope with Assets without clearing explicit assignments.
 - [x] Include both registers in user access choices and distinguish explicit selections from unrestricted access.
 - [x] Verify viewer reads, cross-tenant safety, UI and typecheck; document both server deployments.

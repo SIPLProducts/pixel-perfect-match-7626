@@ -407,6 +407,13 @@
       "when": 1798466606172,
       "tag": "0057_cwip_scope_parity_and_user_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798467731601,
+      "tag": "0058_cwip_in95_class_scope",
+      "breakpoints": true
     }
   ]
 }

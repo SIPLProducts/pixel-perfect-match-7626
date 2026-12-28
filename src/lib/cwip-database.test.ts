@@ -13,6 +13,7 @@ before(async()=>{
  await db.exec(await readFile(new URL('../../drizzle/migrations/0056_cwip_qr_labels_and_output_history.sql',import.meta.url),'utf8'));
  await db.exec('CREATE TABLE assets(organization_id uuid,asset_register_snapshot jsonb);');
  await db.exec(await readFile(new URL('../../drizzle/migrations/0057_cwip_scope_parity_and_user_choices.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../drizzle/migrations/0058_cwip_in95_class_scope.sql',import.meta.url),'utf8'));
  await db.exec(`INSERT INTO organizations VALUES('${org}'),('${other}');INSERT INTO user_roles VALUES('${org}','${user}','admin',true,null);INSERT INTO profiles VALUES('${user}','{}');SELECT set_config('test.user','${user}',false);SET ROLE authenticated;`);
 },{timeout:20000});after(()=>db.close());
 test('CWIP inserts and then updates the same identity without duplicate assets',async()=>{assert.equal((await sync([row])).inserted,1);assert.equal((await sync([row])).skipped,1);assert.equal((await sync([{...row,BTR17:200}])).updated,1);assert.equal((await read()).total,1);assert.equal((await read()).value,200);});
@@ -30,14 +31,36 @@ test('viewer CWIP scope treats null, missing and blank arrays like Assets and ho
  await db.exec('RESET ROLE');await db.query('UPDATE profiles SET preferences=$1',[{user_details:{plant_codes:[],plant_code:'1600',profit_centres:null,profit_centre:'P1',asset_classes:['IN9500']}}]);await db.exec('SET ROLE authenticated');
  assert.equal((await read()).total,2);assert.equal((await read({status:['active']})).total,1);
  const allowed=await db.query<{n:number}>('SELECT count(*)::int n FROM cwip_assets a WHERE cwip_qr_can_read(a)');assert.equal(allowed.rows[0]?.n,2);
- await db.exec('RESET ROLE');await db.query('UPDATE profiles SET preferences=$1',[{user_details:{plant_codes:['1600'],profit_centres:['P1'],asset_classes:['IN2000']}}]);await db.exec('SET ROLE authenticated');assert.equal((await read()).total,0);
+ await db.exec('RESET ROLE');await db.query('UPDATE profiles SET preferences=$1',[{user_details:{plant_codes:['1600'],profit_centres:['P1'],asset_classes:['IN2000']}}]);await db.exec('SET ROLE authenticated');assert.equal((await read()).total,2);
  await db.exec("RESET ROLE;UPDATE profiles SET preferences='{}';UPDATE user_roles SET role='admin';SET ROLE authenticated;");
+});
+test('non-IN95 classes do not block CWIP while selected IN95 classes restrict every read path',async()=>{
+ for(const role of ['viewer','admin']){
+  await db.exec(`RESET ROLE;UPDATE user_roles SET role='${role}';SET ROLE authenticated;`);
+  for(const [classes,total] of [[['IN5010','IN5100'],2],[['IN5010',' in9500 '],2],[['IN5010','IN9510'],0]] as const){
+   await db.exec('RESET ROLE');await db.query('UPDATE profiles SET preferences=$1',[{user_details:{plant_codes:['1600'],profit_centres:['P1'],asset_classes:classes}}]);await db.exec('SET ROLE authenticated');
+   assert.equal((await read()).total,total);assert.equal((await read({},'page')).rows.length,total);
+   const nav=cwipSidebarRequest();assert.equal((await read(nav.filters,nav.mode,nav.offset,nav.limit)).total,total);
+   assert.equal((await db.query<{n:number}>('SELECT count(*)::int n FROM cwip_assets a WHERE cwip_qr_can_read(a)')).rows[0]?.n,total);
+   assert.equal((await db.query<{value:any}>("SELECT cwip_qr_page_data('{}',0,100) value")).rows[0]?.value.rows.length,total);
+  }
+ }
+ await db.exec("RESET ROLE;UPDATE profiles SET preferences='{}';UPDATE user_roles SET role='admin';SET ROLE authenticated;");
+});
+test('non-IN95 selections never bypass Plant or Profit centre restrictions',async()=>{
+ for(const details of [{plant_codes:['NO-PLANT'],asset_classes:['IN5010']},{profit_centres:['NO-PROFIT'],asset_classes:['IN5010']}]){
+  await db.exec('RESET ROLE');await db.query('UPDATE profiles SET preferences=$1',[{user_details:details}]);await db.exec('SET ROLE authenticated');assert.equal((await read()).total,0);
+ }
+ await db.exec("RESET ROLE;UPDATE profiles SET preferences='{}';SET ROLE authenticated;");
 });
 test('user administration choices combine both registers without leaking another tenant',async()=>{
  await db.exec(`RESET ROLE;INSERT INTO assets VALUES('${org}','{"Plant":"1300","Plant Name":"Asset plant","Profit Center":"P2","Asset Class":"IN2000"}'),('${other}','{"Plant":"SECRET"}');INSERT INTO cwip_assets(organization_id,asset_number,asset_class,plant_code) VALUES('${other}','SECRET','SECRET','SECRET');SET ROLE authenticated;`);
  const choices=()=>db.query<{value:any}>('SELECT user_scope_choices() value');const c=(await choices()).rows[0]!.value;
  assert.deepEqual(c.plants.map((p:any)=>p.value),['1300','1400','1600']);assert.deepEqual(c.assetClasses.map((p:any)=>p.value),['IN2000','IN9500']);assert.deepEqual(c.profitCentres.map((p:any)=>p.value),['P1','P2']);
  await db.exec("RESET ROLE;UPDATE user_roles SET role='viewer';SET ROLE authenticated;");await assert.rejects(choices(),/User administration view access required/);
+ await db.exec(`RESET ROLE;INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','users',true,false);SET ROLE authenticated;`);
+ assert.deepEqual((await choices()).rows[0]!.value.assetClasses.map((p:any)=>p.value),['IN2000','IN9500']);
+ await db.exec(`RESET ROLE;DELETE FROM role_screen_permissions WHERE module='users';SET ROLE authenticated;`);
  await db.exec("RESET ROLE;UPDATE user_roles SET role='admin';SET ROLE authenticated;");
 });
 test('CWIP Dashboard rejects saved Edit permission while CWIP accepts View and Edit',async()=>{await assert.rejects(db.query('SELECT save_screen_permissions($1,$2)',[org,[{role:'viewer',module:'cwip-dashboard',can_view:true,can_edit:true}]]),/read only/);await db.query('SELECT save_screen_permissions($1,$2)',[org,[{role:'viewer',module:'cwip',can_view:true,can_edit:true}]]);await db.exec(`RESET ROLE;DELETE FROM role_screen_permissions WHERE organization_id='${org}' AND role='viewer';SET ROLE authenticated;`);});
@@ -64,4 +87,7 @@ test('CWIP QR output rejects scoped-out, cross-tenant and missing QR Edit access
  const hidden=(await db.query<{id:string}>("INSERT INTO cwip_assets(organization_id,asset_number,asset_class) VALUES($1,'OTHER','IN95') RETURNING id",[other])).rows[0]!.id;await db.exec('SET ROLE authenticated');
  await assert.rejects(db.query('SELECT record_cwip_qr_prints($1,$2,$3)',['60000000-0000-4000-8000-000000000004',[hidden],'print']),/permission unavailable/);
 });
-test('CWIP view-only role can read but cannot sync; custom roles inherit nothing',async()=>{await db.exec(`RESET ROLE;UPDATE user_roles SET role='viewer';INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','cwip',true,false);SET ROLE authenticated;`);assert.equal((await read()).total,3);await assert.rejects(sync([row]),/CWIP edit access required/);await db.exec(`RESET ROLE;UPDATE user_roles SET custom_role_id='70000000-0000-4000-8000-000000000001';SET ROLE authenticated;`);assert.equal((await read()).total,0);await assert.rejects(sync([row]),/CWIP edit access required/);});
+test('CWIP view-only role can read but cannot sync; custom roles need explicit access',async()=>{await db.exec(`RESET ROLE;UPDATE user_roles SET role='viewer';UPDATE profiles SET preferences='{"user_details":{"asset_classes":["IN5010"]}}';INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','cwip',true,false);SET ROLE authenticated;`);assert.equal((await read()).total,3);await assert.rejects(sync([row]),/CWIP edit access required/);await db.exec(`RESET ROLE;UPDATE user_roles SET custom_role_id='70000000-0000-4000-8000-000000000001';SET ROLE authenticated;`);assert.equal((await read()).total,0);await assert.rejects(sync([row]),/CWIP edit access required/);
+ await db.exec(`RESET ROLE;INSERT INTO custom_role_permissions VALUES('${org}','70000000-0000-4000-8000-000000000001','cwip',true,false),('${org}','70000000-0000-4000-8000-000000000001','users',true,false);SET ROLE authenticated;`);
+ assert.equal((await read()).total,3);assert.ok((await db.query<{value:any}>('SELECT user_scope_choices() value')).rows[0]?.value.assetClasses.some((p:any)=>p.value==='IN9500'));await assert.rejects(sync([row]),/CWIP edit access required/);
+});

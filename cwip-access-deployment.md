@@ -1,9 +1,10 @@
 # CWIP access fix — Quality and Production
 
-This change preserves explicitly assigned Plant, Profit centre and Asset class restrictions. A user must have CWIP or CWIP Dashboard View access, and a record must match every non-empty assigned scope dimension. Selecting every Asset-master code is still an explicit restriction: it does not grant future codes, blank codes, or CWIP-only codes.
+This change preserves explicitly assigned Plant, Profit centre and Asset class restrictions. A user must have CWIP or CWIP Dashboard View access. Plant and Profit centre assignments remain restrictive. Only selected IN95 classes restrict CWIP: non-IN95 classes apply to Assets and no longer exclude CWIP rows. With no IN95 selections, all CWIP classes are allowed within the other assigned restrictions. This applies to any system or custom role with the required screen permissions; it does not grant a screen automatically. Assets access rules are unchanged.
 
 ## Changes
 
+- CWIP uses only IN95 selections for its class restriction; a mixed selection restricts CWIP to the selected IN95 codes.
 - CWIP normalizes missing, JSON-null and blank-only scope lists like Assets, and honours legacy single Plant/Profit centre assignments.
 - Users & Access choices combine tenant codes from Assets and CWIP, through a server-checked user-administration-only function.
 - Empty selections say “All (unrestricted)”; explicit selections say how many values are selected, even when every available option is checked.
@@ -11,16 +12,18 @@ This change preserves explicitly assigned Plant, Profit centre and Asset class r
 
 ## 1. Get latest code and apply the new SQL
 
-Upload only `drizzle/migrations/0057_cwip_scope_parity_and_user_choices.sql` with WinSCP to `/opt/QR_Projects/Quality/` and `/opt/QR_Projects/Production/`.
+Upload `drizzle/migrations/0058_cwip_in95_class_scope.sql` with WinSCP to `/opt/QR_Projects/Quality/` and `/opt/QR_Projects/Production/`. This requires 0057 to have been applied already; if not, upload 0057 too and run it once first on each environment.
 
 In PuTTY:
 
 ```bash
-docker exec -i qr_q_db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/QR_Projects/Quality/0057_cwip_scope_parity_and_user_choices.sql
-docker exec -i qr_p_db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/QR_Projects/Production/0057_cwip_scope_parity_and_user_choices.sql
+docker exec -i qr_q_db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/QR_Projects/Quality/0058_cwip_in95_class_scope.sql
+docker exec -i qr_p_db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/QR_Projects/Production/0058_cwip_in95_class_scope.sql
 ```
 
 Both must finish successfully. These statements replace/create functions and notify the Data API to reload its schema; they do not change user assignments. No old migrations need re-running.
+
+If 0057 and the latest user dropdown update are already deployed, this scope correction requires only the 0058 SQL on each database; there is no application code change to deploy. Use the remaining steps only if the latest application is not yet deployed.
 
 ## 2. Build locally and upload
 
@@ -56,9 +59,9 @@ pm2 logs QR_QTY_APP --lines 20 --nostream
 
 ## 4. Verify user assignments
 
-Sign in as an administrator, edit the affected user and inspect the actual checked values. Add CWIP IN95 asset classes and any needed CWIP Plants/Profit centres if the user is meant to access those records. Save changes, then sign out/in as the affected user and check CWIP and CWIP Dashboard. Do not clear restrictions unless that user is explicitly intended to see all values.
+Sign in as an administrator, edit the affected user and inspect the actual checked values. The Asset class dropdown includes IN95 codes from the synced CWIP register. Select specific IN95 classes to limit CWIP, or leave IN95 classes unselected to allow all CWIP classes within the assigned Plants/Profit centres. Keep regular Asset class selections for Assets. Enable CWIP and CWIP Dashboard View for the intended role. Save changes, then sign out/in as the affected user and check CWIP and CWIP Dashboard. Do not clear restrictions unless that user is explicitly intended to see all values.
 
-The earlier screenshot alone does not prove why that user's server-side rows were excluded. If it remains empty, compare the saved scope with the server's actual CWIP codes:
+If it remains empty, compare the saved Plants, Profit centres and IN95 classes with the server's actual CWIP codes:
 
 ```bash
 docker exec -i qr_q_db psql -U postgres -d postgres -c "SELECT p.full_name,u.role,p.preferences->'user_details' AS scope FROM public.profiles p JOIN public.user_roles u ON u.user_id=p.id WHERE p.full_name ILIKE '%sunil%';" -c "SELECT plant_code,profit_center,asset_class,count(*) FROM public.cwip_assets GROUP BY 1,2,3 ORDER BY 1,2,3;"
