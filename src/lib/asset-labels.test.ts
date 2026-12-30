@@ -1,9 +1,43 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assetVerificationUrl, buildLabelsPrintDocument, labelMetaLines, labelSizes, type LabelAsset } from "./asset-labels";
+import { assetVerificationUrl, buildLabelsPrintDocument, labelMetaLines, labelScanText, labelSizes, type LabelAsset } from "./asset-labels";
 
 const token = "11111111-1111-4111-8111-111111111111";
 const serialAsset: LabelAsset = { id: "test", asset_id: "600000439", name: "MARUTHI EECO AMBULANCE", plant: "1200", company_code: "1000", serial_number: "AON 7/25.12.24", capitalization_date: "2025-03-21", asset_qr_codes: { token } };
+
+test("Asset QR text contains the seven requested fields without a server URL", () => {
+  const asset = {
+    ...serialAsset,
+    sap_fields: {
+      TXT50: "HYDRAULIC PRESS_ 20 Tons",
+      Asstyp_Desc: "CWIP- Plant & Machinery",
+      PLT_NAME: "Plant One",
+      PRCTR: "P100",
+      KOSTL: "C100",
+      SUP_NAME: "Supplier One",
+      AKTIV: "2025-03-21",
+    },
+  };
+  const text = labelScanText(asset);
+  assert.equal(text, [
+    "Asset Description: HYDRAULIC PRESS_ 20 Tons",
+    "Asset Class Name: CWIP- Plant & Machinery",
+    "Plant Name: Plant One",
+    "Profit Center: P100",
+    "Cost Center: C100",
+    "Supplier Name: Supplier One",
+    "Capitalized On: 21-03-2025",
+  ].join("\n"));
+  assert.doesNotMatch(text, /https?:\/\//);
+});
+
+test("Asset QR text uses fallbacks and marks unavailable fields", () => {
+  const text = labelScanText(serialAsset);
+  assert.match(text, /^Asset Description: MARUTHI EECO AMBULANCE/m);
+  assert.match(text, /^Asset Class Name: —$/m);
+  assert.match(text, /^Capitalized On: 21-03-2025$/m);
+});
+
 test("Compact metadata omits only serial number", () => {
   assert.deepEqual(labelMetaLines(serialAsset, "HBL", "compact"), ["Plant: 1200", "Capitalized on: 21/03/2025"]);
 });

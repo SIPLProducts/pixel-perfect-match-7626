@@ -11,7 +11,7 @@
 
 - Keep the authentication presentation in the public auth route and reuse existing Cloud accounts and profiles; visual redesigns must not introduce a second account system.
 - Import PWA startup directly and catch failures so optional offline support cannot interrupt sign-in.
-- Generate asset labels client-side from existing QR tokens via the shared label utility, in fixed millimeter layouts, resolving the label origin from VITE_PUBLIC_ASSET_ORIGIN, then the self-hosted browser origin, while falling back to the canonical public asset origin on preview/dev hosts so preview-made labels work without editor auth.
+- Generate Asset and CWIP labels client-side via the shared label utility in fixed millimeter layouts; new QR payloads contain the seven scan fields as text, while legacy URL labels keep the existing origin resolution and scan pages.
 - Use one inline asset form and shared validation for creation and editing; edits update the existing asset row without replacing its asset ID or QR identity.
 - Store ERP register values in typed asset columns and share field metadata across the inline form and display; external asset numbers and location codes never replace application IDs or workspace references.
 - Asset attachments use private tenant-and-asset-scoped storage, authenticated upload validation and fresh signed downloads; retrying failed attachments reuses the saved asset rather than creating another row.
@@ -38,4 +38,4 @@
 - Auto SAP sync follows sap_sync_schedules weekly slots (IST) via dueScheduledSlot, checked every 15 min (hosted cron / Node plugin) so each slot fires once.
 
 - Use asset-filter-values.ts for code-based filter labels, matching and download summaries to keep selections consistent.
-- CWIP QR tokens remain on CWIP rows and outputs use a separate immutable ledger; shared label renderers accept an explicit record kind so CWIP IDs never enter Assets tracking, and scan details stay authenticated and profile-scoped.
+- CWIP QR tokens remain on CWIP rows and outputs use a separate immutable ledger; shared label renderers accept an explicit record kind so CWIP IDs never enter Assets tracking, and legacy URL scan details stay authenticated and profile-scoped.

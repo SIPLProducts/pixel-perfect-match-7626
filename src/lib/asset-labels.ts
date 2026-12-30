@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
+import { assetRegisterColumns, registerDisplayValue } from "./asset-register-columns";
 
 export type LabelAsset = {
   qr_kind?: "assets" | "cwip";
@@ -91,10 +92,21 @@ export function assetVerificationUrl(origin: string, token: string, configuredOr
   return new URL(`/a/${encodeURIComponent(token)}`, resolveAssetPublicOrigin(origin, configuredOrigin)).href;
 }
 
+const labelScanHeadings = ["Asset Description", "Asset Class Name", "Plant Name", "Profit Center", "Cost Center", "Supplier Name", "Capitalized On"] as const;
+
+/** New labels contain their scan details directly, so scanning needs no server, sign-in or VPN. */
+export function labelScanText(asset: LabelAsset) {
+  return labelScanHeadings.map(heading => {
+    const column = assetRegisterColumns.find(item => item.heading === heading);
+    if (!column) throw new Error(`Missing QR scan field: ${heading}`);
+    const value = registerDisplayValue(asset as never, column).replace(/\s+/g, " ").trim();
+    return `${heading}: ${value || "—"}`;
+  }).join("\n");
+}
+
 export async function labelQr(asset: LabelAsset) {
   if (!asset.asset_qr_codes?.token) throw new Error(`${asset.asset_id} has no QR token`);
-  const origin = typeof window !== "undefined" ? window.location.origin : ASSET_PUBLIC_ORIGIN;
-  return QRCode.toDataURL(asset.qr_kind === "cwip" ? new URL(`/cwip-qr/${encodeURIComponent(asset.asset_qr_codes.token)}`, resolveAssetPublicOrigin(origin)).href : assetVerificationUrl(origin, asset.asset_qr_codes.token), { width: 600, margin: 1, errorCorrectionLevel: "M" });
+  return QRCode.toDataURL(labelScanText(asset), { width: 600, margin: 1, errorCorrectionLevel: "M" });
 }
 
 function fitPdfLines(pdf: jsPDF, text: string, maxWidth: number, maxLines: number) {

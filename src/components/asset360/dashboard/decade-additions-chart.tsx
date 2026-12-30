@@ -28,7 +28,7 @@ export function DecadeAdditionsChart({ years, noun = 'Assets' }: { years: readon
   const [focused, setFocused] = useState<string | null>(null);
   const focusedRow = data.find(row => row.name === focused);
   if (!data.length) return <p className="py-10 text-center text-sm text-muted-foreground">No dated records in this selection.</p>;
-  return <div role="region" aria-label="Decade additions chart">
+  return <div role="region" aria-label="Year-wise additions chart">
     <div className="h-[320px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 24, left: 4, right: 12 }} accessibilityLayer>
       <defs>{spectrum.map(([light, middle, deep], i) => <linearGradient key={i} id={`${gradientId}-${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={light}/><stop offset="18%" stopColor={middle}/><stop offset="100%" stopColor={deep}/></linearGradient>)}</defs>
       <CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--foreground)' }}/><YAxis width={80} tickFormatter={shortInr} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}/>

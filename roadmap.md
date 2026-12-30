@@ -1,3 +1,9 @@
+# Dashboard and direct-text QR updates
+- [x] Rename Top 20 Equipments and align its report/download wording.
+- [x] Group Asset and CWIP year-wise cards into pre-2000, decade and five-year bars.
+- [x] Encode seven Asset/CWIP details directly in every QR preview and output.
+- [x] Run regression tests and verify the dashboard cards and QR labels in the running app (47 tests passed).
+
 # Positive End book val visibility
 - [x] Filter shared Asset and CWIP reads before pagination and summaries without deleting records.
 - [x] Test positive, zero, negative and missing values, counts, pages and retained scope (26 tests passed).

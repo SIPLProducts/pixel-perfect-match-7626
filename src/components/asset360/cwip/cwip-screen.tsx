@@ -53,7 +53,7 @@ export function CwipScreen({dashboard=false,workspace}:{dashboard?:boolean;works
  {dashboard&&<>
  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"><Tile label="All CWIP" count={summary.data?.total} value={summary.data?.value} code="all" onClick={()=>update({...filters,classes:[]})}/>{groups.filter(g=>g.kind==='classes').map(g=><Tile key={g.code} label={`${g.code} - ${g.label}`} count={g.count} value={g.value} code={g.code} onClick={()=>update({...filters,classes:[g.code]})}/>)}</div>
  <GroupCard title="CWIP ageing" subtitle="Age from Capitalized On (AKTIV) • counts and End book val" kind="ageing" groups={groups} tone="peach"/>
- <Card title="Year-wise additions" subtitle="End book val by Capitalized On decade · labels show CWIP count · tooltip shows each year" tone="violet"><DecadeAdditionsChart noun="CWIP records" years={groups.filter(g=>g.kind==='years').map(g=>({name:g.code,count:g.count,value:g.value}))}/></Card>
+ <Card title="Year-wise additions" subtitle="End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year" tone="violet"><DecadeAdditionsChart noun="CWIP records" years={groups.filter(g=>g.kind==='years').map(g=>({name:g.code,count:g.count,value:g.value}))}/></Card>
  <div className="grid gap-5 md:grid-cols-3"><GroupCard title="Top 20 Plants" subtitle="CWIP by plant" kind="plants" groups={groups} tone="sky"/><GroupCard title="Top 20 Profit Centres" subtitle="CWIP by profit centre" kind="profits" groups={groups} tone="peach"/><GroupCard title="Top 20 Cost Centres" subtitle="CWIP by cost centre" kind="costs" groups={groups} tone="rose"/></div>
  <GroupCard title="Top 20 Suppliers" subtitle="CWIP by supplier • End book val" kind="suppliers" groups={groups} tone="mint"/>
  </>}

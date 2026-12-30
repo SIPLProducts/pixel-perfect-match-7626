@@ -1,4 +1,5 @@
 import { DecadeAdditionsChart } from "./decade-additions-chart";
+import { decadeAdditions } from "@/lib/decade-additions";
 import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
 import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,9 +37,9 @@ export function buildValueInsights(assets: Asset[]) {
     const sections = [
       { title: "Asset class tiles (End book val)", headings: ["Tile", "Assets", "End book val"], rows: [["All assets", assets.length, Math.round(totalValue)], ...tiles.map((t) => [t.name, t.count, Math.round(t.value)])] as Array<Array<string | number>> },
       { title: "Top 20 profit centres", headings: ["Profit centre", "Assets", "End book val"], rows: profit.map((r) => [r.name, r.count, Math.round(r.value)]) },
-      { title: "Top 20 equipments", headings: ["Description", "Asset class name", "Plant", "End book val"], rows: equipment.map((a) => [txt(a, "Asset Description") || a.name, txt(a, "Asset Class Name"), txt(a, "Plant"), Math.round(bookVal(a))]) },
+      { title: "Top 20 assets", headings: ["Description", "Asset class name", "Plant", "End book val"], rows: equipment.map((a) => [txt(a, "Asset Description") || a.name, txt(a, "Asset Class Name"), txt(a, "Plant"), Math.round(bookVal(a))]) },
       { title: "Top 20 cost centres", headings: ["Cost centre", "Assets", "End book val"], rows: cost.map((r) => [r.name, r.count, Math.round(r.value)]) },
-      { title: "Year wise adding", headings: ["Year", "Assets", "End book val"], rows: years.map((r) => [r.name, r.count, Math.round(r.value)]) },
+      { title: "Year wise adding", headings: ["Year", "Assets", "End book val"], rows: decadeAdditions(years).map((r) => [r.name, r.count, Math.round(r.value)]) },
       { title: `Month wise adding ${new Date().getFullYear()}`, headings: ["Month", "Assets", "End book val"], rows: months.map((r) => [r.name, r.count, Math.round(r.value)]) },
     ];
     return { tiles, totalValue, profit, cost, equipmentBars, years, dated, sections };
@@ -53,9 +54,9 @@ export function summaryValueInsights(s: AssetSummary): Insights {
  const sections=[
  {title:"Asset class tiles (End book val)",headings:["Tile","Assets","End book val"],rows:[["All assets",s.total,Math.round(s.totalValue)],...s.tiles.map(t=>[t.name,t.count,Math.round(t.value)])]},
  {title:"Top 20 profit centres",headings:["Profit centre","Assets","End book val"],rows:s.profit.map(r=>[r.name,r.count,Math.round(r.value)])},
- {title:"Top 20 equipments",headings:["Description","Asset class name","Plant","End book val"],rows:s.equipmentBars.map(r=>[r.name,r.details?.find(d=>d[0]==="Asset class name")?.[1]??"",r.details?.find(d=>d[0]==="Plant")?.[1]??"",Math.round(r.value)])},
+ {title:"Top 20 assets",headings:["Description","Asset class name","Plant","End book val"],rows:s.equipmentBars.map(r=>[r.name,r.details?.find(d=>d[0]==="Asset class name")?.[1]??"",r.details?.find(d=>d[0]==="Plant")?.[1]??"",Math.round(r.value)])},
  {title:"Top 20 cost centres",headings:["Cost centre","Assets","End book val"],rows:s.cost.map(r=>[r.name,r.count,Math.round(r.value)])},
- {title:"Year wise adding",headings:["Year","Assets","End book val"],rows:s.years.map(r=>[r.name,r.count,Math.round(r.value)])},
+ {title:"Year wise adding",headings:["Year","Assets","End book val"],rows:decadeAdditions(s.years).map(r=>[r.name,r.count,Math.round(r.value)])},
  {title:`Month wise adding ${new Date().getFullYear()}`,headings:["Month","Assets","End book val"],rows:months.map(r=>[r.name,r.count,Math.round(r.value)])}
  ];
  return {tiles:s.tiles,totalValue:s.totalValue,profit:s.profit,cost:s.cost,equipmentBars:s.equipmentBars.map(r=>({...r,details:r.details??[]})),years:s.years,monthly:s.months,sections};
@@ -127,12 +128,12 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
 
     <section className="grid gap-5 md:grid-cols-3">
       <Card tone="sky" title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
-      <Card tone="peach" title="Top 20 Equipments" subtitle="Assets with the highest End book val">
+      <Card tone="peach" title="Top 20 Assets" subtitle="Assets with the highest End book val">
         <ValueBars data={insights.equipmentBars} gradient="equip" />
       </Card>
       <Card tone="rose" title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} gradient="cost" /></Card>
     </section>
-      <Card tone="violet" title="Year wise adding" subtitle="End book val by Capitalized On decade · labels show asset count · tooltip shows each year"><DecadeAdditionsChart years={insights.years} /></Card>
+      <Card tone="violet" title="Year wise adding" subtitle="End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year"><DecadeAdditionsChart years={insights.years} /></Card>
       <Card tone="mint" title="Month wise adding" subtitle={`Jan–Dec ${year} by Capitalized On · labels show asset count`} action={<Select value={String(year)} onValueChange={(v) => setYear(Number(v))}><SelectTrigger className="h-8 w-[110px]" aria-label="Month wise year"><SelectValue /></SelectTrigger><SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={months} spectrum={monthSpectrum} highlight={year === now.getFullYear() ? now.getMonth() : undefined} /></Card>
   </>;
 }
