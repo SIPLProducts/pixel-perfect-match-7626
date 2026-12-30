@@ -414,6 +414,13 @@
       "when": 1798467731601,
       "tag": "0058_cwip_in95_class_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798629189245,
+      "tag": "0059_positive_end_book_value_visibility",
+      "breakpoints": true
     }
   ]
 }

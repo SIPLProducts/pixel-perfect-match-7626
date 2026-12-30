@@ -14,12 +14,29 @@ before(async()=>{
  await db.exec('CREATE TABLE assets(organization_id uuid,asset_register_snapshot jsonb);');
  await db.exec(await readFile(new URL('../../drizzle/migrations/0057_cwip_scope_parity_and_user_choices.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../../drizzle/migrations/0058_cwip_in95_class_scope.sql',import.meta.url),'utf8'));
+ await db.exec((await readFile(new URL('../../drizzle/migrations/0059_positive_end_book_value_visibility.sql',import.meta.url),'utf8')).split('--> statement-breakpoint')[1]!);
  await db.exec(`INSERT INTO organizations VALUES('${org}'),('${other}');INSERT INTO user_roles VALUES('${org}','${user}','admin',true,null);INSERT INTO profiles VALUES('${user}','{}');SELECT set_config('test.user','${user}',false);SET ROLE authenticated;`);
 },{timeout:20000});after(()=>db.close());
 test('CWIP inserts and then updates the same identity without duplicate assets',async()=>{assert.equal((await sync([row])).inserted,1);assert.equal((await sync([row])).skipped,1);assert.equal((await sync([{...row,BTR17:200}])).updated,1);assert.equal((await read()).total,1);assert.equal((await read()).value,200);});
 test('CWIP summary, filter and paged table use all matching rows',async()=>{await sync([{...row,ANLN1:'95000010',WERKS:'1400',BTR17:300},{...row,ANLN1:'95000011',ZASSET_STAT:'Inactive',BTR17:400}]);const s=await read({status:['active']});assert.equal(s.total,2);assert.equal(s.value,500);assert.equal(s.groups.find((g:any)=>g.kind==='ageing'&&g.code==='5+ yrs').count,2);const p=await read({status:['active']},'page',1,1);assert.equal(p.total,2);assert.equal(p.rows.length,1);assert.equal((await read({plants:['1400']})).value,300);});
 test('CWIP sidebar counts all accessible statuses while reading only one row',async()=>{const request=cwipSidebarRequest();const result=await read(request.filters,request.mode,request.offset,request.limit);assert.equal(result.total,3);assert.equal(result.rows.length,1);assert.equal((await read({status:['active']})).total,2);});
 test('CWIP code groups do not split when SAP names vary and unchanged sync refreshes its timestamp',async()=>{await sync([{...row,ANLN1:'95000010',WERKS:'1400',ASSTYP_DESC:'CWIP alternate spelling',BTR17:300}]);const s=await read({status:['active']});assert.equal(s.groups.filter((g:any)=>g.kind==='classes').length,1);await db.exec(`RESET ROLE;UPDATE cwip_assets SET synced_at='2000-01-01' WHERE organization_id='${org}';SET ROLE authenticated;`);assert.equal((await sync([{...row,BTR17:200}])).skipped,1);assert.ok((await read()).lastSyncedAt>'2000-01-01');});
+test('CWIP Dashboard and CWIP omit nonpositive values while sync retains their rows and QR tokens',async()=>{
+ const numbers=['VALUE-ZERO','VALUE-NEGATIVE','VALUE-POSITIVE'];
+ await sync(numbers.map((ANLN1,i)=>({...row,ANLN1,BTR17:[0,-10,0.01][i],WERKS:'VALUE-PLANT'})));
+ try {
+  const summary=await read({plants:['VALUE-PLANT']});assert.equal(summary.total,1);assert.equal(summary.value,0.01);
+  assert.equal(summary.groups.find((g:any)=>g.kind==='ageing').count,1);
+  const page=await read({plants:['VALUE-PLANT']},'page',0,1);assert.equal(page.total,1);assert.equal(page.rows[0].asset_number,'VALUE-POSITIVE');
+  assert.equal((await read({plants:['VALUE-PLANT']},'page',1,1)).rows.length,0);
+  const qrPage=(await db.query<{value:any}>("SELECT cwip_qr_page_data($1,0,100) value",[{plants:['VALUE-PLANT']}])).rows[0]!.value;
+  assert.equal(qrPage.rows.length,1);assert.equal(qrPage.rows[0].end_book_value,0.01);
+  assert.equal((await read({plants:['VALUE-PLANT']},'options')).groups.find((g:any)=>g.kind==='plants').count,1);
+  const nav=cwipSidebarRequest();assert.equal((await read(nav.filters,nav.mode,nav.offset,nav.limit)).total,4);
+  await db.exec('RESET ROLE');const saved=await db.query<{end_book_value:number;qr_token:string}>('SELECT end_book_value,qr_token FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);
+  assert.equal(saved.rows.length,3);assert.ok(saved.rows.every(r=>r.qr_token));assert.ok(saved.rows.some(r=>r.end_book_value===0));assert.ok(saved.rows.some(r=>r.end_book_value===-10));
+ } finally {await db.exec('RESET ROLE');await db.query('DELETE FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);await db.exec('SET ROLE authenticated');}
+});
 test('CWIP never accepts non-IN95 records or writes another workspace',async()=>{await assert.rejects(sync([{...row,ANLKL:'IN2000'}]),/Invalid IN95/);await assert.rejects(sync([row],other),/CWIP edit access required/);});
 test('CWIP reads enforce plant/profit/class scope at database boundary',async()=>{await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{"user_details":{"plant_codes":["1600"],"profit_centres":["P1"],"asset_classes":["IN9500"]}}';SET ROLE authenticated;`);assert.equal((await read({status:['active']})).total,1);assert.equal((await read({status:['active']})).value,200);const nav=cwipSidebarRequest();assert.equal((await read(nav.filters,nav.mode,nav.offset,nav.limit)).total,2);assert.equal((await read({},'options')).groups.filter((g:any)=>g.kind==='plants').length,1);await db.exec(`RESET ROLE;UPDATE profiles SET preferences='{}';SET ROLE authenticated;`);});
 test('viewer CWIP scope treats null, missing and blank arrays like Assets and honours legacy restrictions',async()=>{
