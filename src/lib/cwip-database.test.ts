@@ -34,7 +34,7 @@ test('CWIP Dashboard and CWIP omit nonpositive values while sync retains their r
   assert.equal((await read({plants:['VALUE-PLANT']},'options')).groups.find((g:any)=>g.kind==='plants').count,1);
   const nav=cwipSidebarRequest();assert.equal((await read(nav.filters,nav.mode,nav.offset,nav.limit)).total,4);
   await db.exec('RESET ROLE');const saved=await db.query<{end_book_value:number;qr_token:string}>('SELECT end_book_value,qr_token FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);
-  assert.equal(saved.rows.length,3);assert.ok(saved.rows.every(r=>r.qr_token));assert.ok(saved.rows.some(r=>r.end_book_value===0));assert.ok(saved.rows.some(r=>r.end_book_value===-10));
+  assert.equal(saved.rows.length,3);assert.ok(saved.rows.every(r=>r.qr_token));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===-10));
  } finally {await db.exec('RESET ROLE');await db.query('DELETE FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);await db.exec('SET ROLE authenticated');}
 });
 test('CWIP never accepts non-IN95 records or writes another workspace',async()=>{await assert.rejects(sync([{...row,ANLKL:'IN2000'}]),/Invalid IN95/);await assert.rejects(sync([row],other),/CWIP edit access required/);});

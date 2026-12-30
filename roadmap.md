@@ -1,7 +1,7 @@
 # Positive End book val visibility
-- [ ] Filter shared Asset and CWIP reads before pagination and summaries without deleting records.
-- [ ] Test positive, zero, negative and missing values, counts, pages and retained scope.
-- [ ] Verify application checks and document Quality/Production SQL deployment.
+- [x] Filter shared Asset and CWIP reads before pagination and summaries without deleting records.
+- [x] Test positive, zero, negative and missing values, counts, pages and retained scope (26 tests passed).
+- [x] Verify application checks and document Quality/Production SQL deployment; all four running screens checked as the affected user.
 
 # Completed: IN95 scope for every permitted role
 - [x] Apply IN95-only CWIP class scope while preserving Plants, Profit centres and screen permissions.
