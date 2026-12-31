@@ -45,7 +45,7 @@ export function Locations({ data }: { data: WorkspaceData }) {
   const blocker = toggling && toggling.status !== "inactive" ? deactivationBlocker(toggling.id, data.locations, openDestinations) : null;
 
   return <div className="overflow-hidden rounded-lg border border-glass-border bg-glass soft-enter">
-    <div className="flex flex-col gap-3 border-b border-glass-border p-4 sm:flex-row sm:items-center">
+    <div className="compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search locations" className="h-10 bg-glass-strong pl-9" placeholder="Search code, name, type or parent…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40 bg-glass-strong" aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>
       {canManage && <Button variant="hero" onClick={() => setEditing("new")}><Plus />Add location</Button>}

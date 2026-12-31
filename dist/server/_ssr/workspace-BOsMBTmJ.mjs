@@ -43,7 +43,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-CO3s6EN5.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-BOsMBTmJ.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_lib = /* @__PURE__ */ __toESM(require_lib());
@@ -1082,7 +1082,7 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 		"aria-label": "Year-wise additions chart",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "h-[320px]",
+				className: "h-[220px]",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
 					width: "100%",
 					height: "100%",
@@ -1173,11 +1173,11 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "mt-2 flex flex-wrap justify-center gap-2",
+				className: "mt-1 flex flex-wrap justify-center gap-1",
 				children: data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					"aria-label": `${row.name} yearly breakdown`,
-					className: "rounded-lg border border-border bg-background/50 px-3 py-1.5 text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring",
+					className: "rounded-lg border border-border bg-background/50 px-2 py-1 text-[10px] tabular-nums focus-visible:outline-2 focus-visible:outline-ring",
 					onMouseEnter: () => setFocused(row.name),
 					onMouseLeave: () => setFocused(null),
 					onFocus: () => setFocused(row.name),
@@ -1436,23 +1436,23 @@ var cardEdges = {
 function Card({ title, subtitle, children, action, tone = "sky" }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		"data-pdf-card": true,
-		className: "relative h-full min-w-0 rounded-2xl border shadow-sm transition hover:z-20 hover:shadow-lg",
+		className: "insight-card relative h-full min-w-0 rounded-xl border shadow-sm transition hover:z-20 hover:shadow-lg",
 		style: {
 			background: cardWashes[tone],
 			borderColor: cardEdges[tone]
 		},
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "p-5",
+			className: "p-3",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-start justify-between gap-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "inline-block border-b-2 pb-1 font-display text-base font-bold tracking-tight",
+						className: "inline-block border-b-2 pb-1 font-display text-sm font-bold tracking-tight",
 						style: { borderColor: cardEdges[tone] },
 						children: title
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "mt-1 text-xs text-muted-foreground",
+						className: "mt-1 text-[11px] text-muted-foreground",
 						children: subtitle
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
@@ -1460,7 +1460,7 @@ function Card({ title, subtitle, children, action, tone = "sky" }) {
 					children: action
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "mt-4",
+				className: "mt-2",
 				children
 			})]
 		})
@@ -1526,12 +1526,12 @@ function BarTip({ active, payload }) {
 	});
 }
 function ValueBars({ data, gradient, spectrum, highlight }) {
-	if (!data.length || data.every((d) => !d.value && !d.count)) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+	if (!data.length || !spectrum && data.every((d) => !d.value && !d.count)) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 		className: "py-10 text-center text-sm text-muted-foreground",
 		children: "No data yet"
 	});
 	if (spectrum) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "h-[280px]",
+		className: "h-[220px]",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
 			width: "100%",
 			height: "100%",
@@ -1549,14 +1549,15 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(XAxis, {
 						dataKey: "name",
+						interval: 0,
 						tick: {
-							fontSize: 11,
+							fontSize: 10,
 							fill: "var(--foreground)"
 						}
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(YAxis, {
 						tickFormatter: shortInr,
-						width: 80,
+						width: 60,
 						tick: {
 							fontSize: 11,
 							fill: "var(--muted-foreground)"
@@ -1604,7 +1605,7 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 	});
 	const max = Math.max(...data.map((d) => d.value), 1);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-		className: "space-y-2.5",
+		className: "space-y-1.5",
 		children: data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
 			className: "group/bar relative",
 			children: [
@@ -1620,7 +1621,7 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "h-4 overflow-hidden rounded-full border border-white/70 shadow-[inset_0_1px_3px_rgba(0,0,0,0.08)]",
+					className: "h-3 overflow-hidden rounded-full border border-white/70 shadow-[inset_0_1px_3px_rgba(0,0,0,0.08)]",
 					style: { background: "color-mix(in oklab, white 75%, transparent)" },
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "h-full rounded-full transition-all",
@@ -1644,14 +1645,7 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 }
 function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTile }) {
 	const sameAs = (codes) => codes.length > 0 && codes.length === selected.length && codes.every((c) => selected.includes(c));
-	const now = /* @__PURE__ */ new Date();
-	const [year, setYear] = (0, import_react.useState)(now.getFullYear());
-	const yearOptions = [.../* @__PURE__ */ new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
-	const months = (0, import_react.useMemo)(() => insights.monthly ? summaryMonths({ months: insights.monthly }, year) : addedByMonth(insights.dated ?? [], year), [
-		insights.dated,
-		insights.monthly,
-		year
-	]);
+	const yearOptions = [.../* @__PURE__ */ new Set([(/* @__PURE__ */ new Date()).getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
 	const tiles = detailTile ? [{
 		name: detailTile,
 		count: total,
@@ -1667,7 +1661,9 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
 			"data-pdf-card": true,
 			"aria-label": "Asset class tiles",
-			className: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5",
+			className: "dashboard-tiles grid grid-cols-2 gap-2",
+			style: { "--tile-columns": Math.max(1, Math.ceil(tiles.length / 2)) },
+			"data-single": tiles.length === 1,
 			children: tiles.map((t, i) => {
 				const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
 				const tone = i === 0 ? "var(--primary)" : classTone(t.name);
@@ -1677,7 +1673,7 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 					disabled: i > 0 && !t.codes.length,
 					onClick: () => onSelect(i === 0 ? [] : t.codes, t.name),
 					title: full.format(t.value),
-					className: `group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`,
+					className: `group relative min-w-0 overflow-hidden dashboard-tile rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`,
 					style: {
 						background: `linear-gradient(135deg, color-mix(in oklab, ${tone} 20%, var(--card)) 0%, color-mix(in oklab, ${tone} 6%, var(--card)) 100%)`,
 						borderColor: active ? "var(--primary)" : `color-mix(in oklab, ${tone} 40%, transparent)`
@@ -1688,27 +1684,30 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 							style: { background: tone }
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex min-h-14 flex-col-reverse items-start justify-between gap-2 xl:min-h-10 xl:flex-row",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "min-w-0 text-xs font-semibold uppercase leading-tight text-foreground/80",
-								children: t.name
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "grid size-8 shrink-0 place-items-center rounded-lg",
-								style: {
-									background: `color-mix(in oklab, ${tone} 22%, var(--card))`,
-									color: tone,
-									boxShadow: `0 4px 12px -4px color-mix(in oklab, ${tone} 50%, transparent)`
-								},
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-4" })
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-2 font-display text-2xl font-bold tabular-nums text-foreground",
-							children: t.count.toLocaleString("en-IN")
+							className: "dashboard-tile-top",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "grid size-5 shrink-0 place-items-center rounded-md",
+									style: {
+										background: `color-mix(in oklab, ${tone} 22%, var(--card))`,
+										color: tone
+									},
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-3.5" })
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "dashboard-tile-label",
+									children: t.name
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "dashboard-tile-count",
+									children: t.count.toLocaleString("en-IN")
+								})
+							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "mt-0.5 flex items-center gap-1 text-sm font-semibold tabular-nums text-foreground/80",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(IndianRupee, { className: "size-3.5" }), shortInr(t.value).replace("₹", "")]
+							className: "dashboard-tile-amount",
+							title: full.format(t.value),
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(IndianRupee, { className: "size-3 shrink-0" }), shortInr(t.value).replace("₹", "")]
 						})
 					]
 				}, t.name);
@@ -1716,7 +1715,7 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 			"data-pdf-card": true,
-			className: "grid gap-5 md:grid-cols-3",
+			className: "grid gap-3 md:grid-cols-3",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
 					tone: "sky",
@@ -1747,35 +1746,58 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 				})
 			]
 		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
-			tone: "violet",
-			title: "Year wise adding",
-			subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, { years: insights.years })
-		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
-			tone: "mint",
-			title: "Month wise adding",
-			subtitle: `Jan–Dec ${year} by Capitalized On · labels show asset count`,
-			action: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
-				value: String(year),
-				onValueChange: (v) => setYear(Number(v)),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectTrigger, {
-					className: "h-8 w-[110px]",
-					"aria-label": "Month wise year",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectValue, {})
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContent, { children: yearOptions.map((y) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-					value: String(y),
-					children: y
-				}, y)) })]
-			}),
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ValueBars, {
-				data: months,
-				spectrum: monthSpectrum,
-				highlight: year === now.getFullYear() ? now.getMonth() : void 0
-			})
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+			className: "dashboard-additions grid gap-3 md:grid-cols-2",
+			"aria-label": "Year and month additions",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
+				tone: "violet",
+				title: "Year wise adding",
+				subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, { years: insights.years })
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAdditionsCard, {
+				months: insights.monthly ?? yearOptions.flatMap((y) => addedByMonth(insights.dated ?? [], y).map((m, i) => ({
+					key: `${y}-${String(i + 1).padStart(2, "0")}`,
+					count: m.count,
+					value: m.value
+				}))),
+				years: yearOptions,
+				title: "Month wise adding",
+				noun: "Assets"
+			})]
 		})
 	] });
+}
+/** Shared monthly summary presentation for both dashboards; never uses the visible table page. */
+function MonthlyAdditionsCard({ months, years, title = "Month-wise additions", noun = "CWIP records" }) {
+	const now = /* @__PURE__ */ new Date();
+	const [year, setYear] = (0, import_react.useState)(now.getFullYear());
+	const options = [.../* @__PURE__ */ new Set([now.getFullYear(), ...years])].filter(Number.isFinite).sort((a, b) => b - a);
+	const rows = summaryMonths({ months }, year).map((row) => ({
+		...row,
+		details: [[noun, row.count.toLocaleString("en-IN")]]
+	}));
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
+		tone: "mint",
+		title,
+		subtitle: `Jan–Dec ${year} by Capitalized On · labels show record count`,
+		action: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
+			value: String(year),
+			onValueChange: (v) => setYear(Number(v)),
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectTrigger, {
+				className: "h-7 w-[90px] text-xs",
+				"aria-label": "Month wise year",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectValue, {})
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContent, { children: options.map((y) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
+				value: String(y),
+				children: y
+			}, y)) })]
+		}),
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ValueBars, {
+			data: rows,
+			spectrum: monthSpectrum,
+			highlight: year === now.getFullYear() ? now.getMonth() : void 0
+		})
+	});
 }
 var currency = new Intl.NumberFormat("en-IN", {
 	style: "currency",
@@ -1962,7 +1984,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 	}
 	const error = rows.error ?? summary.error ?? options.error;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5 soft-enter",
+		className: "space-y-3 soft-enter",
 		children: [
 			dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3",
@@ -2010,7 +2032,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: mutation.isPending ? "animate-spin" : "" }), mutation.isPending ? "Syncing CWIP…" : "Sync CWIP"]
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "glass-panel grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-5",
+				className: "glass-panel compact-filter-card compact-filter-row rounded-xl p-3",
 				children: [[
 					"plants",
 					"profits",
@@ -2071,13 +2093,15 @@ function CwipScreen({ dashboard = false, workspace }) {
 			}),
 			dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				ref: cards,
-				className: "space-y-5",
+				className: "space-y-3",
 				"aria-label": "Dashboard cards",
 				"aria-busy": summary.isPending,
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						"data-pdf-card": true,
-						className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-5",
+						className: "dashboard-tiles grid grid-cols-2 gap-2",
+						"data-single": !!tile,
+						style: { "--tile-columns": tile ? 1 : Math.max(1, Math.ceil((1 + groups.filter((g) => g.kind === "classes").length) / 2)) },
 						children: !tile ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tile, {
 							label: "All CWIP",
 							count: summary.data?.total,
@@ -2119,22 +2143,33 @@ function CwipScreen({ dashboard = false, workspace }) {
 						groups,
 						tone: "peach"
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
-						title: "Year-wise additions",
-						subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
-						tone: "violet",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, {
-							noun: "CWIP records",
-							years: groups.filter((g) => g.kind === "years").map((g) => ({
-								name: g.code,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+						className: "dashboard-additions grid gap-3 md:grid-cols-2",
+						"aria-label": "Year and month additions",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
+							title: "Year-wise additions",
+							subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
+							tone: "violet",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, {
+								noun: "CWIP records",
+								years: groups.filter((g) => g.kind === "years").map((g) => ({
+									name: g.code,
+									count: g.count,
+									value: g.value
+								}))
+							})
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAdditionsCard, {
+							months: groups.filter((g) => g.kind === "months").map((g) => ({
+								key: g.code,
 								count: g.count,
 								value: g.value
-							}))
-						})
+							})),
+							years: groups.filter((g) => g.kind === "years").map((g) => Number(g.code))
+						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						"data-pdf-card": true,
-						className: "grid gap-5 md:grid-cols-3",
+						className: "grid gap-3 md:grid-cols-3",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GroupCard, {
 								title: "Top 20 Plants",
@@ -2172,7 +2207,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 				className: "glass-panel overflow-hidden rounded-2xl",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center justify-between gap-3 border-b border-border p-4",
+						className: "compact-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-border p-3",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 							className: "font-display font-bold",
 							children: dashboard ? "CWIP details" : "Get IN95 series (CWIP)"
@@ -2390,26 +2425,29 @@ function Tile({ label, count, value, code, onClick }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 		type: "button",
 		onClick,
-		className: "rounded-2xl border p-5 text-left shadow-sm transition hover:shadow-lg",
+		className: "dashboard-tile min-w-0 rounded-xl border p-2 text-left shadow-sm transition hover:shadow-lg",
 		style: {
 			background: `linear-gradient(135deg,color-mix(in oklab, ${tone(code)} 16%, var(--card)),var(--card))`,
 			borderColor: `${tone(code)}55`
 		},
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boxes, { className: "mb-3 size-5 text-primary" }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "text-xs font-semibold",
-				children: label
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-2 text-2xl font-bold tabular-nums",
-				children: count?.toLocaleString("en-IN") ?? "—"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-1 text-sm font-semibold text-primary",
-				children: value === void 0 ? "—" : currency.format(value)
-			})
-		]
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "dashboard-tile-top",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boxes, { className: "size-4 shrink-0 text-primary" }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "dashboard-tile-label",
+					children: label
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "dashboard-tile-count",
+					children: count?.toLocaleString("en-IN") ?? "—"
+				})
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "dashboard-tile-amount text-primary",
+			title: value === void 0 ? "—" : currency.format(value),
+			children: value === void 0 ? "—" : shortInr(value)
+		})]
 	});
 }
 function GroupCard({ title, subtitle, kind, groups, tone: cardTone }) {
@@ -2438,7 +2476,7 @@ function GroupCard({ title, subtitle, kind, groups, tone: cardTone }) {
 		tone: cardTone,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			"aria-label": title,
-			className: "space-y-3",
+			className: "space-y-1.5",
 			children: [rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				title: `${r.code} ${r.label} • ${r.count} records • ${currency.format(r.value)}`,
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -2453,7 +2491,7 @@ function GroupCard({ title, subtitle, kind, groups, tone: cardTone }) {
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center gap-3",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "h-4 flex-1 rounded-full bg-background/60",
+						className: "h-3 flex-1 rounded-full bg-background/60",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "h-full rounded-full shadow-sm",
 							style: {
@@ -2670,9 +2708,9 @@ function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenC
 		className: "space-y-4 soft-enter",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 			"aria-label": "Asset filters",
-			className: "rounded-xl border border-glass-border bg-glass p-4 shadow-sm",
+			className: "compact-filter-card rounded-xl border border-glass-border bg-glass p-4 shadow-sm",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center gap-3",
+				className: "compact-toolbar flex flex-wrap items-center gap-2",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative min-w-64 flex-1",
@@ -2744,7 +2782,7 @@ function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenC
 					})
 				]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4",
+				className: "compact-filter-row mt-2",
 				children: [PRIMARY.map(filterFor), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MultiSelectFilter, {
 					label: "Status",
 					options: statusOptions,
@@ -4120,7 +4158,7 @@ function ServiceRequests({ data }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid grid-cols-2 gap-3 xl:grid-cols-4",
 				children: metrics.map(({ label, value, icon: Icon, tone }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-					className: "glass-panel flex min-w-0 items-start justify-between gap-2 rounded-lg p-4 sm:p-5",
+					className: "workspace-summary-card glass-panel rounded-lg",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-xs font-semibold text-muted-foreground",
 						children: label
@@ -4134,7 +4172,7 @@ function ServiceRequests({ data }) {
 				}, label))
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "space-y-4 border-y border-border py-5",
+				className: "compact-filter-card space-y-2 border-y border-border py-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center gap-3",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -4176,7 +4214,7 @@ function ServiceRequests({ data }) {
 						]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "grid grid-cols-2 items-end gap-3 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]",
+					className: "compact-filter-row items-end",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RequestFilter, {
 							label: "Request status",
@@ -5097,7 +5135,7 @@ function Transfers({ data }) {
 						icon: History
 					}
 				].map(({ label, value, icon: Icon }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-					className: "glass-panel flex min-w-0 justify-between gap-2 rounded-lg p-4",
+					className: "workspace-summary-card glass-panel rounded-lg",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-xs font-semibold text-muted-foreground",
 						children: label
@@ -5108,7 +5146,7 @@ function Transfers({ data }) {
 				}, label))
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "space-y-4 border-y border-border py-5",
+				className: "compact-filter-card space-y-2 border-y border-border py-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex flex-wrap gap-3",
 					children: [
@@ -5143,7 +5181,7 @@ function Transfers({ data }) {
 						})
 					]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+					className: "compact-filter-row",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Filter$1, {
 							label: "Transfer status",
@@ -5542,7 +5580,7 @@ function Categories({ data }) {
 		className: "overflow-hidden rounded-lg border border-glass-border bg-glass soft-enter",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-3 border-b border-glass-border p-4 sm:flex-row sm:items-center",
+				className: "compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative flex-1",
@@ -6249,7 +6287,7 @@ function UsersAccess({ assets = [] }) {
 				["Invited", counts.invited],
 				["Deactivated", counts.deactivated]
 			].map(([label, value]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "glass-panel rounded-2xl p-4",
+				className: "workspace-summary-card workspace-summary-text glass-panel rounded-xl",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-xs font-medium uppercase tracking-wider text-muted-foreground",
 					children: label
@@ -6382,7 +6420,7 @@ function UsersTab({ editable, users, callerId, assignable, customRoles, workspac
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center",
+				className: "compact-filter-card compact-filter-row border-b p-3",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative flex-1",
@@ -7198,7 +7236,7 @@ function Locations({ data }) {
 		className: "overflow-hidden rounded-lg border border-glass-border bg-glass soft-enter",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-3 border-b border-glass-border p-4 sm:flex-row sm:items-center",
+				className: "compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative flex-1",
@@ -7600,7 +7638,7 @@ function Employees({ data }) {
 		className: "overflow-hidden rounded-lg border border-glass-border bg-glass soft-enter",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-3 border-b border-glass-border p-4 sm:flex-row sm:items-center",
+				className: "compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative flex-1",
@@ -8179,7 +8217,7 @@ function Reports({ data }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-5 soft-enter",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-			className: "glass-panel rounded-2xl p-4 sm:p-5",
+			className: "glass-panel compact-filter-card rounded-xl p-3",
 			"aria-label": "Report filters",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-center justify-between gap-3",
@@ -8197,7 +8235,7 @@ function Reports({ data }) {
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "size-4" }), "Reset"]
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5",
+				className: "compact-filter-row mt-2",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
 						value: category,
@@ -8260,7 +8298,7 @@ function Reports({ data }) {
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			className: "grid gap-5 md:grid-cols-2 xl:grid-cols-3",
 			children: cards.map(({ table, file, description, icon: Icon, tone, extra }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "glass-panel flex flex-col rounded-2xl p-5",
+				className: "workspace-report-card glass-panel flex flex-col rounded-xl p-3",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex items-start justify-between",
@@ -8474,7 +8512,7 @@ function AuditTrail({ data }) {
 		to
 	]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "glass-panel rounded-2xl p-5 soft-enter",
+		className: "glass-panel rounded-xl p-3 soft-enter",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
@@ -8495,7 +8533,7 @@ function AuditTrail({ data }) {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]",
+				className: "compact-filter-row mt-2",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative",
@@ -8639,14 +8677,14 @@ function DashboardAssetTable({ assets: all, onAsset, organization = "Organizatio
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-linear-to-r from-primary to-accent" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center justify-between gap-3 p-5 pb-3",
+				className: "compact-toolbar flex flex-wrap items-center justify-between gap-2 p-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "font-display text-base font-bold tracking-tight",
+						className: "font-display text-sm font-bold tracking-tight",
 						children: "Asset details"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-						className: "mt-0.5 text-xs text-muted-foreground",
+						className: "mt-0.5 text-[11px] text-muted-foreground",
 						children: [
 							total?.toLocaleString("en-IN") ?? "—",
 							" assets matching the Dashboard filters",
@@ -8858,7 +8896,7 @@ function Dashboard({ data, onAsset }) {
 		}
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5 soft-enter",
+		className: "space-y-3 soft-enter",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3",
@@ -8891,7 +8929,7 @@ function Dashboard({ data, onAsset }) {
 				})]
 			}),
 			!search.dashTile && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-				className: "glass-panel p-4 sm:p-5",
+				className: "glass-panel compact-filter-card p-3",
 				"aria-label": "Asset Dashboard filters",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center justify-between gap-3",
@@ -8912,7 +8950,7 @@ function Dashboard({ data, onAsset }) {
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, {}), "Reset"]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4",
+					className: "compact-filter-row mt-2",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MultiSelectFilter, {
 							value: base.types,
@@ -8965,7 +9003,7 @@ function Dashboard({ data, onAsset }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				ref: cards,
-				className: "space-y-5",
+				className: "space-y-3",
 				"aria-label": "Dashboard cards",
 				"aria-busy": summary.isPending,
 				children: summary.data && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ValueInsights, {
@@ -10556,7 +10594,7 @@ function ApiList({ endpoints, onEdit }) {
 		className: "glass-panel mt-4 overflow-hidden rounded-2xl",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-3 border-b border-glass-border p-4 lg:flex-row lg:items-center",
+				className: "compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Badge, {
 						variant: "outline",
@@ -11365,10 +11403,10 @@ function Workspace({ carPage = false, initialScreen = "dashboard" }) {
 							setActive("assets");
 						}
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-						className: "mx-auto max-w-[1600px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10",
+						className: "workspace-compact mx-auto max-w-[1600px] px-4 pb-24 pt-3 sm:px-5 lg:px-6 lg:pb-8",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+								className: "workspace-heading mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 										className: "mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary",

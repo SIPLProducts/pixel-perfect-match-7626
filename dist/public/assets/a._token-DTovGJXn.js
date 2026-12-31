@@ -1,0 +1,1 @@
+import{t as e}from"./a._token-Dgn8gn4d.js";export{e as errorComponent};

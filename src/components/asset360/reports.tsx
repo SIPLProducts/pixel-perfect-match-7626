@@ -59,9 +59,9 @@ export function Reports({ data }: { data: WorkspaceData }) {
   ];
 
   return <div className="space-y-5 soft-enter">
-    <section className="glass-panel rounded-2xl p-4 sm:p-5" aria-label="Report filters">
+    <section className="glass-panel compact-filter-card rounded-xl p-3" aria-label="Report filters">
       <div className="flex items-center justify-between gap-3"><div><h2 className="font-display text-sm font-bold">Report filters</h2><p className="text-xs text-muted-foreground">{choices.data?.total.toLocaleString("en-IN")??"—"} accessible assets. Filters and dates apply to downloads.</p></div><Button variant="ghost" size="sm" onClick={reset} disabled={!hasFilters}><X className="size-4" />Reset</Button></div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="compact-filter-row mt-2">
         <Select value={category} onValueChange={setCategory}><SelectTrigger aria-label="Filter by category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{data.categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select>
         <Select value={location} onValueChange={setLocation}><SelectTrigger aria-label="Filter by location"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All locations</SelectItem>{data.locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
         <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{pretty(s)}</SelectItem>)}</SelectContent></Select>
@@ -69,7 +69,7 @@ export function Reports({ data }: { data: WorkspaceData }) {
         <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
       </div>
     </section>
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{cards.map(({ table, file, description, icon: Icon, tone, extra }) => <div key={file} className="glass-panel flex flex-col rounded-2xl p-5">
+    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{cards.map(({ table, file, description, icon: Icon, tone, extra }) => <div key={file} className="workspace-report-card glass-panel flex flex-col rounded-xl p-3">
       <div className="flex items-start justify-between"><div className={`grid size-10 place-items-center rounded-xl ${toneClass[tone]}`}><Icon className="size-5" /></div><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">{table.title==="Asset register"&&!hasFilters?choices.data?.total.toLocaleString("en-IN")??"—":"Filtered"} rows</span></div>
       <h2 className="mt-4 font-display font-bold">{table.title}</h2><p className="mt-1 flex-1 text-sm text-muted-foreground">{description}</p>{extra}
       <div className="mt-5 flex gap-2"><Button size="sm" disabled={busy || choices.isPending} onClick={() => void run(table, file, "xlsx")}><FileSpreadsheet className="size-4" />{busy?"Preparing…":"Excel"}</Button><Button size="sm" variant="outline" disabled={busy || choices.isPending} onClick={() => void run(table, file, "csv")}><Download className="size-4" />CSV</Button></div>

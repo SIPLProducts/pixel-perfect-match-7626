@@ -1,7 +1,7 @@
 import { DecadeAdditionsChart } from "./decade-additions-chart";
 import { decadeAdditions } from "@/lib/decade-additions";
 import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { Building2, Car, Code2, Cog, Factory, Fuel, Hammer, Laptop, Layers, Printer, Scale, Sofa, Shapes, IndianRupee } from "lucide-react";
@@ -72,7 +72,7 @@ const cardWashes: Record<string, string> = {
 const cardEdges: Record<string, string> = { sky: "#7DD3FC", peach: "#FDBA74", rose: "#F9A8D4", violet: "#A5B4FC", mint: "#5EEAD4" };
 
 export function Card({ title, subtitle, children, action, tone = "sky" }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode; tone?: keyof typeof cardWashes }) {
-  return <div data-pdf-card className="relative h-full min-w-0 rounded-2xl border shadow-sm transition hover:z-20 hover:shadow-lg" style={{ background: cardWashes[tone], borderColor: cardEdges[tone] }}><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="inline-block border-b-2 pb-1 font-display text-base font-bold tracking-tight" style={{ borderColor: cardEdges[tone] }}>{title}</h2><p className="mt-1 text-xs text-muted-foreground">{subtitle}</p></div><span data-pdf-exclude>{action}</span></div><div className="mt-4">{children}</div></div></div>;
+  return <div data-pdf-card className="insight-card relative h-full min-w-0 rounded-xl border shadow-sm transition hover:z-20 hover:shadow-lg" style={{ background: cardWashes[tone], borderColor: cardEdges[tone] }}><div className="p-3"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="inline-block border-b-2 pb-1 font-display text-sm font-bold tracking-tight" style={{ borderColor: cardEdges[tone] }}>{title}</h2><p className="mt-1 text-[11px] text-muted-foreground">{subtitle}</p></div><span data-pdf-exclude>{action}</span></div><div className="mt-2">{children}</div></div></div>;
 }
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
@@ -92,13 +92,13 @@ function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ paylo
 }
 
 function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gradient?: keyof typeof gradients; spectrum?: string[]; highlight?: number | undefined }) {
-  if (!data.length || data.every((d) => !d.value && !d.count)) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
-  if (spectrum) return <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={80} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+  if (!data.length || (!spectrum && data.every((d) => !d.value && !d.count))) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
+  if (spectrum) return <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" interval={0} tick={{ fontSize: 10, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={60} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
     <Bar dataKey="value" radius={[10, 10, 3, 3]} maxBarSize={44}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} fillOpacity={0.85} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
   const max = Math.max(...data.map((d) => d.value), 1);
-  return <ul className="space-y-2.5">{data.map((d, i) => <li key={`${d.name}-${i}`} className="group/bar relative">
+  return <ul className="space-y-1.5">{data.map((d, i) => <li key={`${d.name}-${i}`} className="group/bar relative">
     <div className="mb-1 flex items-baseline justify-between gap-3 text-xs"><span className="min-w-0 truncate font-semibold text-foreground" title={d.name}>{d.name}</span><span className="shrink-0 font-bold tabular-nums text-foreground">{shortInr(d.value)}</span></div>
-    <div className="h-4 overflow-hidden rounded-full border border-white/70 shadow-[inset_0_1px_3px_rgba(0,0,0,0.08)]" style={{ background: "color-mix(in oklab, white 75%, transparent)" }}><div className="h-full rounded-full transition-all" style={{ width: `${Math.max(4, (d.value / max) * 100)}%`, background: `linear-gradient(180deg, color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, white) 0%, ${pillColors[i % pillColors.length]} 70%)`, boxShadow: `0 2px 6px -1px color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, transparent), inset 0 1px 0 rgba(255,255,255,0.5)` }} /></div>
+    <div className="h-3 overflow-hidden rounded-full border border-white/70 shadow-[inset_0_1px_3px_rgba(0,0,0,0.08)]" style={{ background: "color-mix(in oklab, white 75%, transparent)" }}><div className="h-full rounded-full transition-all" style={{ width: `${Math.max(4, (d.value / max) * 100)}%`, background: `linear-gradient(180deg, color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, white) 0%, ${pillColors[i % pillColors.length]} 70%)`, boxShadow: `0 2px 6px -1px color-mix(in oklab, ${pillColors[i % pillColors.length]} 55%, transparent), inset 0 1px 0 rgba(255,255,255,0.5)` }} /></div>
     <div className="pointer-events-none absolute left-0 top-full z-50 mt-1 hidden group-hover/bar:block"><BarTip active payload={[{ payload: d }]} /></div>
   </li>)}</ul>;
 }
@@ -106,34 +106,41 @@ function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gr
 export function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTile }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[], name:string) => void; detailTile?:string; onAsset: (a: Asset) => void }) {
   const sameAs = (codes: string[]) => codes.length > 0 && codes.length === selected.length && codes.every((c) => selected.includes(c));
   const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
   const yearOptions = [...new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
-  const months = useMemo(() => insights.monthly ? summaryMonths({ months: insights.monthly },year) : addedByMonth(insights.dated ?? [], year), [insights.dated, insights.monthly, year]);
   const tiles = detailTile ? [{name:detailTile,count:total,value:insights.totalValue,codes:selected}] : [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
-    <section data-pdf-card aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section data-pdf-card aria-label="Asset class tiles" className="dashboard-tiles grid grid-cols-2 gap-2" style={{ "--tile-columns": Math.max(1, Math.ceil(tiles.length / 2)) } as CSSProperties} data-single={tiles.length === 1}>
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
         const tone = i === 0 ? "var(--primary)" : classTone(t.name);
         const active = i === 0 ? selected.length === 0 : sameAs(t.codes);
         return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 ? [] : t.codes,t.name)} title={full.format(t.value)}
-          className={`group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`} style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${tone} 20%, var(--card)) 0%, color-mix(in oklab, ${tone} 6%, var(--card)) 100%)`, borderColor: active ? "var(--primary)" : `color-mix(in oklab, ${tone} 40%, transparent)` }}>
+          className={`group relative min-w-0 overflow-hidden dashboard-tile rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`} style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${tone} 20%, var(--card)) 0%, color-mix(in oklab, ${tone} 6%, var(--card)) 100%)`, borderColor: active ? "var(--primary)" : `color-mix(in oklab, ${tone} 40%, transparent)` }}>
           <span className="absolute inset-x-0 top-0 h-1" style={{ background: tone }} />
-          <div className="flex min-h-14 flex-col-reverse items-start justify-between gap-2 xl:min-h-10 xl:flex-row"><p className="min-w-0 text-xs font-semibold uppercase leading-tight text-foreground/80">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 22%, var(--card))`, color: tone, boxShadow: `0 4px 12px -4px color-mix(in oklab, ${tone} 50%, transparent)` }}><Icon className="size-4" /></span></div>
-          <p className="mt-2 font-display text-2xl font-bold tabular-nums text-foreground">{t.count.toLocaleString("en-IN")}</p>
-          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold tabular-nums text-foreground/80"><IndianRupee className="size-3.5" />{shortInr(t.value).replace("₹", "")}</p>
+          <div className="dashboard-tile-top"><span className="grid size-5 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in oklab, ${tone} 22%, var(--card))`, color: tone }}><Icon className="size-3.5" /></span><p className="dashboard-tile-label">{t.name}</p><p className="dashboard-tile-count">{t.count.toLocaleString("en-IN")}</p></div>
+          <p className="dashboard-tile-amount" title={full.format(t.value)}><IndianRupee className="size-3 shrink-0" />{shortInr(t.value).replace("₹", "")}</p>
         </button>;
       })}
     </section>
 
-    <section data-pdf-card className="grid gap-5 md:grid-cols-3">
+    <section data-pdf-card className="grid gap-3 md:grid-cols-3">
       <Card tone="sky" title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
       <Card tone="peach" title="Top 20 Assets" subtitle="Assets with the highest End book val">
         <ValueBars data={insights.equipmentBars} gradient="equip" />
       </Card>
       <Card tone="rose" title="Top 20 Cost Centres" subtitle="Ranked by End book val"><ValueBars data={insights.cost} gradient="cost" /></Card>
     </section>
+    <section className="dashboard-additions grid gap-3 md:grid-cols-2" aria-label="Year and month additions">
       <Card tone="violet" title="Year wise adding" subtitle="End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year"><DecadeAdditionsChart years={insights.years} /></Card>
-      <Card tone="mint" title="Month wise adding" subtitle={`Jan–Dec ${year} by Capitalized On · labels show asset count`} action={<Select value={String(year)} onValueChange={(v) => setYear(Number(v))}><SelectTrigger className="h-8 w-[110px]" aria-label="Month wise year"><SelectValue /></SelectTrigger><SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={months} spectrum={monthSpectrum} highlight={year === now.getFullYear() ? now.getMonth() : undefined} /></Card>
+      <MonthlyAdditionsCard months={insights.monthly ?? yearOptions.flatMap(y => addedByMonth(insights.dated ?? [], y).map((m, i) => ({key: `${y}-${String(i+1).padStart(2,"0")}`,count:m.count,value:m.value})))} years={yearOptions} title="Month wise adding" noun="Assets" />
+    </section>
   </>;
+}
+
+/** Shared monthly summary presentation for both dashboards; never uses the visible table page. */
+export function MonthlyAdditionsCard({months,years,title="Month-wise additions",noun="CWIP records"}:{months:AssetSummary["months"];years:number[];title?:string;noun?:string}) {
+ const now=new Date();const [year,setYear]=useState(now.getFullYear());
+ const options=[...new Set([now.getFullYear(),...years])].filter(Number.isFinite).sort((a,b)=>b-a);
+ const rows=summaryMonths({months},year).map(row=>({...row,details:[[noun,row.count.toLocaleString("en-IN")]] as Array<[string,string]>}));
+ return <Card tone="mint" title={title} subtitle={`Jan–Dec ${year} by Capitalized On · labels show record count`} action={<Select value={String(year)} onValueChange={v=>setYear(Number(v))}><SelectTrigger className="h-7 w-[90px] text-xs" aria-label="Month wise year"><SelectValue/></SelectTrigger><SelectContent>{options.map(y=><SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}><ValueBars data={rows} spectrum={monthSpectrum} highlight={year===now.getFullYear()?now.getMonth():undefined}/></Card>;
 }

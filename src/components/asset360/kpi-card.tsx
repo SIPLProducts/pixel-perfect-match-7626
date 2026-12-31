@@ -13,7 +13,7 @@ export const toneClass: Record<Tone, string> = {
 type Icon = ComponentType<{ className?: string }>;
 
 export function Kpi({ label, value, delta, icon: Icon, tone }: { label: string; value: string; delta: string; icon: Icon; tone: Tone }) {
-  return <div className="glass-panel rounded-2xl p-5"><div className="flex items-center gap-3"><div className={`grid size-9 shrink-0 place-items-center rounded-xl ${toneClass[tone]}`}><Icon className="size-4" /></div><p className="text-xs font-semibold leading-tight text-muted-foreground">{label}</p></div><p className="mt-3 whitespace-nowrap font-display text-xl font-bold tabular-nums xl:text-2xl">{value}</p><p className="mt-2 text-[11px] font-medium text-muted-foreground">{delta}</p></div>;
+  return <div className="workspace-summary-card glass-panel rounded-xl"><div className={`workspace-summary-icon grid size-7 shrink-0 place-items-center rounded-lg ${toneClass[tone]}`}><Icon className="size-3.5" /></div><p className="workspace-summary-label text-xs font-semibold leading-tight text-muted-foreground">{label}</p><p className="workspace-summary-value font-display text-lg font-bold tabular-nums">{value}</p><p className="workspace-summary-note text-[11px] text-muted-foreground">{delta}</p></div>;
 }
 
 export function CareRow({ icon: Icon, label, value, color, onClick }: { icon: Icon; label: string; value: number; color: Tone; onClick?: () => void }) {

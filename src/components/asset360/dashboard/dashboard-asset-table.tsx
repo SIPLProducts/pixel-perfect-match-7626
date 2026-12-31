@@ -41,8 +41,8 @@ export function DashboardAssetTable({ assets: all, onAsset, organization = "Orga
   const rows = assets;
   return <section className="glass-panel min-w-0 overflow-hidden rounded-2xl" aria-label="Asset details table">
     <div className="h-1 bg-linear-to-r from-primary to-accent" />
-    <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
-      <div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">Asset details</h2><p className="mt-0.5 text-xs text-muted-foreground">{total?.toLocaleString("en-IN") ?? "—"} assets matching the Dashboard filters{query.trim() ? " and search" : ""} · same columns as Asset master</p></div>
+    <div className="compact-toolbar flex flex-wrap items-center justify-between gap-2 p-3">
+      <div className="min-w-0"><h2 className="font-display text-sm font-bold tracking-tight">Asset details</h2><p className="mt-0.5 text-[11px] text-muted-foreground">{total?.toLocaleString("en-IN") ?? "—"} assets matching the Dashboard filters{query.trim() ? " and search" : ""} · same columns as Asset master</p></div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80"><div className="relative w-56"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search asset details" placeholder="Search assets…" value={query} onChange={(e) => onQuery?.(e.target.value)} className="h-8 pl-8" /></div>{!hideDownload&&<Button variant="outline" size="sm" disabled={busy || !total} onClick={download}>{busy ? <LoaderCircle className="animate-spin" /> : <Download />}Download Excel</Button>}<Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span className="tabular-nums">Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
     </div>
     {result.error&&<p role="alert" className="px-5 text-sm text-destructive">{result.error.message}<Button variant="outline" onClick={()=>void result.refetch()}>Retry</Button></p>}

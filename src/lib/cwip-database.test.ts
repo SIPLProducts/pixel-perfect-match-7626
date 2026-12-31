@@ -1,5 +1,6 @@
 import {before,after,test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {PGlite} from '@electric-sql/pglite';
 import {cwipSidebarRequest} from './cwip-sidebar';
+import {summaryMonths} from './asset-read';
 const db=new PGlite();const org='90000000-0000-4000-8000-000000000001',other='90000000-0000-4000-8000-000000000002',user='80000000-0000-4000-8000-000000000001';
 async function read(filters={},mode='summary',offset=0,limit=100){return (await db.query<{value:any}>(`SELECT cwip_read_data($1,$2,$3,$4) value`,[filters,mode,offset,limit])).rows[0]?.value;}
 async function sync(rows:unknown[],o=org){return (await db.query<{value:any}>('SELECT sync_cwip_batch($1,$2) value',[o,rows])).rows[0]?.value;}
@@ -16,6 +17,8 @@ before(async()=>{
  await db.exec(await readFile(new URL('../../drizzle/migrations/0058_cwip_in95_class_scope.sql',import.meta.url),'utf8'));
  await db.exec((await readFile(new URL('../../drizzle/migrations/0059_positive_end_book_value_visibility.sql',import.meta.url),'utf8')).split('--> statement-breakpoint')[1]!);
  await db.exec((await readFile(new URL('../../drizzle/migrations/0060_end_book_value_minimum_one.sql',import.meta.url),'utf8')).split('--> statement-breakpoint')[1]!);
+ await db.exec(await readFile(new URL('../../drizzle/migrations/0061_cwip_monthly_additions_summary.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../drizzle/migrations/0061_cwip_monthly_additions_summary.sql',import.meta.url),'utf8')); // Retry is idempotent.
  await db.exec(`INSERT INTO organizations VALUES('${org}'),('${other}');INSERT INTO user_roles VALUES('${org}','${user}','admin',true,null);INSERT INTO profiles VALUES('${user}','{}');SELECT set_config('test.user','${user}',false);SET ROLE authenticated;`);
 },{timeout:20000});after(()=>db.close());
 test('CWIP inserts and then updates the same identity without duplicate assets',async()=>{assert.equal((await sync([row])).inserted,1);assert.equal((await sync([row])).skipped,1);assert.equal((await sync([{...row,BTR17:200}])).updated,1);assert.equal((await read()).total,1);assert.equal((await read()).value,200);});
@@ -110,4 +113,26 @@ test('CWIP QR output rejects scoped-out, cross-tenant and missing QR Edit access
 test('CWIP view-only role can read but cannot sync; custom roles need explicit access',async()=>{await db.exec(`RESET ROLE;UPDATE user_roles SET role='viewer';UPDATE profiles SET preferences='{"user_details":{"asset_classes":["IN5010"]}}';INSERT INTO role_screen_permissions(organization_id,role,module,can_view,can_edit) VALUES('${org}','viewer','cwip',true,false);SET ROLE authenticated;`);assert.equal((await read()).total,3);await assert.rejects(sync([row]),/CWIP edit access required/);await db.exec(`RESET ROLE;UPDATE user_roles SET custom_role_id='70000000-0000-4000-8000-000000000001';SET ROLE authenticated;`);assert.equal((await read()).total,0);await assert.rejects(sync([row]),/CWIP edit access required/);
  await db.exec(`RESET ROLE;INSERT INTO custom_role_permissions VALUES('${org}','70000000-0000-4000-8000-000000000001','cwip',true,false),('${org}','70000000-0000-4000-8000-000000000001','users',true,false);SET ROLE authenticated;`);
  assert.equal((await read()).total,3);assert.ok((await db.query<{value:any}>('SELECT user_scope_choices() value')).rows[0]?.value.assetClasses.some((p:any)=>p.value==='IN9500'));await assert.rejects(sync([row]),/CWIP edit access required/);
+});
+
+test('CWIP monthly additions use every matching record, keep years separate and hide values below 1',async()=>{
+ await db.exec("RESET ROLE;UPDATE user_roles SET role='admin',custom_role_id=null;UPDATE profiles SET preferences='{}';SET ROLE authenticated;");
+ const jan=Array.from({length:101},(_,i)=>({...row,ANLN1:`MONTHLY-${i}`,WERKS:'MONTHLY',AKTIV:'2025-01-10',BTR17:2}));
+ const extra=[{...row,ANLN1:'MONTHLY-FEB',WERKS:'MONTHLY',AKTIV:'2025-02-10',BTR17:1.01},{...row,ANLN1:'MONTHLY-ONE',WERKS:'MONTHLY',AKTIV:'2025-02-11',BTR17:1},{...row,ANLN1:'MONTHLY-NEXT-YEAR',WERKS:'MONTHLY',AKTIV:'2026-01-10',BTR17:3},{...row,ANLN1:'MONTHLY-HIDDEN',WERKS:'MONTHLY',AKTIV:'2025-01-10',BTR17:0.99},{...row,ANLN1:'MONTHLY-UNKNOWN',WERKS:'MONTHLY',AKTIV:'',BTR17:4}];
+ await sync(jan.slice(0,100));await sync([...jan.slice(100),...extra]);
+ try{
+  const s=await read({plants:['MONTHLY']});const groups=s.groups.filter((g:any)=>g.kind==='months');
+  assert.equal(s.total,105);assert.equal((await read({plants:['MONTHLY']},'page',0,100)).rows.length,100);
+  assert.deepEqual(groups.map((g:any)=>[g.code,g.count,g.value]).sort(),[['2025-01',101,202],['2025-02',2,2.01],['2026-01',1,3]]);
+  const months=summaryMonths({months:groups.map((g:any)=>({key:g.code,count:g.count,value:g.value}))},2025);
+  assert.equal(months.length,12);assert.deepEqual(months[0],{name:'Jan',count:101,value:202});assert.deepEqual(months[2],{name:'Mar',count:0,value:0});
+  assert.equal(s.groups.find((g:any)=>g.kind==='ageing'&&g.code==='Unknown date').count,1);
+ }finally{await db.exec('RESET ROLE');await db.query('DELETE FROM cwip_assets WHERE asset_number=ANY($1)',[[...jan,...extra].map(r=>r.ANLN1)]);await db.exec('SET ROLE authenticated');}
+});
+test('CWIP monthly summary retains tenant and profile scope restrictions',async()=>{
+ await db.exec(`RESET ROLE;INSERT INTO cwip_assets(organization_id,asset_number,asset_class,plant_code,capitalized_on,end_book_value) VALUES('${other}','MONTHLY-OTHER','IN9500','1600','2025-01-10',999);UPDATE profiles SET preferences='{"user_details":{"plant_codes":["1600"],"asset_classes":["IN5010"]}}';SET ROLE authenticated;`);
+ try{
+  const s=await read();const months=s.groups.filter((g:any)=>g.kind==='months');assert.equal(months.reduce((n:number,g:any)=>n+g.count,0),2);assert.equal(months.reduce((n:number,g:any)=>n+g.value,0),601);
+  assert.equal((await read({plants:['1400']})).groups.filter((g:any)=>g.kind==='months').length,0);
+ }finally{await db.exec('RESET ROLE');await db.query('DELETE FROM cwip_assets WHERE organization_id=$1 AND asset_number=$2',[other,'MONTHLY-OTHER']);await db.exec("UPDATE profiles SET preferences='{}';SET ROLE authenticated;");}
 });

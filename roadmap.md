@@ -1,3 +1,9 @@
+# Compact workspace presentation
+- [x] Add complete, scoped CWIP monthly summaries (0061).
+- [x] Compact filters, two-row dashboard tiles, paired year/month cards and workspace tables.
+- [x] Verify 64 monthly/dashboard/QR regressions, all workspace lists, 13-tile stress, desktop/mobile/dark layouts and eight overview/detail downloads.
+- [x] Prepare complete dist and Quality/Production migration instructions.
+
 # Login header and success feedback
 - [x] Remove subtitle, update success wording and green Sign in arrow; remove final decorative arc.
 - [x] Add green success and red failure ring/icon; clear failures on edit/retry.

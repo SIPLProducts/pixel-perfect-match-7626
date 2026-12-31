@@ -55,8 +55,8 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
   const filterFor = (h: string) => <MultiSelectFilter key={h} label={h} ariaLabel={`Filter by ${h}`} options={options[h] ?? []} value={filters[h] ?? []} onChange={(v) => setFilter(h, v)} allLabel={`All`} className="bg-card/60" />;
 
   return <div className="space-y-4 soft-enter">
-    <section aria-label="Asset filters" className="rounded-xl border border-glass-border bg-glass p-4 shadow-sm">
-      <div className="flex flex-wrap items-center gap-3">
+    <section aria-label="Asset filters" className="compact-filter-card rounded-xl border border-glass-border bg-glass p-4 shadow-sm">
+      <div className="compact-toolbar flex flex-wrap items-center gap-2">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="gradientOutline" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
         <Button disabled={exporting || !canExport || !result.data?.total} onClick={()=>void exportRows()}><Download />{exporting?"Preparing export…":"Export"}</Button>
@@ -66,7 +66,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
           </DropdownMenuContent></DropdownMenu>
         <Button onClick={() => onLabels(picked)} disabled={!picked.length || !canLabel}><QrCode />QR labels ({picked.length})</Button>
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
+      <div className="compact-filter-row mt-2">{PRIMARY.map(filterFor)}<MultiSelectFilter label="Status" options={statusOptions} value={status} onChange={(v) => { setStatus(v); setPage(0); }} allLabel="All" className="bg-card/60" /></div>
     </section>
     <section aria-label="Asset table" className="overflow-hidden rounded-xl border border-glass-border bg-glass shadow-sm">
     {(result.error||choices.error)&&<p role="alert" className="p-4 text-sm text-destructive">{(result.error??choices.error)?.message}<Button variant="outline" onClick={()=>{void result.refetch();void choices.refetch();}}>Retry</Button></p>}

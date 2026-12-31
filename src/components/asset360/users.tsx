@@ -60,7 +60,7 @@ export function UsersAccess({ assets = [] }: { assets?: ReadonlyArray<Record<str
   return <div className="space-y-6">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {([["Total users", counts.total], ["Active", counts.active], ["Invited", counts.invited], ["Deactivated", counts.deactivated]] as const).map(([label, value]) =>
-        <div key={label} className="glass-panel rounded-2xl p-4"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 font-display text-2xl font-bold">{value}</p></div>)}
+        <div key={label} className="workspace-summary-card workspace-summary-text glass-panel rounded-xl"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 font-display text-2xl font-bold">{value}</p></div>)}
     </div>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="roles">Roles</TabsTrigger><TabsTrigger value="matrix">Permission matrix</TabsTrigger></TabsList>
@@ -83,7 +83,7 @@ function UsersTab({ editable, users, callerId, assignable, customRoles, workspac
 
   return <div className="glass-panel rounded-2xl">
     <div className="flex items-center justify-between gap-3 border-b p-4"><div><h2 className="font-display font-semibold">Users</h2><p className="text-sm text-muted-foreground">{rows.length === users.length ? `${users.length} ${users.length === 1 ? "user" : "users"}` : `${rows.length} of ${users.length} users`}</p></div><Button disabled={!editable} onClick={() => setEditing("new")}><UserPlus/>Create user</Button></div>
-    <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center">
+    <div className="compact-filter-card compact-filter-row border-b p-3">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Search users" className="pl-9" placeholder="Search name or email" value={search} onChange={e => setSearch(e.target.value)}/></div>
       <Select value={role} onValueChange={setRole}><SelectTrigger className="lg:w-48" aria-label="Filter by role"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem>{[...appRoles,...customRoles.map(r=>customRoleKey(r.id))].map(r => <SelectItem key={r} value={r}>{roleLabel(r,customRoles)}</SelectItem>)}</SelectContent></Select>
       <Select value={status} onValueChange={setStatus}><SelectTrigger className="lg:w-40" aria-label="Filter by status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="invited">Invited</SelectItem><SelectItem value="deactivated">Deactivated</SelectItem></SelectContent></Select>

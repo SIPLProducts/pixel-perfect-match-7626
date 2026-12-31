@@ -428,6 +428,13 @@
       "when": 1798700088595,
       "tag": "0060_end_book_value_minimum_one",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798727272618,
+      "tag": "0061_cwip_monthly_additions_summary",
+      "breakpoints": true
     }
   ]
 }
