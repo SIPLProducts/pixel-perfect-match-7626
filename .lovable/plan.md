@@ -1,4 +1,4 @@
-# Consistent screen headings with right-side buttons and balanced tile rows
+# Consistent screen headings with right-side buttons and naturally wrapping tiles
 
 ## What changes
 
@@ -29,22 +29,16 @@ name-and-download row.
 - Keep the heading and buttons aligned on desktop/laptop screens; allow buttons to wrap
   neatly on phones rather than clipping them.
 
-### 2. Tile rows split by total tile count
+### 2. Fill each tile row, then wrap
 
-Tiles are arranged so the first row holds half (rounded up) and the second row holds the rest:
-
-```text
-15 tiles ->  8 in row 1, 7 in row 2
-14 tiles ->  7 in row 1, 7 in row 2
- 3 tiles ->  2 in row 1, 1 in row 2
- 2 tiles ->  1 in row 1, 1 in row 2
- 1 tile  ->  single tile
-```
-
-Count the All assets tile as part of the total and keep it first, not in a separate row.
-Use ceil(total / 2) tiles in row 1 and the remaining tiles in row 2. Apply this desktop/laptop
-rule to both dashboards. A selected-tile view remains a single tile; phones can use more
-rows to keep text readable.
+- Put as many readable tiles as fit across the available first row. Extra tiles continue
+  onto the second row, then further rows if necessary.
+- Do not split the total in half or force exactly two rows. The number per row depends
+  on available screen width, including whether the sidebar is expanded.
+- Keep All assets first in the same grid, not in a separate row. Apply the same wrapping
+  behavior to CWIP Dashboard with All CWIP first.
+- Two or three tiles stay together when they fit; a single selected tile stays compact.
+- Preserve clear labels, counts and amounts instead of shrinking tiles until text clips.
 
 ## Technical details
 
@@ -60,21 +54,23 @@ rows to keep text readable.
   existing state and handlers in the screen that owns each action.
 - Update other workspace screens to use this presentation, keeping section-level toolbars
   and contextual actions where they belong.
-- New `src/lib/dashboard-tiles.ts` with one rule, `tileColumns(count)`:
-  `Math.max(1, Math.ceil(count / 2))`. Both dashboards set
-  `--tile-columns` from it instead of computing it inline.
-- `src/styles.css`: the existing `.dashboard-tiles` grid already repeats
-  `var(--tile-columns)` columns from 768px up, so no grid change is needed; the 768-1199px
-  rule that puts the label on its own line inside a tile stays.
+- Remove the total-count-based `--tile-columns` calculations from both dashboards.
+- Use a shared CSS grid with auto-fill and a readable minimum tile width, starting at
+  150px and checking longer labels and large counts. Let available container width determine
+  the number of columns. Keep compact single-tile treatment and prevent mobile overflow.
+- Preserve tile ordering, selection handlers, counts and amounts. No new data logic or
+  tile-count helper is needed for this presentation-only change.
 - No database change, no migration, no permission change. End book val >= 1.00, access
   rules, filters, exports and the stepped login are untouched.
 
 ## Verification
 
-- New `src/lib/dashboard-tiles.test.ts` asserting 1 -> 1, 2 -> 1, 3 -> 2, 14 -> 7, 15 -> 8.
 - Browser check at the current 949 x 495 preview size and at 1280 x 800: one "Asset Dashboard"
   name, no "Operations center", no description line, download buttons on the right, and a
-  15-tile fixture rendering exactly 8 tiles in row 1 and 7 in row 2 with no clipped text.
+  15-tile fixture filling each available row before wrapping with no clipped text.
+- Check 1, 2, 3, 14 and 15 tiles at desktop and mobile sizes, with the sidebar expanded
+  and collapsed. Confirm that tiles share a row whenever they fit rather than splitting
+  by total count.
 - Re-run the existing dashboard and CWIP test files, then rebuild the complete `dist`.
 - Check every workspace screen for a single page title, right-aligned main actions,
   unchanged action permissions and behavior, and no clipped controls on mobile.
