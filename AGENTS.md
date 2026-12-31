@@ -31,7 +31,7 @@
 - Add Asset is manual-only; SAP assets enter the register solely through Sync SAP on the Assets screen, keeping one entry path per source.
 - User admin uses tenant-scoped has_screen_access and role_screen_permissions for UI and server checks. update_workspace_user atomically saves profiles and membership under an organization lock; preserve self/last-admin safeguards and separate account credentials.
 - Dashboard figures use authenticated, profile-scoped SQL summaries; tables load visible pages and exports collect every matching row on demand, so opening a screen never requires the full register.
-- Dashboard remains in src/components/asset360/dashboard/; its summary and complete-detail exports share DashboardReport.sections to keep CSV/PDF/Excel aligned.
+- Dashboard remains in src/components/asset360/dashboard/; dashboard Excel exports complete matching table rows, while PDF captures the shared tile/card renderers only, so selected-detail screens and downloads stay aligned.
 - Asset read projections are generated from SAP/typed values on every asset write and decoded once per row; this preserves freshness while avoiding repeated SAP processing.
 - SAP API Settings (src/lib/sap-api*.ts, components/asset360/sap-api/) is Super Admin/Admin only; SAP passwords and proxy secrets live in sap_secrets (service-role only) and the browser only sees saved flags, so credentials never reach the client.
 - SAP sync uses ≤100-row CTE upserts and atomic tenant/run/index receipts for retries. Preserve SAP-number keys, manual assets and QR tokens; generate QR only on insert. Raw SAP status stays in sap_fields.

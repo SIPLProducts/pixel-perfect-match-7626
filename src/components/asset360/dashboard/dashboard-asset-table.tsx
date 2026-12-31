@@ -21,9 +21,8 @@ const pretty = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (x) => x.toUpp
 /** Same columns and formats as Asset master, in the Dashboard's card design. */
 const rowValues = (a: Asset) => [a.asset_id, ...assetRegisterColumns.map((c) => registerDisplayValue(a as never, c)), pretty(assetSapStatus(a as never))];
 
-export function DashboardAssetTable({ assets: all, onAsset, organization = "Organization", filters = [], readFilters }: { assets: Asset[]; onAsset: (a: Asset) => void; organization?: string; filters?: string[]; readFilters:AssetReadFilters }) {
+export function DashboardAssetTable({ assets: all, onAsset, organization = "Organization", filters = [], readFilters, query = "", onQuery, hideDownload=false }: { assets: Asset[]; onAsset: (a: Asset) => void; organization?: string; filters?: string[]; readFilters:AssetReadFilters; query?:string;onQuery?:(q:string)=>void;hideDownload?:boolean }) {
   const [page, setPage] = useState(0);
-  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const {user}=getRouteApi("/_authenticated").useRouteContext();
   const requested={...readFilters,q:query.trim()};
@@ -44,7 +43,7 @@ export function DashboardAssetTable({ assets: all, onAsset, organization = "Orga
     <div className="h-1 bg-linear-to-r from-primary to-accent" />
     <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
       <div className="min-w-0"><h2 className="font-display text-base font-bold tracking-tight">Asset details</h2><p className="mt-0.5 text-xs text-muted-foreground">{total?.toLocaleString("en-IN") ?? "—"} assets matching the Dashboard filters{query.trim() ? " and search" : ""} · same columns as Asset master</p></div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80"><div className="relative w-56"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search asset details" placeholder="Search assets…" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8" /></div><Button variant="outline" size="sm" disabled={busy || !total} onClick={download}>{busy ? <LoaderCircle className="animate-spin" /> : <Download />}Download Excel</Button><Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span className="tabular-nums">Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80"><div className="relative w-56"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search asset details" placeholder="Search assets…" value={query} onChange={(e) => onQuery?.(e.target.value)} className="h-8 pl-8" /></div>{!hideDownload&&<Button variant="outline" size="sm" disabled={busy || !total} onClick={download}>{busy ? <LoaderCircle className="animate-spin" /> : <Download />}Download Excel</Button>}<Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span className="tabular-nums">Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
     </div>
     {result.error&&<p role="alert" className="px-5 text-sm text-destructive">{result.error.message}<Button variant="outline" onClick={()=>void result.refetch()}>Retry</Button></p>}
     <div aria-busy={result.isPending} className="max-h-[620px] overflow-auto border-t border-border">

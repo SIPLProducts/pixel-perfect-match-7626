@@ -1,0 +1,12 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {assetDetailFilters,cwipDetailFilters,dashboardOverviewSearch,validateDashboardSearch,pdfCardSize} from './dashboard-detail';
+import {defaultCwipFilters} from './cwip';
+const base={types:['IN2000'],plants:['1000'],locations:['A'],status:['active'],q:'press'};
+test('Asset tile combines its codes with original filters without mutating overview',()=>{assert.deepEqual(assetDetailFilters(base,'Computers',['IN5000']),{...base,types:['IN5000']});assert.deepEqual(base.types,['IN2000']);});
+test('All assets opens all classes while retaining other restrictions and search',()=>assert.deepEqual(assetDetailFilters(base,'All assets'),{...base,types:[]}));
+test('Dropdown filter alone keeps the overview scope',()=>assert.deepEqual(assetDetailFilters(base,undefined),base));
+test('Back restores original filters and original search without detail selection',()=>assert.deepEqual(dashboardOverviewSearch({screen:'dashboard',dashTypes:['IN2000'],dashQ:'original',dashTile:'Computers',dashCodes:['IN5000'],dashDetailQ:'detail'}),{screen:'dashboard',dashTypes:['IN2000'],dashQ:'original'}));
+test('CWIP tile and All preserve plant profit cost status and search',()=>{const b={...defaultCwipFilters(),plants:['1000'],profits:['P'],costs:['C'],classes:['IN9500'],q:'motor'};assert.deepEqual(cwipDetailFilters(b,'IN9510'),{...b,classes:['IN9510']});assert.deepEqual(cwipDetailFilters(b,'All CWIP'),{...b,classes:[]});assert.deepEqual(cwipDetailFilters(b,undefined),b);});
+test('Validated detail state ignores malformed URL values',()=>assert.deepEqual(validateDashboardSearch({dashTile:'Computers',dashCodes:['IN5000',3],dashPlants:0,dashQ:[]}),{dashTile:'Computers',dashCodes:['IN5000']}));
+test('PDF cards fit a single page while preserving aspect ratio',()=>{const size=pdfCardSize(500,2000);assert.equal(size.height,164);assert.equal(size.width/size.height,0.25);assert.ok(pdfCardSize(2000,200).width<=269);});
+test('Back preserves plant location status and class dropdown assignments',()=>{const s={dashPlants:['1000'],dashLocations:['A'],dashStatus:['inactive'],dashTypes:['IN2000'],dashTile:'All assets',dashCodes:[]};assert.deepEqual(dashboardOverviewSearch(s),{dashPlants:['1000'],dashLocations:['A'],dashStatus:['inactive'],dashTypes:['IN2000']});});

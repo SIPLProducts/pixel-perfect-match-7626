@@ -1,3 +1,8 @@
+# Dashboard tile detail screens and downloads
+- [ ] Add selected-tile screens with related cards, matching tables and Back restoration on both dashboards.
+- [ ] Separate complete-table Excel from cards-only PDF downloads on overview and detail screens.
+- [ ] Test navigation and export rules, check both screens/downloads, and prepare the complete dist folder.
+
 # End book val cutoff: 1.00 and above
 - [x] Apply the shared Asset and CWIP minimum-value rule without deleting records.
 - [x] Test 0.99, exactly 1.00 and 1.01 across summaries, pages, options and QR reads (26 tests passed).

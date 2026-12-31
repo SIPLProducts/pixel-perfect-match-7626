@@ -72,7 +72,7 @@ const cardWashes: Record<string, string> = {
 const cardEdges: Record<string, string> = { sky: "#7DD3FC", peach: "#FDBA74", rose: "#F9A8D4", violet: "#A5B4FC", mint: "#5EEAD4" };
 
 export function Card({ title, subtitle, children, action, tone = "sky" }: { title: string; subtitle: string; children: React.ReactNode; action?: React.ReactNode; tone?: keyof typeof cardWashes }) {
-  return <div className="relative h-full min-w-0 rounded-2xl border shadow-sm transition hover:z-20 hover:shadow-lg" style={{ background: cardWashes[tone], borderColor: cardEdges[tone] }}><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="inline-block border-b-2 pb-1 font-display text-base font-bold tracking-tight" style={{ borderColor: cardEdges[tone] }}>{title}</h2><p className="mt-1 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div><div className="mt-4">{children}</div></div></div>;
+  return <div data-pdf-card className="relative h-full min-w-0 rounded-2xl border shadow-sm transition hover:z-20 hover:shadow-lg" style={{ background: cardWashes[tone], borderColor: cardEdges[tone] }}><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="inline-block border-b-2 pb-1 font-display text-base font-bold tracking-tight" style={{ borderColor: cardEdges[tone] }}>{title}</h2><p className="mt-1 text-xs text-muted-foreground">{subtitle}</p></div><span data-pdf-exclude>{action}</span></div><div className="mt-4">{children}</div></div></div>;
 }
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
@@ -103,20 +103,20 @@ function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gr
   </li>)}</ul>;
 }
 
-export function ValueInsights({ insights, total, selected, onSelect, onAsset }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[]) => void; onAsset: (a: Asset) => void }) {
+export function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTile }: { insights: Insights; total: number; selected: string[]; onSelect: (codes: string[], name:string) => void; detailTile?:string; onAsset: (a: Asset) => void }) {
   const sameAs = (codes: string[]) => codes.length > 0 && codes.length === selected.length && codes.every((c) => selected.includes(c));
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const yearOptions = [...new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
   const months = useMemo(() => insights.monthly ? summaryMonths({ months: insights.monthly },year) : addedByMonth(insights.dated ?? [], year), [insights.dated, insights.monthly, year]);
-  const tiles = [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
+  const tiles = detailTile ? [{name:detailTile,count:total,value:insights.totalValue,codes:selected}] : [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
-    <section aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section data-pdf-card aria-label="Asset class tiles" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
         const tone = i === 0 ? "var(--primary)" : classTone(t.name);
         const active = i === 0 ? selected.length === 0 : sameAs(t.codes);
-        return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 || active ? [] : t.codes)} title={full.format(t.value)}
+        return <button key={t.name} type="button" disabled={i > 0 && !t.codes.length} onClick={() => onSelect(i === 0 ? [] : t.codes,t.name)} title={full.format(t.value)}
           className={`group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-60 disabled:hover:translate-y-0 ${active ? "ring-2 ring-primary/40 shadow-lg" : "shadow-sm"}`} style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${tone} 20%, var(--card)) 0%, color-mix(in oklab, ${tone} 6%, var(--card)) 100%)`, borderColor: active ? "var(--primary)" : `color-mix(in oklab, ${tone} 40%, transparent)` }}>
           <span className="absolute inset-x-0 top-0 h-1" style={{ background: tone }} />
           <div className="flex min-h-14 flex-col-reverse items-start justify-between gap-2 xl:min-h-10 xl:flex-row"><p className="min-w-0 text-xs font-semibold uppercase leading-tight text-foreground/80">{t.name}</p><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${tone} 22%, var(--card))`, color: tone, boxShadow: `0 4px 12px -4px color-mix(in oklab, ${tone} 50%, transparent)` }}><Icon className="size-4" /></span></div>
@@ -126,7 +126,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset }: 
       })}
     </section>
 
-    <section className="grid gap-5 md:grid-cols-3">
+    <section data-pdf-card className="grid gap-5 md:grid-cols-3">
       <Card tone="sky" title="Top 20 Profit Centres" subtitle="Ranked by End book val"><ValueBars data={insights.profit} gradient="profit" /></Card>
       <Card tone="peach" title="Top 20 Assets" subtitle="Assets with the highest End book val">
         <ValueBars data={insights.equipmentBars} gradient="equip" />

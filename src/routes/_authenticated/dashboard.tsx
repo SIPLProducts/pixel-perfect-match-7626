@@ -1,3 +1,4 @@
+import {validateDashboardSearch} from "@/lib/dashboard-detail";
 import {assetOptionsQuery,assetSummaryQuery} from "@/lib/asset-read-query";
 import { redirect, createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { Workspace } from "@/components/asset360/workspace";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  validateSearch: (s:Record<string,unknown>): {screen?:string} => typeof s["screen"] === "string" ? {screen:s["screen"]} : {},
+  validateSearch: validateDashboardSearch,
   // Administrator-set initial passwords must be replaced before the app opens (server enforces it too).
   beforeLoad: ({ context }) => { if (context.user.app_metadata?.["must_change_password"] === true) throw redirect({ to: "/reset-password" }); },
   loader: async ({ context }) => {
