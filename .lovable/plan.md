@@ -1,7 +1,7 @@
 # Compact charts and SAP-style workspace density
 
 ## Goal
-Show more information at once while retaining readable labels, counts and amounts across workspace screens.
+Focus only on screen fit and visibility: show more information in the available screen area while retaining readable labels, counts and amounts. This is a presentation adjustment, not a feature or data change.
 
 ## Confirmed current presentation
 - CWIP ageing occupies its own row; Year-wise additions and Month-wise additions occupy a separate two-card row.
@@ -43,6 +43,7 @@ Use one consistent compact scale throughout workspace screens:
 - Reduce excess spacing in summary cards, toolbars and chart cards; keep screen names on the left and existing main actions on the right.
 - Keep filters in one desktop row and tiles naturally wrapping according to available width.
 - Keep the complete register columns available through table scrolling and column selection; do not hide records or force long screens into a fixed-height area.
+- Prioritize fitting the main heading, filters, tiles and chart row comfortably in the available width with less wasted vertical space. Do not scale down the entire page or force all register rows onto one screen. Long tables remain scrollable.
 - Retain usable controls and readable text on phones. Do not shrink checkbox or action targets solely to fit more data.
 - Exclude the public login page and fixed-size QR sticker layouts from these workspace-only changes.
 
