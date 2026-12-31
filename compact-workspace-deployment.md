@@ -34,3 +34,12 @@ The migration is already applied in Lovable Cloud. The other density changes are
 - Assets, CWIP, transfers, service requests, categories, locations, employees, reports, audit trail, user management, settings and SAP API Settings were checked. Filter/reset/column controls and retained Asset rows were exercised.
 - Eight overview/detail PDF and Excel downloads completed. Every PDF card page was inspected; filters and record tables are excluded. Excel retained 30 Asset columns and 31 CWIP columns, with all 2 accessible Asset rows and all 71 accessible CWIP rows in the checked views.
 - Real private-server deployment and physical printer/scanner checks remain the owner’s checks.
+
+### Screen-fit visibility update
+
+- CWIP ageing, Year-wise additions and Month-wise additions now share one laptop/desktop row, including 949px width; phones stack the cards. Overview and selected-tile screens use the same arrangement.
+- Assets and CWIP share distinct green/red/orange/blue/violet/cyan and additional chart hues, with radiant gradients and vertical bars capped at 20px. Monthly labels angle to remain legible in narrow cards. Count labels render immediately.
+- Workspace headings are 18px, card headings 12px, tables 11px with 4px/6px cell spacing, and filter/button text 11px. Tighter spacing shows more information without scaling the page or hiding records/columns. Long registers remain scrollable; login and QR sticker sizes are untouched.
+- 55 regression tests passed. Browser checks covered twelve workspace screens, filters, heading actions, retained rows, mobile widths and sidebar layouts. Both dashboard overview/detail chart rows, year selection, bar widths, distinct month colors and yearly tooltips passed at 949×495, 1280×1800 and 390×844, with light/dark screenshots reviewed.
+- All eight overview/detail Excel/PDF downloads completed; complete dist generation passed.
+- This update requires only the complete new dist and an application restart, no new SQL. Existing migration 0061 remains necessary wherever CWIP monthly summaries have not yet been installed. Private Quality/Production deployment remains unverified.

@@ -1,3 +1,8 @@
+# Screen-fit visibility update
+- [x] Group three CWIP charts in one laptop row and use distinct slim year/month bars.
+- [x] Tighten workspace typography and spacing without hiding data.
+- [x] Verify twelve workspace screens, overview/detail charts, eight downloads and 55 regressions; prepare complete dist.
+
 # Consistent headings and naturally wrapping tiles
 - [x] Keep one screen name on the left and existing main actions on the right across workspace screens.
 - [x] Fill tile rows by available width, with All assets first and extra tiles wrapping naturally.

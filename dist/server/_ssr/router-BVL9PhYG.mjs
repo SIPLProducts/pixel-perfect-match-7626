@@ -11,7 +11,7 @@ import { o as QueryClientProvider } from "../_libs/tanstack__react-query.mjs";
 import { b as workspaceQueryOptions, n as assetOptionsQuery, o as assetSummaryQuery, v as validateDashboardSearch } from "./asset-read-query-BL_ch3Jr.mjs";
 import { t as Toaster } from "../_libs/sonner.mjs";
 import { t as Route$10 } from "./cwip-qr._token--4OYVFdi.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/router-viv54u4C.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/router-BVL9PhYG.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var Toaster$1 = ({ ...props }) => {
@@ -48,7 +48,7 @@ async function registerAsset360ServiceWorker() {
 		onOfflineReady: () => window.dispatchEvent(new CustomEvent("asset360-offline-ready"))
 	});
 }
-var styles_default = "/assets/styles-BjFNbDwo.css";
+var styles_default = "/assets/styles-qVO848Xa.css";
 function reportLovableError(error, context = {}) {
 	if (typeof window === "undefined") return;
 	window.__lovableEvents?.captureException?.(error, {
@@ -340,7 +340,7 @@ function validateCwipSearch(s) {
 		cwipPage: typeof s["cwipPage"] === "number" && Number.isFinite(s["cwipPage"]) ? s["cwipPage"] : void 0
 	};
 }
-var $$splitComponentImporter$2 = () => import("./cwip-CJNU9_Mm.mjs");
+var $$splitComponentImporter$2 = () => import("./cwip-C8abk66X.mjs");
 var $$splitNotFoundComponentImporter$2 = () => import("./cwip-IgzXKGDm.mjs");
 var $$splitErrorComponentImporter$2 = () => import("./cwip-Buo0wSey.mjs");
 var Route$3 = createFileRoute("/_authenticated/cwip")({
@@ -375,7 +375,7 @@ var Route$3 = createFileRoute("/_authenticated/cwip")({
 	] }),
 	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
-var $$splitComponentImporter$1 = () => import("./cwip-dashboard-oNSUaG3E.mjs");
+var $$splitComponentImporter$1 = () => import("./cwip-dashboard-C85P9EMY.mjs");
 var $$splitNotFoundComponentImporter$1 = () => import("./cwip-dashboard-JCvJQu3O.mjs");
 var $$splitErrorComponentImporter$1 = () => import("./cwip-dashboard-o-6JHkX6.mjs");
 var Route$2 = createFileRoute("/_authenticated/cwip-dashboard")({
@@ -410,7 +410,7 @@ var Route$2 = createFileRoute("/_authenticated/cwip-dashboard")({
 	] }),
 	component: lazyRouteComponent($$splitComponentImporter$1, "component")
 });
-var $$splitComponentImporter = () => import("./dashboard-SqqhjIJU.mjs");
+var $$splitComponentImporter = () => import("./dashboard-DXA_-pF0.mjs");
 var $$splitNotFoundComponentImporter = () => import("./dashboard-B5yGyWpq.mjs");
 var $$splitErrorComponentImporter = () => import("./dashboard-CeGB5mj_.mjs");
 var Route$1 = createFileRoute("/_authenticated/dashboard")({

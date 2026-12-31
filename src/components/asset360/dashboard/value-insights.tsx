@@ -1,7 +1,8 @@
+import { additionColors } from './chart-palette';
 import { DecadeAdditionsChart } from "./decade-additions-chart";
 import { decadeAdditions } from "@/lib/decade-additions";
 import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { Building2, Car, Code2, Cog, Factory, Fuel, Hammer, Laptop, Layers, Printer, Scale, Sofa, Shapes, IndianRupee } from "lucide-react";
@@ -77,7 +78,7 @@ export function Card({ title, subtitle, children, action, tone = "sky" }: { titl
 
 type BarRow = { name: string; count: number; value: number; details?: Array<[string, string]> };
 const gradients: Record<string, [string, string]> = { profit: ["#2563EB", "#7C3AED"], equip: ["#06B6D4", "#2563EB"], cost: ["#7C3AED", "#C026D3"] };
-const monthSpectrum = ["#06B6D4", "#0EA5E9", "#3B82F6", "#4F46E5", "#6D28D9", "#7C3AED", "#9333EA", "#A855F7", "#C026D3", "#DB2777", "#8B5CF6", "#2563EB"];
+const monthSpectrum = additionColors;
 
 const pillColors = ["#2563EB", "#14A38B", "#3E9A5C", "#E8962E", "#9B51C9", "#DC4B5C", "#3B8CF0", "#17AFC2", "#C9962F", "#6366F1"];
 
@@ -92,9 +93,10 @@ function BarTip({ active, payload }: { active?: boolean; payload?: Array<{ paylo
 }
 
 function ValueBars({ data, gradient, spectrum, highlight }: { data: BarRow[]; gradient?: keyof typeof gradients; spectrum?: string[]; highlight?: number | undefined }) {
+  const chartId = `month-${useId().replace(/:/g, "")}`;
   if (!data.length || (!spectrum && data.every((d) => !d.value && !d.count))) return <p className="py-10 text-center text-sm text-muted-foreground">No data yet</p>;
-  if (spectrum) return <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" interval={0} tick={{ fontSize: 10, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={60} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
-    <Bar dataKey="value" radius={[10, 10, 3, 3]} maxBarSize={44}>{data.map((d, i) => <Cell key={d.name} fill={spectrum[i % spectrum.length]} fillOpacity={0.85} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
+  if (spectrum) return <div className="h-[180px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 20, left: 4, right: 8 }}><defs>{spectrum.map((color, i) => <linearGradient key={color} id={`${chartId}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={`color-mix(in oklab, ${color} 70%, var(--background))`} /><stop offset="45%" stopColor={color} /><stop offset="100%" stopColor={`color-mix(in oklab, ${color} 85%, var(--foreground))`} /></linearGradient>)}</defs><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" interval={0} angle={-45} textAnchor="end" height={40} tick={{ fontSize: 10, fill: "var(--foreground)" }} /><YAxis tickFormatter={shortInr} width={48} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><ChartTooltip allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 50 }} content={<BarTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+    <Bar isAnimationActive={false} dataKey="value" radius={[4, 4, 1, 1]} maxBarSize={20}>{data.map((d, i) => <Cell key={d.name} fill={`url(#${chartId}-${i % spectrum.length})`} fillOpacity={1} stroke={i === highlight ? "var(--foreground)" : "none"} strokeWidth={i === highlight ? 2 : 0} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: "var(--foreground)", fontWeight: 600 }} /></Bar></BarChart></ResponsiveContainer></div>;
   const max = Math.max(...data.map((d) => d.value), 1);
   return <ul className="space-y-1.5">{data.map((d, i) => <li key={`${d.name}-${i}`} className="group/bar relative">
     <div className="mb-1 flex items-baseline justify-between gap-3 text-xs"><span className="min-w-0 truncate font-semibold text-foreground" title={d.name}>{d.name}</span><span className="shrink-0 font-bold tabular-nums text-foreground">{shortInr(d.value)}</span></div>

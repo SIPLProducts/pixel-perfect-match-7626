@@ -43,7 +43,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-CU-pxf5F.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-DlOdNdQn.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
@@ -931,6 +931,13 @@ function PlantMultiSelect({ plants, plantNames, value, onChange, label, disabled
 		...className !== void 0 ? { className } : {}
 	});
 }
+/** Shared presentation palette: distinct hues, identical on Assets and CWIP. */
+var additionColors = Array.from({ length: 12 }, (_, i) => `var(--addition-${i + 1})`);
+var additionGradients = additionColors.map((color) => [
+	`color-mix(in oklab, ${color} 65%, var(--background))`,
+	color,
+	`color-mix(in oklab, ${color} 85%, var(--foreground))`
+]);
 function groupFor(year) {
 	if (year < 2e3) return {
 		name: "Up to 1999",
@@ -994,33 +1001,6 @@ function decadeAdditions(rows) {
 		};
 	});
 }
-var spectrum = [
-	[
-		"#67E8F9",
-		"#2563EB",
-		"#7C3AED"
-	],
-	[
-		"#A5B4FC",
-		"#06B6D4",
-		"#2563EB"
-	],
-	[
-		"#C4B5FD",
-		"#6366F1",
-		"#7C3AED"
-	],
-	[
-		"#93C5FD",
-		"#7C3AED",
-		"#A855F7"
-	],
-	[
-		"#E9D5FF",
-		"#A855F7",
-		"#4F46E5"
-	]
-];
 var currency$1 = new Intl.NumberFormat("en-IN", {
 	style: "currency",
 	currency: "INR",
@@ -1099,7 +1079,7 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 		"aria-label": "Year-wise additions chart",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "h-[220px]",
+				className: "h-[180px]",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
 					width: "100%",
 					height: "100%",
@@ -1112,7 +1092,7 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 						},
 						accessibilityLayer: true,
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: spectrum.map(([light, middle, deep], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: additionGradients.map(([light, middle, deep], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
 								id: `${gradientId}-${i}`,
 								x1: "0",
 								y1: "0",
@@ -1140,15 +1120,15 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(XAxis, {
 								dataKey: "name",
 								tick: {
-									fontSize: 11,
+									fontSize: 10,
 									fill: "var(--foreground)"
 								}
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(YAxis, {
-								width: 80,
+								width: 52,
 								tickFormatter: shortInr,
 								tick: {
-									fontSize: 11,
+									fontSize: 10,
 									fill: "var(--muted-foreground)"
 								}
 							}),
@@ -1167,19 +1147,20 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 								}) : null
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Bar, {
+								isAnimationActive: false,
 								dataKey: "value",
 								radius: [
-									10,
-									10,
-									3,
-									3
+									4,
+									4,
+									1,
+									1
 								],
-								maxBarSize: 64,
-								children: [data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cell, { fill: `url(#${gradientId}-${i % spectrum.length})` }, row.name)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelList, {
+								maxBarSize: 20,
+								children: [data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cell, { fill: `url(#${gradientId}-${i % additionGradients.length})` }, row.name)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelList, {
 									dataKey: "count",
 									position: "top",
 									style: {
-										fontSize: 11,
+										fontSize: 10,
 										fill: "var(--foreground)",
 										fontWeight: 600
 									}
@@ -1203,7 +1184,7 @@ function DecadeAdditionsChart({ years, noun = "Assets" }) {
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "mr-2 inline-block size-2 rounded-full",
-							style: { background: `linear-gradient(135deg, ${spectrum[i % spectrum.length]?.join(", ")})` }
+							style: { background: `linear-gradient(135deg, ${additionGradients[i % additionGradients.length]?.join(", ")})` }
 						}),
 						row.name,
 						" · ",
@@ -1483,20 +1464,7 @@ function Card({ title, subtitle, children, action, tone = "sky" }) {
 		})
 	});
 }
-var monthSpectrum = [
-	"#06B6D4",
-	"#0EA5E9",
-	"#3B82F6",
-	"#4F46E5",
-	"#6D28D9",
-	"#7C3AED",
-	"#9333EA",
-	"#A855F7",
-	"#C026D3",
-	"#DB2777",
-	"#8B5CF6",
-	"#2563EB"
-];
+var monthSpectrum = additionColors;
 var pillColors = [
 	"#2563EB",
 	"#14A38B",
@@ -1543,12 +1511,13 @@ function BarTip({ active, payload }) {
 	});
 }
 function ValueBars({ data, gradient, spectrum, highlight }) {
+	const chartId = `month-${(0, import_react.useId)().replace(/:/g, "")}`;
 	if (!data.length || !spectrum && data.every((d) => !d.value && !d.count)) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 		className: "py-10 text-center text-sm text-muted-foreground",
 		children: "No data yet"
 	});
 	if (spectrum) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "h-[220px]",
+		className: "h-[180px]",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
 			width: "100%",
 			height: "100%",
@@ -1560,6 +1529,27 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 					right: 8
 				},
 				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: spectrum.map((color, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+						id: `${chartId}-${i}`,
+						x1: "0",
+						y1: "0",
+						x2: "0",
+						y2: "1",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+								offset: "0%",
+								stopColor: `color-mix(in oklab, ${color} 70%, var(--background))`
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+								offset: "45%",
+								stopColor: color
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+								offset: "100%",
+								stopColor: `color-mix(in oklab, ${color} 85%, var(--foreground))`
+							})
+						]
+					}, color)) }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CartesianGrid, {
 						vertical: false,
 						stroke: "var(--border)"
@@ -1567,6 +1557,9 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(XAxis, {
 						dataKey: "name",
 						interval: 0,
+						angle: -45,
+						textAnchor: "end",
+						height: 40,
 						tick: {
 							fontSize: 10,
 							fill: "var(--foreground)"
@@ -1574,9 +1567,9 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(YAxis, {
 						tickFormatter: shortInr,
-						width: 60,
+						width: 48,
 						tick: {
-							fontSize: 11,
+							fontSize: 10,
 							fill: "var(--muted-foreground)"
 						}
 					}),
@@ -1593,17 +1586,18 @@ function ValueBars({ data, gradient, spectrum, highlight }) {
 						}
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Bar, {
+						isAnimationActive: false,
 						dataKey: "value",
 						radius: [
-							10,
-							10,
-							3,
-							3
+							4,
+							4,
+							1,
+							1
 						],
-						maxBarSize: 44,
+						maxBarSize: 20,
 						children: [data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cell, {
-							fill: spectrum[i % spectrum.length],
-							fillOpacity: .85,
+							fill: `url(#${chartId}-${i % spectrum.length})`,
+							fillOpacity: 1,
 							stroke: i === highlight ? "var(--foreground)" : "none",
 							strokeWidth: i === highlight ? 2 : 0
 						}, d.name)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelList, {
@@ -2142,36 +2136,39 @@ function CwipScreen({ dashboard = false, workspace }) {
 							onClick: () => {}
 						})
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GroupCard, {
-						title: "CWIP ageing",
-						subtitle: "Age from Capitalized On (AKTIV) • counts and End book val",
-						kind: "ageing",
-						groups,
-						tone: "peach"
-					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "dashboard-additions grid gap-3 md:grid-cols-2",
+						className: "dashboard-additions cwip-chart-row grid gap-2",
 						"aria-label": "Year and month additions",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
-							title: "Year-wise additions",
-							subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
-							tone: "violet",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, {
-								noun: "CWIP records",
-								years: groups.filter((g) => g.kind === "years").map((g) => ({
-									name: g.code,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GroupCard, {
+								title: "CWIP ageing",
+								subtitle: "Age from Capitalized On (AKTIV) • counts and End book val",
+								kind: "ageing",
+								groups,
+								tone: "peach"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
+								title: "Year-wise additions",
+								subtitle: "End book val by Capitalized On · up to 1999, decades to 2019, then five-year groups · tooltip shows each year",
+								tone: "violet",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeAdditionsChart, {
+									noun: "CWIP records",
+									years: groups.filter((g) => g.kind === "years").map((g) => ({
+										name: g.code,
+										count: g.count,
+										value: g.value
+									}))
+								})
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAdditionsCard, {
+								months: groups.filter((g) => g.kind === "months").map((g) => ({
+									key: g.code,
 									count: g.count,
 									value: g.value
-								}))
+								})),
+								years: groups.filter((g) => g.kind === "years").map((g) => Number(g.code))
 							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAdditionsCard, {
-							months: groups.filter((g) => g.kind === "months").map((g) => ({
-								key: g.code,
-								count: g.count,
-								value: g.value
-							})),
-							years: groups.filter((g) => g.kind === "years").map((g) => Number(g.code))
-						})]
+						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						"data-pdf-card": true,
