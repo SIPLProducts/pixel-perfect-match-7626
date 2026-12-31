@@ -1,14 +1,15 @@
-import { describe, expect, it } from "bun:test";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
 import { loginStepAction } from "./login-step";
 
 describe("reference login steps", () => {
   it("identifier entry proceeds to password, not authentication", () => {
-    expect(loginStepAction("identifier")).toBe("continue");
+    assert.equal(loginStepAction("identifier"), "continue");
   });
   it("password step uses authentication before success", () => {
-    expect(loginStepAction("password")).toBe("authenticate");
+    assert.equal(loginStepAction("password"), "authenticate");
   });
   it("authenticated success opens the workspace", () => {
-    expect(loginStepAction("success")).toBe("open-workspace");
+    assert.equal(loginStepAction("success"), "open-workspace");
   });
 });

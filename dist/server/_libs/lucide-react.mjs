@@ -947,6 +947,50 @@ var FileText = createLucideIcon("file-text", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var FingerprintPattern = createLucideIcon("fingerprint-pattern", [
+	["path", {
+		d: "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4",
+		key: "1nerag"
+	}],
+	["path", {
+		d: "M14 13.12c0 2.38 0 6.38-1 8.88",
+		key: "o46ks0"
+	}],
+	["path", {
+		d: "M17.29 21.02c.12-.6.43-2.3.5-3.02",
+		key: "ptglia"
+	}],
+	["path", {
+		d: "M2 12a10 10 0 0 1 18-6",
+		key: "ydlgp0"
+	}],
+	["path", {
+		d: "M2 16h.01",
+		key: "1gqxmh"
+	}],
+	["path", {
+		d: "M21.8 16c.2-2 .131-5.354 0-6",
+		key: "drycrb"
+	}],
+	["path", {
+		d: "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2",
+		key: "1tidbn"
+	}],
+	["path", {
+		d: "M8.65 22c.21-.66.45-1.32.57-2",
+		key: "13wd9y"
+	}],
+	["path", {
+		d: "M9 6.8a6 6 0 0 1 9 5.2v2",
+		key: "1fr1j5"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Fuel = createLucideIcon("fuel", [
 	["path", {
 		d: "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5",
@@ -1879,4 +1923,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { CodeXml as $, Menu as A, History as B, Plus as C, ArrowLeft as Ct, Paperclip as D, Pencil as E, Activity as Et, LoaderCircle as F, FileSpreadsheet as G, Funnel as H, LayoutDashboard as I, Eye as J, FileBraces as K, Layers as L, LogOut as M, Lock as N, Moon as O, LockKeyhole as P, Cog as Q, Laptop as R, Power as S, ArrowRightLeft as St, Play as T, Archive as Tt, Fuel as U, Hammer as V, FileText as W, Download as X, EyeOff as Y, Columns3 as Z, Save as _, Boxes as _t, UserPlus as a, CircleCheck as at, QrCode as b, ArrowUpRight as bt, Trash2 as c, ChevronRight as ct, ShieldCheck as d, Check as dt, Clock3 as et, Shapes as f, Car as ft, Scale as g, Building2 as gt, Search as h, CalendarClock as ht, UserRound as i, CircleDollarSign as it, Mail as j, Minus as k, Sun as l, ChevronLeft as lt, Settings2 as m, CalendarDays as mt, Wrench as n, ClipboardCheck as nt, UserCog as o, CircleAlert as ot, Settings as p, Camera as pt, Factory as q, Users as r, Circle as rt, Upload as s, ChevronUp as st, X as t, ClipboardList as tt, Sofa as u, ChevronDown as ut, RotateCcw as v, Bell as vt, Plug as w, ArrowDown as wt, Printer as x, ArrowRight as xt, RefreshCw as y, ArrowUp as yt, IndianRupee as z };
+export { Cog as $, Menu as A, History as B, Plus as C, ArrowRightLeft as Ct, Paperclip as D, Activity as Dt, Pencil as E, Archive as Et, LoaderCircle as F, FileText as G, Funnel as H, LayoutDashboard as I, Factory as J, FileSpreadsheet as K, Layers as L, LogOut as M, Lock as N, Moon as O, LockKeyhole as P, Columns3 as Q, Laptop as R, Power as S, ArrowRight as St, Play as T, ArrowDown as Tt, Fuel as U, Hammer as V, FingerprintPattern as W, EyeOff as X, Eye as Y, Download as Z, Save as _, Building2 as _t, UserPlus as a, CircleDollarSign as at, QrCode as b, ArrowUp as bt, Trash2 as c, ChevronUp as ct, ShieldCheck as d, ChevronDown as dt, CodeXml as et, Shapes as f, Check as ft, Scale as g, CalendarClock as gt, Search as h, CalendarDays as ht, UserRound as i, Circle as it, Mail as j, Minus as k, Sun as l, ChevronRight as lt, Settings2 as m, Camera as mt, Wrench as n, ClipboardList as nt, UserCog as o, CircleCheck as ot, Settings as p, Car as pt, FileBraces as q, Users as r, ClipboardCheck as rt, Upload as s, CircleAlert as st, X as t, Clock3 as tt, Sofa as u, ChevronLeft as ut, RotateCcw as v, Boxes as vt, Plug as w, ArrowLeft as wt, Printer as x, ArrowUpRight as xt, RefreshCw as y, Bell as yt, IndianRupee as z };

@@ -7,11 +7,11 @@ import { P as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+
 import { t as Button } from "./button-hDCtgy_2.mjs";
 import { n as Label, r as useServerFn, t as Input } from "./label-qnXlIeKW.mjs";
 import { t as createSsrRpc } from "./createSsrRpc-dIqBzviY.mjs";
-import { Ct as ArrowLeft, F as LoaderCircle, J as Eye, O as Moon, P as LockKeyhole, Y as EyeOff, at as CircleCheck, d as ShieldCheck, j as Mail, l as Sun, xt as ArrowRight } from "../_libs/lucide-react.mjs";
+import { F as LoaderCircle, O as Moon, P as LockKeyhole, St as ArrowRight, W as FingerprintPattern, X as EyeOff, Y as Eye, d as ShieldCheck, ft as Check, j as Mail, l as Sun, ot as CircleCheck, wt as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { t as parseSignInIdentifier } from "./sign-in-identifier-BaODD5sC.mjs";
 import { t as supabase } from "./client-D5MKdwts.mjs";
 import { t as createLovableAuth } from "../_libs/lovable.dev__cloud-auth-js.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-4Q3XQYXQ.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-CoIHfCXr.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var signInWithUsername = createServerFn({ method: "POST" }).inputValidator((d) => objectType({
@@ -19,6 +19,11 @@ var signInWithUsername = createServerFn({ method: "POST" }).inputValidator((d) =
 	password: stringType().min(1).max(200)
 }).parse(d)).handler(createSsrRpc("47dc212d3e74fec5db16ccb581eb0f8bae703323c974dd9c433581cf0531c233"));
 var requestPasswordRecovery = createServerFn({ method: "POST" }).inputValidator((d) => objectType({ identifier: stringType().trim().min(1).max(255) }).parse(d)).handler(createSsrRpc("91247357b652c8fcbfa9f9cc04c7d41f61c85e75a01dd6f6730f3594d70e4d2e"));
+function loginStepAction(step) {
+	if (step === "identifier") return "continue";
+	if (step === "password") return "authenticate";
+	return "open-workspace";
+}
 var lovableAuth = createLovableAuth();
 var lovable = { auth: { signInWithOAuth: async (provider, opts) => {
 	const result = await lovableAuth.signInWithOAuth(provider, {
@@ -49,6 +54,7 @@ function AuthPage() {
 	const navigate = useNavigate();
 	const [mode, setMode] = (0, import_react.useState)("sign-in");
 	const [darkAppearance, setDarkAppearance] = (0, import_react.useState)(false);
+	const [step, setStep] = (0, import_react.useState)("identifier");
 	const [loading, setLoading] = (0, import_react.useState)(false);
 	const [email, setEmail] = (0, import_react.useState)("");
 	const [password, setPassword] = (0, import_react.useState)("");
@@ -61,6 +67,7 @@ function AuthPage() {
 	const recovery = useServerFn(requestPasswordRecovery);
 	function changeMode(next) {
 		setMode(next);
+		setStep("identifier");
 		setErrorMessage("");
 		setNotice("");
 		setPassword("");
@@ -69,9 +76,24 @@ function AuthPage() {
 	}
 	async function submit(event) {
 		event.preventDefault();
-		setLoading(true);
 		setErrorMessage("");
 		setNotice("");
+		if (mode === "sign-in") {
+			const action = loginStepAction(step);
+			if (action === "open-workspace") {
+				await navigate({ to: "/dashboard" });
+				return;
+			}
+			if (action === "continue") {
+				if (!parseSignInIdentifier(email)) {
+					setErrorMessage("Enter a valid email or username.");
+					return;
+				}
+				setStep("password");
+				return;
+			}
+		}
+		setLoading(true);
 		try {
 			if (mode === "forgot") {
 				await recovery({ data: { identifier: email.trim() } });
@@ -113,7 +135,8 @@ function AuthPage() {
 					if (error) throw error;
 				}
 			}
-			await navigate({ to: "/dashboard" });
+			if (mode === "sign-in") setStep("success");
+			else await navigate({ to: "/dashboard" });
 		} catch (error) {
 			setErrorMessage(error instanceof Error ? error.message : "Sign in failed. Please try again.");
 		} finally {
@@ -137,10 +160,11 @@ function AuthPage() {
 		}
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-		className: "hbl-login grid min-h-svh bg-auth-surface text-foreground lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]",
+		className: "hbl-login grid min-h-svh bg-auth-surface text-foreground lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
 		"data-appearance": darkAppearance ? "dark" : "light",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex min-w-0 flex-col px-5 py-6 sm:px-10 lg:px-12 lg:py-8",
+			className: "flex min-w-0 flex-col px-5 py-6 sm:px-8 lg:px-8 lg:py-7",
+			"data-testid": "login-left",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
 					className: "flex items-center justify-between gap-4",
@@ -162,19 +186,21 @@ function AuthPage() {
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						type: "button",
 						variant: "ghost",
-						size: "icon",
 						className: "hbl-theme shrink-0 rounded-full",
 						onClick: () => setDarkAppearance(!darkAppearance),
 						"aria-label": darkAppearance ? "Switch to light mode" : "Switch to dark mode",
 						"aria-pressed": darkAppearance,
-						children: darkAppearance ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "size-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "size-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "hbl-theme-knob",
+							children: darkAppearance ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "size-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "size-4" })
+						})
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
-					className: "soft-enter mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-8 lg:py-10",
+					className: "soft-enter mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-8 lg:py-10",
 					"aria-labelledby": "auth-title",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "hbl-auth-card rounded-[2.5rem] px-6 py-8 sm:px-8",
+						className: "hbl-auth-card rounded-[3.5rem] px-6 py-8 sm:px-8",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "hbl-segment mb-8 grid grid-cols-2 rounded-full p-1.5",
@@ -198,21 +224,38 @@ function AuthPage() {
 									children: "Forgot password"
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "hbl-security mx-auto mb-6 flex size-20 items-center justify-center rounded-full",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, {
-									className: "size-8 text-primary",
-									strokeWidth: 1.4
-								})
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "hbl-orbit mx-auto mb-6",
+								"data-step": mode === "sign-in" ? step : "identifier",
+								"data-testid": "login-ring",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+									className: "hbl-orbit-progress",
+									viewBox: "0 0 140 140",
+									"aria-hidden": "true",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+										cx: "70",
+										cy: "70",
+										r: "64"
+									})
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "hbl-security flex items-center justify-center rounded-full",
+									children: step === "success" && mode === "sign-in" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, {
+										className: "size-10 text-primary",
+										strokeWidth: 1.6
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FingerprintPattern, {
+										className: "size-10",
+										strokeWidth: 1.4
+									})
+								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 								id: "auth-title",
 								className: "text-center font-display text-[28px] font-bold tracking-tight",
-								children: mode === "sign-in" ? "Welcome back." : mode === "sign-up" ? "Create your account." : "Forgot your password?"
+								children: mode === "sign-in" ? step === "success" ? "You’re in" : "Welcome back" : mode === "sign-up" ? "Create your account." : "Forgot your password?"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "mt-2 text-center text-sm leading-6 text-muted-foreground",
-								children: mode === "sign-in" ? "Sign in to your Asset web portal" : mode === "sign-up" ? "Start with your name and work email." : "Enter your SAP code (username) or account email to receive a recovery link."
+								children: mode === "sign-in" ? step === "success" ? "Signed in securely" : "Sign in to your Asset web portal" : mode === "sign-up" ? "Start with your name and work email." : "Enter your SAP code (username) or account email to receive a recovery link."
 							}),
 							notice && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								role: "status",
@@ -246,85 +289,128 @@ function AuthPage() {
 											required: true,
 											autoComplete: "name"
 										})] }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
-											htmlFor: "email",
-											children: mode === "sign-in" ? "Email or username" : mode === "forgot" ? "SAP code (username) or email" : "Email address"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "relative mt-2",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mail, { className: "absolute left-3.5 top-4 size-4 text-muted-foreground" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-												id: "email",
-												className: "h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10",
-												placeholder: mode === "sign-in" ? "you@company.com or username" : mode === "forgot" ? "0056, username or you@company.com" : "you@company.com",
-												type: mode === "sign-up" ? "email" : "text",
-												value: email,
-												onChange: (e) => setEmail(e.target.value),
-												maxLength: 255,
-												required: true,
-												autoComplete: mode === "sign-up" ? "email" : "username",
-												spellCheck: false,
-												autoCapitalize: "none"
-											})]
-										})] }),
-										mode !== "forgot" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex items-center justify-between gap-2",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
-													htmlFor: "password",
-													children: "Password"
-												}), mode === "sign-in" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-													type: "button",
-													variant: "link",
-													className: "h-auto p-0 text-xs",
-													onClick: () => changeMode("forgot"),
-													children: "Forgot password?"
-												})]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										(mode !== "sign-in" || step === "identifier") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "soft-enter",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
+												htmlFor: "email",
+												children: mode === "sign-in" ? "Email or username" : mode === "forgot" ? "SAP code (username) or email" : "Email address"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 												className: "relative mt-2",
-												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockKeyhole, { className: "absolute left-3.5 top-4 size-4 text-muted-foreground" }),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-														id: "password",
-														className: "h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10 pr-12",
-														placeholder: mode === "sign-up" ? "At least 8 characters" : "Enter your password",
-														type: showPassword ? "text" : "password",
-														value: password,
-														onChange: (e) => setPassword(e.target.value),
-														onKeyUp: (e) => setCapsLock(e.getModifierState("CapsLock")),
-														onKeyDown: (e) => setCapsLock(e.getModifierState("CapsLock")),
-														minLength: 8,
-														maxLength: 72,
-														required: true,
-														autoComplete: mode === "sign-up" ? "new-password" : "current-password"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mail, { className: "absolute left-3.5 top-4 size-4 text-muted-foreground" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+													id: "email",
+													className: "h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10",
+													placeholder: mode === "sign-in" ? "you@company.com or username" : mode === "forgot" ? "0056, username or you@company.com" : "you@company.com",
+													type: mode === "sign-up" ? "email" : "text",
+													value: email,
+													onChange: (e) => setEmail(e.target.value),
+													maxLength: 255,
+													required: true,
+													autoComplete: mode === "sign-up" ? "email" : "username",
+													spellCheck: false,
+													autoCapitalize: "none"
+												})]
+											})]
+										}),
+										mode !== "forgot" && (mode !== "sign-in" || step === "password") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "soft-enter",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex items-center justify-between gap-2",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
+														htmlFor: "password",
+														children: "Password"
+													}), mode === "sign-in" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 														type: "button",
-														size: "icon",
-														variant: "ghost",
-														className: "absolute right-1.5 top-1.5 text-muted-foreground",
-														onClick: () => setShowPassword(!showPassword),
-														"aria-label": showPassword ? "Hide password" : "Show password",
-														title: showPassword ? "Hide password" : "Show password",
-														children: showPassword ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, {}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, {})
+														variant: "link",
+														className: "h-auto p-0 text-xs",
+														onClick: () => changeMode("forgot"),
+														children: "Forgot password?"
+													})]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "relative mt-2",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockKeyhole, { className: "absolute left-3.5 top-4 size-4 text-muted-foreground" }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+															id: "password",
+															className: "h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10 pr-12",
+															placeholder: mode === "sign-up" ? "At least 8 characters" : "Enter your password",
+															type: showPassword ? "text" : "password",
+															value: password,
+															onChange: (e) => setPassword(e.target.value),
+															onKeyUp: (e) => setCapsLock(e.getModifierState("CapsLock")),
+															onKeyDown: (e) => setCapsLock(e.getModifierState("CapsLock")),
+															minLength: 8,
+															maxLength: 72,
+															required: true,
+															autoComplete: mode === "sign-up" ? "new-password" : "current-password"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+															type: "button",
+															size: "icon",
+															variant: "ghost",
+															className: "absolute right-1.5 top-1.5 text-muted-foreground",
+															onClick: () => setShowPassword(!showPassword),
+															"aria-label": showPassword ? "Hide password" : "Show password",
+															title: showPassword ? "Hide password" : "Show password",
+															children: showPassword ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, {}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, {})
+														})
+													]
+												}),
+												capsLock && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+													className: "mt-2 text-xs text-warning",
+													role: "status",
+													children: "Caps Lock is on."
+												})
+											]
+										}),
+										mode === "sign-in" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "hbl-dots flex items-center justify-center gap-2",
+											"aria-label": `Sign-in step ${step === "identifier" ? 1 : step === "password" ? 2 : 3} of 3`,
+											children: [
+												"identifier",
+												"password",
+												"success"
+											].map((value) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "data-active": step === value }, value))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "flex justify-center pt-2",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+												size: "icon",
+												className: "hbl-arrow relative rounded-full",
+												"aria-label": mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : mode === "forgot" ? "Send recovery link" : "Create account",
+												title: mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : "Send recovery link",
+												disabled: loading,
+												children: [loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "size-6 animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-6" }), step === "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+													className: "hbl-arrow-arc",
+													viewBox: "0 0 80 80",
+													"aria-hidden": "true",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+														cx: "40",
+														cy: "40",
+														r: "37"
 													})
-												]
-											}),
-											capsLock && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-												className: "mt-2 text-xs text-warning",
-												role: "status",
-												children: "Caps Lock is on."
+												})]
 											})
-										] }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-											size: "lg",
-											className: "h-12 w-full justify-between rounded-full px-5",
-											disabled: loading,
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: mode === "sign-in" ? "Sign in" : mode === "sign-up" ? "Create account" : "Send recovery link" }), loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, {})]
+										}),
+										mode === "sign-in" && step === "password" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "text-center",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+												type: "button",
+												variant: "link",
+												className: "h-auto p-0 text-xs text-muted-foreground",
+												onClick: () => {
+													setStep("identifier");
+													setErrorMessage("");
+													setPassword("");
+												},
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "size-3" }), "Change email or username"]
+											})
 										})
 									]
 								})
 							}),
-							mode !== "forgot" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							mode !== "forgot" && step !== "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "my-6 flex items-center gap-4 text-xs text-muted-foreground",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-auth-border" }),
@@ -386,47 +472,22 @@ function AuthPage() {
 					})]
 				})
 			]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
-			className: "hbl-brochure flex min-w-0 flex-col justify-center gap-8 px-6 py-10 sm:px-10 lg:px-12",
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
+			className: "hbl-brochure min-w-0 p-5 sm:p-8 lg:p-8",
 			"aria-label": "HBL corporate brochure",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center justify-between gap-4 text-xs font-medium text-muted-foreground",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "uppercase tracking-[0.18em]",
-						children: "HBL · Connected operations"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "size-4 shrink-0" })]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "hbl-brochure-frame overflow-hidden rounded-3xl p-2 sm:p-3",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-						src: brochureUrl,
-						alt: "HBL corporate brochure featuring aviation, data centres, telecommunications, energy, rail and defence applications",
-						width: 1389,
-						height: 768,
-						fetchPriority: "high",
-						className: "h-auto w-full rounded-2xl object-contain"
-					})
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "max-w-lg",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
-						className: "font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl",
-						children: [
-							"Every asset.",
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-							"One connected workspace."
-						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "mt-6 flex gap-6 border-t border-auth-border pt-5 text-xs font-medium text-muted-foreground",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Scan." }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Track." }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Verify." })
-						]
-					})]
+			"data-testid": "login-right",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "hbl-brochure-frame relative h-full min-h-[360px] overflow-hidden rounded-3xl",
+				"data-testid": "brochure-frame",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: brochureUrl,
+					alt: "HBL corporate brochure featuring aviation, data centres, telecommunications, energy, rail and defence applications",
+					width: 1389,
+					height: 768,
+					fetchPriority: "high",
+					className: "absolute inset-0 h-full w-full object-cover"
 				})
-			]
+			})
 		})]
 	});
 }
