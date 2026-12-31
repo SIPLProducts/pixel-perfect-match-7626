@@ -347,6 +347,15 @@
 .workspace-compact { min-width: 0; }
 .workspace-compact .workspace-heading h1 { font-size: 22px; line-height: 1.25; }
 .workspace-compact .workspace-heading p { font-size: 11px; }
+.workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.workspace-page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.workspace-page-title h1 { overflow-wrap: anywhere; }
+.workspace-page-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; min-width: 0; }
+.workspace-page-actions:empty { display: none; }
+.workspace-page-actions > div { min-width: 0; flex-wrap: wrap; }
+.workspace-compact .workspace-page-actions button { min-height: 32px; font-size: 11px; }
+.workspace-compact [role="tablist"] { max-width: 100%; justify-content: flex-start; overflow-x: auto; }
+.workspace-compact [role="tablist"] > [role="tab"] { flex-shrink: 0; }
 .workspace-compact :is(.space-y-5, .space-y-6):not(form):not(fieldset) { --tw-space-y-reverse: 0; }
 .workspace-compact :is(.space-y-5, .space-y-6):not(form):not(fieldset) > :not(:last-child) { margin-block-end: 12px; }
 .workspace-compact .compact-filter-card { padding: 12px; }
@@ -362,6 +371,7 @@
 .workspace-compact .compact-filter-row .space-y-2 > :not(:last-child) { margin-bottom: 4px; }
 .workspace-compact .compact-filter-row [role="combobox"] { width: 100%; }
 .dashboard-tile { min-width: 0; }
+.dashboard-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .dashboard-tile-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px; align-items: center; min-height: 36px; }
 .dashboard-tile-label { min-width: 0; overflow-wrap: normal; font-size: 11px; font-weight: 600; line-height: 1.2; }
 .dashboard-tile-count { white-space: nowrap; font-size: 16px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -397,7 +407,6 @@
 .workspace-compact table td button:has(svg):not(:has(span)) { min-width: 28px; }
 @media (min-width: 768px) {
   .compact-filter-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(120px, 1fr); overflow-x: auto; padding-bottom: 2px; }
-  .dashboard-tiles { grid-template-columns: repeat(var(--tile-columns, 7), minmax(0, 1fr)); }
   .dashboard-additions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {

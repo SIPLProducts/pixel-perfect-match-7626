@@ -1,3 +1,4 @@
+import { WorkspacePageActions } from "./workspace-heading";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +49,7 @@ export function Locations({ data }: { data: WorkspaceData }) {
     <div className="compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search locations" className="h-10 bg-glass-strong pl-9" placeholder="Search code, name, type or parent…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40 bg-glass-strong" aria-label="Filter by status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select>
-      {canManage && <Button variant="hero" onClick={() => setEditing("new")}><Plus />Add location</Button>}
+      <WorkspacePageActions>{canManage && <Button variant="hero" onClick={() => setEditing("new")}><Plus />Add location</Button>}</WorkspacePageActions>
     </div>
     {rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm">
       <thead className="text-[10px] uppercase tracking-wider text-muted-foreground"><tr>{["Code", "Name", "Type", "Parent location", "Status", "Assets", "Children", ""].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>

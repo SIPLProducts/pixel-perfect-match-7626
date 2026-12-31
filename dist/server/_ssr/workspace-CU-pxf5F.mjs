@@ -43,12 +43,29 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-BOsMBTmJ.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-CU-pxf5F.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
+var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
 var import_lib = /* @__PURE__ */ __toESM(require_lib());
 var import_jspdf_node_min = require_jspdf_node_min();
-var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
+var WorkspaceHeadingContext = (0, import_react.createContext)(null);
+function WorkspacePageTitle({ children }) {
+	const slots = (0, import_react.useContext)(WorkspaceHeadingContext);
+	if (!slots) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "workspace-page-title",
+		children
+	});
+	return slots.title ? (0, import_react_dom.createPortal)(children, slots.title) : null;
+}
+function WorkspacePageActions({ children }) {
+	const slots = (0, import_react.useContext)(WorkspaceHeadingContext);
+	if (!slots) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "workspace-page-actions",
+		children
+	});
+	return slots.actions ? (0, import_react_dom.createPortal)(children, slots.actions) : null;
+}
 var readCwip = createServerFn({ method: "GET" }).middleware([requireAppAuth]).inputValidator((d) => objectType({
 	filters: cwipFiltersSchema,
 	mode: enumType([
@@ -1661,8 +1678,7 @@ function ValueInsights({ insights, total, selected, onSelect, onAsset, detailTil
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
 			"data-pdf-card": true,
 			"aria-label": "Asset class tiles",
-			className: "dashboard-tiles grid grid-cols-2 gap-2",
-			style: { "--tile-columns": Math.max(1, Math.ceil(tiles.length / 2)) },
+			className: "dashboard-tiles grid gap-2",
 			"data-single": tiles.length === 1,
 			children: tiles.map((t, i) => {
 				const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
@@ -1986,51 +2002,42 @@ function CwipScreen({ dashboard = false, workspace }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-3 soft-enter",
 		children: [
-			dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center gap-3",
-					children: [tile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-						variant: "outline",
-						asChild: true,
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
-							to: "/cwip-dashboard",
-							search: {
-								...search,
-								cwipTile: void 0,
-								cwipDetailQ: void 0,
-								cwipPage: 0
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, {}), "Back to Dashboard"]
-						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "font-display font-bold",
-						children: tile ? `CWIP Dashboard - ${tile}` : "CWIP Dashboard"
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex gap-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-						variant: "outline",
-						disabled: exporting || summary.isFetching || rows.isFetching || !rows.data?.total || !!error,
-						onClick: () => void download(),
-						children: "Download Excel"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-						disabled: exporting || summary.isFetching || !summary.data?.total || !!error,
-						onClick: () => void downloadPdf(),
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), "Download PDF"]
-					})]
-				})]
-			}),
+			dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageTitle, { children: [tile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				variant: "outline",
+				asChild: true,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/cwip-dashboard",
+					search: {
+						...search,
+						cwipTile: void 0,
+						cwipDetailQ: void 0,
+						cwipPage: 0
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, {}), "Back to Dashboard"]
+				})
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+				className: "font-display font-bold",
+				children: tile ? `CWIP Dashboard - ${tile}` : "CWIP Dashboard"
+			})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageActions, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				variant: "outline",
+				disabled: exporting || summary.isFetching || rows.isFetching || !rows.data?.total || !!error,
+				onClick: () => void download(),
+				children: "Download Excel"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				disabled: exporting || summary.isFetching || !summary.data?.total || !!error,
+				onClick: () => void downloadPdf(),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), "Download PDF"]
+			})] })] }),
 			!tile && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 					className: "text-xs text-muted-foreground",
 					children: ["Get IN95 series (CWIP)", summary.data?.lastSyncedAt ? ` • Last synced ${new Date(summary.data.lastSyncedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : ""]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 					disabled: !editable || mutation.isPending,
 					onClick: () => mutation.mutate(),
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: mutation.isPending ? "animate-spin" : "" }), mutation.isPending ? "Syncing CWIP…" : "Sync CWIP"]
-				})]
+				}) })]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "glass-panel compact-filter-card compact-filter-row rounded-xl p-3",
 				children: [[
@@ -2099,9 +2106,8 @@ function CwipScreen({ dashboard = false, workspace }) {
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						"data-pdf-card": true,
-						className: "dashboard-tiles grid grid-cols-2 gap-2",
+						className: "dashboard-tiles grid gap-2",
 						"data-single": !!tile,
-						style: { "--tile-columns": tile ? 1 : Math.max(1, Math.ceil((1 + groups.filter((g) => g.kind === "classes").length) / 2)) },
 						children: !tile ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tile, {
 							label: "All CWIP",
 							count: summary.data?.total,
@@ -2256,11 +2262,11 @@ function CwipScreen({ dashboard = false, workspace }) {
 										")"
 									]
 								}),
-								!dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+								!dashboard && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 									disabled: exporting || !rows.data || !!error,
 									onClick: () => void download(),
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), exporting ? "Preparing export…" : "Download Excel"]
-								})
+								}) })
 							]
 						})]
 					}),
@@ -2730,11 +2736,11 @@ function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenC
 						disabled: !hasFilters,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, {}), "Reset"]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						disabled: exporting || !canExport || !result.data?.total,
 						onClick: () => void exportRows(),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), exporting ? "Preparing export…" : "Export"]
-					}),
+					}) }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenu, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DropdownMenuTrigger, {
 						asChild: true,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
@@ -4187,7 +4193,7 @@ function ServiceRequests({ data }) {
 							},
 							className: "bg-glass-strong pl-9"
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						variant: "outline",
 						disabled: refreshing,
 						onClick: async () => {
@@ -4212,7 +4218,7 @@ function ServiceRequests({ data }) {
 								children: "Refresh service requests"
 							})
 						]
-					})]
+					}) })]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "compact-filter-row items-end",
 					children: [
@@ -5149,37 +5155,33 @@ function Transfers({ data }) {
 				className: "compact-filter-card space-y-2 border-y border-border py-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex flex-wrap gap-3",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "relative min-w-48 flex-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "absolute left-3 top-3 size-4 text-muted-foreground" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-								"aria-label": "Search transfers",
-								placeholder: "Search asset, reason, location or custodian…",
-								value: search,
-								onChange: (e) => change(setSearch)(e.target.value),
-								className: "pl-9"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-							variant: "outline",
-							disabled: refreshing,
-							onClick: async () => {
-								try {
-									await client.refetchQueries({
-										queryKey: ["workspace"],
-										type: "active"
-									}, { throwOnError: true });
-								} catch {
-									toast.error("Could not refresh transfers");
-								}
-							},
-							children: [refreshing ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "size-4 animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "size-4" }), "Refresh"]
-						}),
-						canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-							onClick: () => setForm("new"),
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "size-4" }), "New transfer"]
-						})
-					]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative min-w-48 flex-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "absolute left-3 top-3 size-4 text-muted-foreground" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+							"aria-label": "Search transfers",
+							placeholder: "Search asset, reason, location or custodian…",
+							value: search,
+							onChange: (e) => change(setSearch)(e.target.value),
+							className: "pl-9"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageActions, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+						variant: "outline",
+						disabled: refreshing,
+						onClick: async () => {
+							try {
+								await client.refetchQueries({
+									queryKey: ["workspace"],
+									type: "active"
+								}, { throwOnError: true });
+							} catch {
+								toast.error("Could not refresh transfers");
+							}
+						},
+						children: [refreshing ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "size-4 animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "size-4" }), "Refresh"]
+					}), canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+						onClick: () => setForm("new"),
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "size-4" }), "New transfer"]
+					})] })]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "compact-filter-row",
 					children: [
@@ -5607,11 +5609,11 @@ function Categories({ data }) {
 							children: p.name
 						}, p.id))] })]
 					}),
-					canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						variant: "hero",
 						onClick: () => setEditing("new"),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {}), "Add category"]
-					})
+					}) })
 				]
 			}),
 			rows.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -6413,11 +6415,11 @@ function UsersTab({ editable, users, callerId, assignable, customRoles, workspac
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-sm text-muted-foreground",
 					children: rows.length === users.length ? `${users.length} ${users.length === 1 ? "user" : "users"}` : `${rows.length} of ${users.length} users`
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 					disabled: !editable,
 					onClick: () => setEditing("new"),
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserPlus, {}), "Create user"]
-				})]
+				}) })]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "compact-filter-card compact-filter-row border-b p-3",
@@ -7005,11 +7007,11 @@ function RolesTab({ permissions, users, onView, editable, customRoles, customPer
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 					className: "text-sm text-muted-foreground",
 					children: [appRoles.length, " system roles"]
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 					disabled: !editable,
 					onClick: () => setEditing("new"),
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {}), "Create role"]
-				})]
+				}) })]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
@@ -7270,11 +7272,11 @@ function Locations({ data }) {
 							})
 						] })]
 					}),
-					canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						variant: "hero",
 						onClick: () => setEditing("new"),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {}), "Add location"]
-					})
+					}) })
 				]
 			}),
 			rows.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -7672,11 +7674,11 @@ function Employees({ data }) {
 							})
 						] })]
 					}),
-					canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: canManage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						variant: "hero",
 						onClick: () => setEditing("new"),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {}), "Add employee"]
-					})
+					}) })
 				]
 			}),
 			rows.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -8516,13 +8518,10 @@ function AuditTrail({ data }) {
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-					className: "font-display font-bold",
-					children: "Audit trail"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-1 text-xs text-muted-foreground",
 					children: "Recorded workspace events, newest first"
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Badge, {
+				}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Badge, {
 					variant: "outline",
 					children: [
 						rows.length,
@@ -8898,36 +8897,28 @@ function Dashboard({ data, onAsset }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-3 soft-enter",
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center gap-3",
-					children: [search.dashTile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-						variant: "outline",
-						asChild: true,
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
-							to: "/dashboard",
-							search: dashboardOverviewSearch(search),
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, {}), "Back to Dashboard"]
-						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "font-display font-bold",
-						children: title
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex gap-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-						variant: "outline",
-						disabled: exporting || summary.isFetching || !summary.data?.total || !!summary.error || !!options.error,
-						onClick: () => void runExport("xlsx"),
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {}), "Download Excel"]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
-						disabled: exporting || summary.isFetching || !summary.data?.total || !!summary.error || !!options.error,
-						onClick: () => void runExport("pdf"),
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), "Download PDF"]
-					})]
-				})]
-			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageTitle, { children: [search.dashTile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				variant: "outline",
+				asChild: true,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/dashboard",
+					search: dashboardOverviewSearch(search),
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, {}), "Back to Dashboard"]
+				})
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+				className: "font-display font-bold",
+				children: title
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageActions, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				variant: "outline",
+				disabled: exporting || summary.isFetching || !summary.data?.total || !!summary.error || !!options.error,
+				onClick: () => void runExport("xlsx"),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {}), "Download Excel"]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+				disabled: exporting || summary.isFetching || !summary.data?.total || !!summary.error || !!options.error,
+				onClick: () => void runExport("pdf"),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), "Download PDF"]
+			})] }),
 			!search.dashTile && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 				className: "glass-panel compact-filter-card p-3",
 				"aria-label": "Asset Dashboard filters",
@@ -10476,13 +10467,10 @@ function SapApiSettings() {
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid size-11 place-items-center rounded-xl bg-primary/10 text-primary",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plug, { className: "size-5" })
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "font-display text-lg font-bold",
-				children: "SAP API Settings"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-sm text-muted-foreground",
 				children: "Register dynamic SAP/REST endpoints and configure connection and middleware settings."
-			})] })]
+			}) })]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Tabs, {
 			defaultValue: "apis",
 			children: [
@@ -10624,16 +10612,15 @@ function ApiList({ endpoints, onEdit }) {
 							children: m
 						}, m))] })]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(WorkspacePageActions, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						disabled: !editable || cwipSetup.isPending || endpoints.some(isCwipEndpoint),
 						onClick: () => cwipSetup.mutate(),
 						children: "Add CWIP API"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						disabled: !editable,
 						onClick: () => setCreating(true),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {}), "New Endpoint"]
-					})
+					})] })
 				]
 			}),
 			shown.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -11352,6 +11339,8 @@ function Workspace({ carPage = false, initialScreen = "dashboard" }) {
 	const [search, setSearch] = (0, import_react.useState)("");
 	const [selectedAsset, setSelectedAsset] = (0, import_react.useState)(null);
 	const filtered = assetsQuery.data ?? previewQuery.data ?? [];
+	const [headingTitle, setHeadingTitle] = (0, import_react.useState)(null);
+	const [headingActions, setHeadingActions] = (0, import_react.useState)(null);
 	if (query.isLoading) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoadingScreen, {});
 	if (query.error && !query.data) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ErrorScreen, {
 		message: query.error.message,
@@ -11402,75 +11391,80 @@ function Workspace({ carPage = false, initialScreen = "dashboard" }) {
 							setSelectedAsset(asset);
 							setActive("assets");
 						}
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-						className: "workspace-compact mx-auto max-w-[1600px] px-4 pb-24 pt-3 sm:px-5 lg:px-6 lg:pb-8",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "workspace-heading mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary",
-										children: "Operations center"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-										className: "font-display text-2xl font-bold tracking-tight sm:text-3xl",
-										children: importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]
-									}),
-									!editingAsset && !importOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "mt-1 text-sm text-muted-foreground",
-										children: title[1]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspaceHeadingContext.Provider, {
+						value: {
+							title: editingAsset || importOpen ? null : headingTitle,
+							actions: editingAsset || importOpen ? null : headingActions
+						},
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+							className: "workspace-compact mx-auto max-w-[1600px] px-4 pb-24 pt-3 sm:px-5 lg:px-6 lg:pb-8",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+									className: "workspace-heading mb-3",
+									"aria-label": "Screen heading",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										ref: setHeadingTitle,
+										className: "workspace-page-title",
+										children: (carPage || editingAsset || importOpen || current !== "dashboard" && current !== "cwip-dashboard") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+											className: "font-display font-bold tracking-tight",
+											children: importOpen ? "Import assets" : editingAsset ? "Edit asset" : title[0]
+										})
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										ref: setHeadingActions,
+										className: "workspace-page-actions",
+										children: !carPage && !editingAsset && !importOpen && current !== "cwip" && current !== "cwip-dashboard" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PageActions, {
+											active: current ?? "",
+											onImport: () => setImportOpen(true),
+											data,
+											assets: data.assets
+										})
+									})]
+								}),
+								assetsQuery.isError && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									role: "alert",
+									className: "mb-4 flex items-center gap-3 text-sm text-destructive",
+									children: [liveAssets.length ? "Showing your saved assets — the latest changes could not be loaded." : "Assets could not be loaded.", /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+										variant: "outline",
+										onClick: () => void assetsQuery.refetch(),
+										children: "Retry"
+									})]
+								}),
+								importOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AssetImport, {
+									data,
+									onClose: () => setImportOpen(false)
+								}),
+								editingAsset && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AssetForm, {
+									data,
+									asset: editingAsset,
+									onClose: () => setEditingAsset(null)
+								}, editingAsset.id),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									hidden: Boolean(editingAsset) || importOpen,
+									children: !current ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "py-10 text-muted-foreground",
+										children: "No screens are assigned to your role."
+									}) : current === "dashboard" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Dashboard, {
+										data,
+										setActive,
+										onAsset: setSelectedAsset
+									}) : current === "assets" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Assets, {
+										loading: assetsLoading,
+										data,
+										assets: filtered,
+										search,
+										setSearch,
+										onAsset: setSelectedAsset,
+										onEdit: (asset) => setEditingAsset(asset)
+									}) : current === "cwip-dashboard" || current === "cwip" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CwipScreen, {
+										dashboard: current === "cwip-dashboard",
+										workspace: data.organization?.name ?? "HBL Asset360"
+									}) : current === "maintenance" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ServiceRequests, { data }) : current === "transfers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Transfers, { data }) : current === "categories" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Categories, { data }) : current === "locations" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Locations, { data }) : current === "employees" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Employees, { data }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePage, {
+										id: current ?? "",
+										data
 									})
-								] }), !carPage && !editingAsset && !importOpen && current !== "cwip" && current !== "cwip-dashboard" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PageActions, {
-									active: current ?? "",
-									onImport: () => setImportOpen(true),
-									data,
-									assets: data.assets
-								})]
-							}),
-							assetsQuery.isError && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								role: "alert",
-								className: "mb-4 flex items-center gap-3 text-sm text-destructive",
-								children: [liveAssets.length ? "Showing your saved assets — the latest changes could not be loaded." : "Assets could not be loaded.", /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-									variant: "outline",
-									onClick: () => void assetsQuery.refetch(),
-									children: "Retry"
-								})]
-							}),
-							importOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AssetImport, {
-								data,
-								onClose: () => setImportOpen(false)
-							}),
-							editingAsset && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AssetForm, {
-								data,
-								asset: editingAsset,
-								onClose: () => setEditingAsset(null)
-							}, editingAsset.id),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								hidden: Boolean(editingAsset) || importOpen,
-								children: !current ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "py-10 text-muted-foreground",
-									children: "No screens are assigned to your role."
-								}) : current === "dashboard" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Dashboard, {
-									data,
-									setActive,
-									onAsset: setSelectedAsset
-								}) : current === "assets" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Assets, {
-									loading: assetsLoading,
-									data,
-									assets: filtered,
-									search,
-									setSearch,
-									onAsset: setSelectedAsset,
-									onEdit: (asset) => setEditingAsset(asset)
-								}) : current === "cwip-dashboard" || current === "cwip" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CwipScreen, {
-									dashboard: current === "cwip-dashboard",
-									workspace: data.organization?.name ?? "HBL Asset360"
-								}) : current === "maintenance" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ServiceRequests, { data }) : current === "transfers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Transfers, { data }) : current === "categories" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Categories, { data }) : current === "locations" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Locations, { data }) : current === "employees" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Employees, { data }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePage, {
-									id: current ?? "",
-									data
 								})
-							})
-						]
+							]
+						})
 					})]
 				}),
 				carPage ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -11961,12 +11955,11 @@ function SettingsPage({ data }) {
 					className: "mt-5 flex items-center gap-3 rounded-xl bg-success/10 p-4 text-sm text-success",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, {}), "Secrets protected by server boundary"]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-					className: "mt-5",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkspacePageActions, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 					variant: "glass",
 					onClick: () => toast.info("ERP setup requires an administrator and server-side credentials"),
 					children: "Configure integration"
-				})
+				}) })
 			]
 		})]
 	});

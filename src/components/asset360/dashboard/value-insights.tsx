@@ -1,7 +1,7 @@
 import { DecadeAdditionsChart } from "./decade-additions-chart";
 import { decadeAdditions } from "@/lib/decade-additions";
 import { summaryMonths, type AssetSummary } from "@/lib/asset-read";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { Building2, Car, Code2, Cog, Factory, Fuel, Hammer, Laptop, Layers, Printer, Scale, Sofa, Shapes, IndianRupee } from "lucide-react";
@@ -109,7 +109,7 @@ export function ValueInsights({ insights, total, selected, onSelect, onAsset, de
   const yearOptions = [...new Set([now.getFullYear(), ...insights.years.map((y) => Number(y.name))])].sort((a, b) => b - a);
   const tiles = detailTile ? [{name:detailTile,count:total,value:insights.totalValue,codes:selected}] : [{ name: "All assets", count: total, value: insights.totalValue, codes: [] as string[] }, ...insights.tiles];
   return <>
-    <section data-pdf-card aria-label="Asset class tiles" className="dashboard-tiles grid grid-cols-2 gap-2" style={{ "--tile-columns": Math.max(1, Math.ceil(tiles.length / 2)) } as CSSProperties} data-single={tiles.length === 1}>
+    <section data-pdf-card aria-label="Asset class tiles" className="dashboard-tiles grid gap-2" data-single={tiles.length === 1}>
       {tiles.map((t, i) => {
         const Icon = i === 0 ? Layers : tileIcons[t.name] ?? Shapes;
         const tone = i === 0 ? "var(--primary)" : classTone(t.name);

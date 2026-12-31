@@ -1,6 +1,10 @@
 # Compact workspace deployment
 
-The workspace uses single-row laptop/desktop filter fields, compact tables and summary cards, two-row dashboard tiles and paired Year/Month additions. Small phones wrap filters and stack charts rather than shrinking controls beyond usability. Wide registers retain their columns and horizontal scrolling.
+The workspace uses single-row laptop/desktop filter fields, compact tables and summary cards, naturally wrapping dashboard tiles and paired Year/Month additions. Tile rows fill the available width before extra tiles wrap; they are no longer split into exactly two rows. All assets and All CWIP remain first in their respective grids. Small phones wrap filters and stack charts rather than shrinking controls beyond usability. Wide registers retain their columns and horizontal scrolling.
+
+Workspace screens now use one page heading with existing screen-level actions on the right. The Operations center introduction and shared description are removed. Dashboard downloads, CWIP Sync/Download, Assets Export/Upload/Sync, Add/Create and Refresh controls retain their original handlers and permissions; section and record controls remain in place.
+
+If migration 0061 was already applied for the monthly CWIP chart, this heading and tile update requires only the complete new dist and an application restart, with no further SQL.
 
 CWIP Month-wise additions comes from complete authenticated monthly summaries based on Capitalized On. The new chart keeps the same screen filters and user/workspace restrictions as existing CWIP figures; records below End book val 1.00 remain hidden. Unknown dates stay in existing ageing reporting. No saved records, QR identities, label layouts or login appearance are changed.
 
@@ -13,6 +17,17 @@ CWIP Month-wise additions comes from complete authenticated monthly summaries ba
 
 The migration is already applied in Lovable Cloud. The other density changes are presentation-only. Private-server deployment requires the owner's servers.
 ## Verified here
+
+### Heading and wrapping update
+
+- 59 dashboard, CWIP access/monthly, export, value-grouping and QR-label regressions passed.
+- Both dashboards' overview/detail navigation and all eight Excel/PDF downloads passed.
+- Every workspace screen was checked for a single page title and its main actions on the right at 949×495, with phone overflow checks at 390×844.
+- Relocated Add category, Create user, Upload Excel and Asset Export controls were exercised without creating records. Import hides the register's header actions and restores them on Back.
+- Both dashboard grids were checked with presentation-only fixtures of 1, 2, 3, 14 and 15 tiles at desktop, laptop and phone widths; rows filled before wrapping. Expanded and collapsed sidebar checks passed. These fixtures did not modify stored records.
+- Complete dist generation passed, including the server, public assets and the current service worker. Quality/Production deployment remains unverified.
+
+### Earlier compact-layout verification
 
 - All 64 dashboard, CWIP monthly/access and QR-label regression tests passed.
 - Browser checks covered both dashboards’ chart pairing, tile detail/Back, year selection, mobile stacking and dark cards. A presentation-only 13-tile fixture verified two rows with readable counts and labels; it created no stored records. At narrow laptop widths, the icon and count share the first row while the label uses the full next row to avoid broken words.

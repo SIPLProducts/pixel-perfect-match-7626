@@ -1,3 +1,4 @@
+import { WorkspacePageActions } from "./workspace-heading";
 import { CustomRoleDialog } from "./custom-role-dialog";
 import { customRoleKey, roleLabel, type CustomRole } from "@/lib/custom-roles";
 import { deleteCustomRole } from "@/lib/custom-roles.functions";
@@ -82,7 +83,7 @@ function UsersTab({ editable, users, callerId, assignable, customRoles, workspac
   const rows = useMemo(() => users.filter(u => (role === "all" || u.role === role) && (status === "all" || userStatus(u) === status) && `${u.full_name} ${u.email}`.toLowerCase().includes(search.toLowerCase())), [users, role, status, search]);
 
   return <div className="glass-panel rounded-2xl">
-    <div className="flex items-center justify-between gap-3 border-b p-4"><div><h2 className="font-display font-semibold">Users</h2><p className="text-sm text-muted-foreground">{rows.length === users.length ? `${users.length} ${users.length === 1 ? "user" : "users"}` : `${rows.length} of ${users.length} users`}</p></div><Button disabled={!editable} onClick={() => setEditing("new")}><UserPlus/>Create user</Button></div>
+    <div className="flex items-center justify-between gap-3 border-b p-4"><div><h2 className="font-display font-semibold">Users</h2><p className="text-sm text-muted-foreground">{rows.length === users.length ? `${users.length} ${users.length === 1 ? "user" : "users"}` : `${rows.length} of ${users.length} users`}</p></div><WorkspacePageActions><Button disabled={!editable} onClick={() => setEditing("new")}><UserPlus/>Create user</Button></WorkspacePageActions></div>
     <div className="compact-filter-card compact-filter-row border-b p-3">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Search users" className="pl-9" placeholder="Search name or email" value={search} onChange={e => setSearch(e.target.value)}/></div>
       <Select value={role} onValueChange={setRole}><SelectTrigger className="lg:w-48" aria-label="Filter by role"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem>{[...appRoles,...customRoles.map(r=>customRoleKey(r.id))].map(r => <SelectItem key={r} value={r}>{roleLabel(r,customRoles)}</SelectItem>)}</SelectContent></Select>
@@ -159,7 +160,7 @@ function RolesTab({ permissions, users, onView, editable, customRoles, customPer
   const fn=useServerFn(deleteCustomRole);const qc=useQueryClient();const remove=useMutation({mutationFn:()=>fn({data:{id:deleting!.id}}),onSuccess:()=>{setDeleting(null);toast.success("Role deleted");void qc.invalidateQueries({queryKey:["workspace-users"]});},onError:e=>toast.error(e.message)});
   return <TooltipProvider><div className="space-y-4">
     <div className="flex items-center justify-between gap-3"><div><h2 className="font-display font-semibold">Roles</h2><p className="text-sm text-muted-foreground">{appRoles.length} system roles</p></div>
-      <Button disabled={!editable} onClick={()=>setEditing("new")}><Plus/>Create role</Button></div>
+      <WorkspacePageActions><Button disabled={!editable} onClick={()=>setEditing("new")}><Plus/>Create role</Button></WorkspacePageActions></div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{appRoles.map(r => {
       const n = users.filter(u => u.role === r).length; const s = roleSummary(r, permissions);
       return <div key={r} className="glass-panel flex flex-col rounded-2xl p-5">

@@ -39,3 +39,4 @@
 
 - Use asset-filter-values.ts for code-based filter labels, matching and download summaries to keep selections consistent.
 - CWIP QR tokens remain on CWIP rows and outputs use a separate immutable ledger; shared label renderers accept an explicit record kind so CWIP IDs never enter Assets tracking, and legacy URL scan details stay authenticated and profile-scoped.
+- Workspace heading slots receive screen-owned titles and actions through React portals; keep action state and permission checks in their owning screens to avoid duplicate handlers.

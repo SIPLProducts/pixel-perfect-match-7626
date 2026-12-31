@@ -1,3 +1,4 @@
+import { WorkspacePageActions } from "./workspace-heading";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ export function Categories({ data }: { data: WorkspaceData }) {
     <div className="compact-toolbar compact-filter-card flex flex-col gap-2 border-b border-glass-border p-3 sm:flex-row sm:items-center">
       <div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search categories" className="h-10 bg-glass-strong pl-9" placeholder="Search name, prefix or description…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <Select value={parentFilter} onValueChange={setParentFilter}><SelectTrigger aria-label="Filter by parent category" className="h-10 w-full bg-glass-strong sm:w-64"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All parent categories</SelectItem>{parents.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
-      {canManage && <Button variant="hero" onClick={() => setEditing("new")}><Plus />Add category</Button>}
+      <WorkspacePageActions>{canManage && <Button variant="hero" onClick={() => setEditing("new")}><Plus />Add category</Button>}</WorkspacePageActions>
     </div>
     {rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
       <thead className="text-[10px] uppercase tracking-wider text-muted-foreground"><tr>{["Name", "Prefix", "Description", "Assets", ""].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>

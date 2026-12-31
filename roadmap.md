@@ -1,3 +1,8 @@
+# Consistent headings and naturally wrapping tiles
+- [x] Keep one screen name on the left and existing main actions on the right across workspace screens.
+- [x] Fill tile rows by available width, with All assets first and extra tiles wrapping naturally.
+- [x] Verify all screen headings, right-side controls, Add/Create/Upload/Export, desktop/mobile and sidebar layouts, eight dashboard downloads and 59 regressions; prepare complete dist.
+
 # Compact workspace presentation
 - [x] Add complete, scoped CWIP monthly summaries (0061).
 - [x] Compact filters, two-row dashboard tiles, paired year/month cards and workspace tables.

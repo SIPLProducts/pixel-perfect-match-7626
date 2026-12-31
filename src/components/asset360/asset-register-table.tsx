@@ -1,3 +1,4 @@
+import { WorkspacePageActions } from "./workspace-heading";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { assetOptionsQuery,assetPageQuery,exportMatchingAssets } from "@/lib/asset-read-query";
@@ -59,7 +60,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
       <div className="compact-toolbar flex flex-wrap items-center gap-2">
         <div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="h-10 bg-card/60 pl-9" placeholder="Search asset, plant, location, cost center…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <Button variant="gradientOutline" onClick={reset} disabled={!hasFilters}><X />Reset</Button>
-        <Button disabled={exporting || !canExport || !result.data?.total} onClick={()=>void exportRows()}><Download />{exporting?"Preparing export…":"Export"}</Button>
+        <WorkspacePageActions><Button disabled={exporting || !canExport || !result.data?.total} onClick={()=>void exportRows()}><Download />{exporting?"Preparing export…":"Export"}</Button></WorkspacePageActions>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="gradientOutline"><Settings />Columns{hidden.length ? ` (${headings.length - hidden.length}/${headings.length})` : ""}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto"><div className="px-2 py-1"><Button size="sm" variant="ghost" onClick={() => onHiddenChange([])}>Show all</Button></div><DropdownMenuSeparator />
             {headings.map((h) => <label key={h} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent/60"><input type="checkbox" className="size-4 accent-primary" checked={!hidden.includes(h)} onChange={(e) => onHiddenChange(e.target.checked ? hidden.filter((x) => x !== h) : [...hidden, h])} />{h}</label>)}
