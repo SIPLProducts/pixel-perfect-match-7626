@@ -44,7 +44,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-BLmNhXvG.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-Bolb0VRb.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
@@ -11571,7 +11571,7 @@ function Sidebar({ data, assetCount, cwipCount, active, setActive, collapsed, se
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex h-20 items-center gap-3 px-4",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-				src: hbl_wordmark_png_asset_default.url,
+				src: `https://pixel-perfect-match-7626.lovable.app${hbl_wordmark_png_asset_default.url}`,
 				alt: "HBL",
 				width: 72,
 				height: 32,

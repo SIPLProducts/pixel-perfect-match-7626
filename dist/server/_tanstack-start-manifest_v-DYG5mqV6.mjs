@@ -1,4 +1,4 @@
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-hzntmFx_.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DYG5mqV6.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/dev-server/src/routes/__root.tsx",
@@ -11,7 +11,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/public/jobs/sap-sync"
 		],
 		preloads: [
-			"/assets/index-DEH8sgp9.js",
+			"/assets/index-D6sqR5Au.js",
 			"/assets/rolldown-runtime-Dd_uD5pT.js",
 			"/assets/useRouter-o6A_Ns9P.js",
 			"/assets/tslib.es6-BbejuPAg.js",
@@ -32,7 +32,7 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-DEH8sgp9.js"
+			src: "/assets/index-D6sqR5Au.js"
 		} }]
 	},
 	"/": {
@@ -48,14 +48,14 @@ var tsrStartManifest = () => ({ routes: {
 			"/_authenticated/dashboard",
 			"/_authenticated/cwip-qr/$token"
 		],
-		preloads: ["/assets/route-CF1YOCDU.js"]
+		preloads: ["/assets/route-CJyHjF_w.js"]
 	},
 	"/auth": {
 		filePath: "/dev-server/src/routes/auth.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/auth-B87LQYe7.js",
-			"/assets/label-Duqtzt6K.js",
+			"/assets/auth-C3UvG2jb.js",
+			"/assets/label-Bu18pqLO.js",
 			"/assets/mail-Bt_42bms.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/x-CBdZ6iSx.js",
@@ -67,30 +67,30 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/dev-server/src/routes/reset-password.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/reset-password-RGys83_m.js",
-			"/assets/label-Duqtzt6K.js",
+			"/assets/reset-password-BLqwx_ql.js",
+			"/assets/label-Bu18pqLO.js",
 			"/assets/eye-INF6WFIH.js",
-			"/assets/user-management.functions-BbF-SiSj.js"
+			"/assets/user-management.functions-DjsWRzz3.js"
 		]
 	},
 	"/_authenticated/cwip": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip.tsx",
 		children: void 0,
 		preloads: [
+			"/assets/cwip-COMmpD0X.js",
+			"/assets/workspace-DpFJAYLr.js",
 			"/assets/cwip-Dh1MWAnr.js",
-			"/assets/cwip-Dh5EEmr7.js",
-			"/assets/cwip-FwUNdtf4.js",
-			"/assets/workspace-DfY61QJS.js"
+			"/assets/cwip-O5Av7iWO.js"
 		]
 	},
 	"/_authenticated/cwip-dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-dashboard-CyYHQzFJ.js",
-			"/assets/workspace-DfY61QJS.js",
+			"/assets/cwip-dashboard-Ct38S4JR.js",
+			"/assets/workspace-DpFJAYLr.js",
 			"/assets/cwip-dashboard-Dh1MWAnr.js",
-			"/assets/cwip-dashboard-Dh5EEmr7.js"
+			"/assets/cwip-dashboard-O5Av7iWO.js"
 		]
 	},
 	"/_authenticated/dashboard": {
@@ -98,32 +98,32 @@ var tsrStartManifest = () => ({ routes: {
 		children: void 0,
 		preloads: [
 			"/assets/dashboard-B1BApcOx.js",
-			"/assets/dashboard-DOVzpviA.js",
-			"/assets/workspace-DfY61QJS.js",
-			"/assets/dashboard-DkBdw33Y.js"
+			"/assets/dashboard-Bgb838aH.js",
+			"/assets/workspace-DpFJAYLr.js",
+			"/assets/dashboard-s08zIacY.js"
 		]
 	},
 	"/a/$token": {
 		filePath: "/dev-server/src/routes/a.$token.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/a._token-BdYd8wfZ.js",
-			"/assets/label-Duqtzt6K.js",
+			"/assets/a._token-C1-3fcDn.js",
+			"/assets/a._token-3Ax_R7Vo.js",
+			"/assets/a._token-CZRoRxgl.js",
+			"/assets/label-Bu18pqLO.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/x-CBdZ6iSx.js",
-			"/assets/textarea-D1t20pU8.js",
-			"/assets/a._token-DGAodVY-.js",
-			"/assets/a._token-CG0O0jgF.js"
+			"/assets/textarea-BI0mDtxO.js"
 		]
 	},
 	"/_authenticated/cwip-qr/$token": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-qr.$token.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-qr._token-B56mAPrH.js",
-			"/assets/asset-register-columns-kT6LxuAf.js",
 			"/assets/cwip-qr._token-B7L6ZfT7.js",
-			"/assets/cwip-qr._token-Cd0j0IZR.js"
+			"/assets/cwip-qr._token-BC2uOQaO.js",
+			"/assets/asset-register-columns-kT6LxuAf.js",
+			"/assets/cwip-qr._token-aP-HxFgX.js"
 		]
 	}
 } });

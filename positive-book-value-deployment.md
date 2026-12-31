@@ -34,3 +34,5 @@ SELECT pg_get_functiondef('public.cwip_qr_page_data(jsonb,integer,integer)'::reg
 It must call `public.cwip_read_data` for page data. If a cutoff flag is false, apply 0060 as the authorized function owner (0059 first if required). Preserve the 0061 monthly summary. If both flags are true but low values remain after refresh, capture the CWIP table request and the deployed server read path before changing SQL. Do not merely filter the rendered table: summaries, pagination and exports must use the same rule.
 
 The shared sidebar now uses the existing HBL wordmark and **Asset Portal**. Deploy the complete new `dist/public` and `dist/server` together for this presentation change, using a dated backup of the old dist and restarting the matching Quality/Production PM2 process. This sidebar change itself needs no SQL.
+
+The sidebar logo now uses the same absolute hosted image address as the login page, rather than requesting `/__l5e/assets-v1/...` from the private server. Client browsers need internet access to that hosted address. Rebuild and replace the complete dist folder for this correction; no database change is required.
