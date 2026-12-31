@@ -11,7 +11,7 @@ import { F as LoaderCircle, O as Moon, P as LockKeyhole, St as ArrowRight, W as 
 import { t as parseSignInIdentifier } from "./sign-in-identifier-BaODD5sC.mjs";
 import { t as supabase } from "./client-D5MKdwts.mjs";
 import { t as createLovableAuth } from "../_libs/lovable.dev__cloud-auth-js.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-DofHvD5l.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-DhxCypwO.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var signInWithUsername = createServerFn({ method: "POST" }).inputValidator((d) => objectType({
@@ -23,6 +23,17 @@ function loginStepAction(step) {
 	if (step === "identifier") return "continue";
 	if (step === "password") return "authenticate";
 	return "open-workspace";
+}
+/** Bound pending login requests without claiming authentication succeeded. */
+async function loginRequest(request, timeoutMs = 3e4) {
+	let timer;
+	try {
+		return await Promise.race([Promise.resolve(request), new Promise((_, reject) => {
+			timer = setTimeout(() => reject(/* @__PURE__ */ new Error("The request took too long. Please try again.")), timeoutMs);
+		})]);
+	} finally {
+		if (timer !== void 0) clearTimeout(timer);
+	}
 }
 var lovableAuth = createLovableAuth();
 var lovable = { auth: { signInWithOAuth: async (provider, opts) => {
@@ -39,7 +50,7 @@ var lovable = { auth: { signInWithOAuth: async (provider, opts) => {
 	}
 	return result;
 } } };
-var brochureUrl = `https://pixel-perfect-match-7626.lovable.app${{
+var hbl_corporate_brochure_jpg_asset_default = {
 	version: 1,
 	asset_id: "15af0512-fd28-48bd-aa55-edc10e246968",
 	project_id: "7dc2fda9-8481-4a39-8a5b-00318a1132c0",
@@ -49,7 +60,20 @@ var brochureUrl = `https://pixel-perfect-match-7626.lovable.app${{
 	size: 502426,
 	content_type: "image/jpeg",
 	created_at: "2026-12-31T12:31:52Z"
-}.url}`;
+};
+var hbl_wordmark_png_asset_default = {
+	version: 1,
+	asset_id: "19ddce4b-8f76-45e0-96f2-02052d2c5a0f",
+	project_id: "7dc2fda9-8481-4a39-8a5b-00318a1132c0",
+	url: "/__l5e/assets-v1/19ddce4b-8f76-45e0-96f2-02052d2c5a0f/hbl-wordmark.png",
+	r2_key: "a/v1/7dc2fda9-8481-4a39-8a5b-00318a1132c0/19ddce4b-8f76-45e0-96f2-02052d2c5a0f/hbl-wordmark.png",
+	original_filename: "hbl-wordmark.png",
+	size: 9298,
+	content_type: "image/png",
+	created_at: "2026-12-31T14:02:44Z"
+};
+var brochureUrl = `https://pixel-perfect-match-7626.lovable.app${hbl_corporate_brochure_jpg_asset_default.url}`;
+var wordmarkUrl = `https://pixel-perfect-match-7626.lovable.app${hbl_wordmark_png_asset_default.url}`;
 function AuthPage() {
 	const navigate = useNavigate();
 	const [mode, setMode] = (0, import_react.useState)("sign-in");
@@ -96,7 +120,7 @@ function AuthPage() {
 		setLoading(true);
 		try {
 			if (mode === "forgot") {
-				await recovery({ data: { identifier: email.trim() } });
+				await loginRequest(recovery({ data: { identifier: email.trim() } }));
 				setNotice("If an account exists for this SAP code or email, you’ll receive a password reset link shortly.");
 				return;
 			}
@@ -117,21 +141,21 @@ function AuthPage() {
 			} else {
 				const id = parseSignInIdentifier(email);
 				if (id?.kind === "username") {
-					const r = await usernameSignIn({ data: {
+					const r = await loginRequest(usernameSignIn({ data: {
 						username: id.username,
 						password
-					} });
+					} }));
 					if (!r.ok) throw new Error("Invalid login credentials");
-					const { error } = await supabase.auth.setSession({
+					const { error } = await loginRequest(supabase.auth.setSession({
 						access_token: r.access_token,
 						refresh_token: r.refresh_token
-					});
+					}));
 					if (error) throw error;
 				} else {
-					const { error } = await supabase.auth.signInWithPassword({
+					const { error } = await loginRequest(supabase.auth.signInWithPassword({
 						email: email.trim(),
 						password
-					});
+					}));
 					if (error) throw error;
 				}
 			}
@@ -168,21 +192,18 @@ function AuthPage() {
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
 					className: "flex items-center justify-between gap-4",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "flex min-w-0 items-center gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-							src: "/icons/icon-192.png",
-							alt: "",
-							width: 44,
-							height: 44,
-							className: "size-11 rounded-lg"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "font-display text-2xl font-bold tracking-tight",
-							children: "HBL"
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+							src: wordmarkUrl,
+							alt: "HBL",
+							width: 1456,
+							height: 415,
+							className: "hbl-wordmark"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "mt-0.5 max-w-56 text-[11px] leading-4 text-muted-foreground",
 							children: "Workspace access to Assets web portal management"
-						})] })]
+						})] })
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						type: "button",
 						variant: "ghost",
@@ -314,18 +335,12 @@ function AuthPage() {
 										mode !== "forgot" && (mode !== "sign-in" || step === "password") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "soft-enter",
 											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 													className: "flex items-center justify-between gap-2",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, {
 														htmlFor: "password",
 														children: "Password"
-													}), mode === "sign-in" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-														type: "button",
-														variant: "link",
-														className: "h-auto p-0 text-xs",
-														onClick: () => changeMode("forgot"),
-														children: "Forgot password?"
-													})]
+													})
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 													className: "relative mt-2",
@@ -378,10 +393,18 @@ function AuthPage() {
 											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 												size: "icon",
 												className: "hbl-arrow relative rounded-full",
+												"data-login": mode === "sign-in" && step !== "success",
 												"aria-label": mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : mode === "forgot" ? "Send recovery link" : "Create account",
 												title: mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : "Send recovery link",
 												disabled: loading,
-												children: [loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "size-6 animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-6" }), step === "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+												children: [loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
+													className: "size-6 animate-spin",
+													"aria-label": "Signing in"
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [mode === "sign-in" && step !== "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "hbl-arrow-label",
+													"aria-hidden": "true",
+													children: "Login"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-6" })] }), step === "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
 													className: "hbl-arrow-arc",
 													viewBox: "0 0 80 80",
 													"aria-hidden": "true",
@@ -457,10 +480,7 @@ function AuthPage() {
 									onClick: () => changeMode("sign-in"),
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, {}), "Back to sign in"]
 								})
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "mt-7 text-center text-sm text-muted-foreground",
-								children: "New to Asset360? Ask your workspace administrator for an invitation."
-							})
+							}) : null
 						]
 					})
 				}),

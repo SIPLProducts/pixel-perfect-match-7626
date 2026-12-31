@@ -1,4 +1,4 @@
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DokrVyRj.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-_rQ4NO0B.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/dev-server/src/routes/__root.tsx",
@@ -11,7 +11,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/public/jobs/sap-sync"
 		],
 		preloads: [
-			"/assets/index-Fok5H_Kp.js",
+			"/assets/index-C6XUyq9Q.js",
 			"/assets/rolldown-runtime-Dd_uD5pT.js",
 			"/assets/useRouter-o6A_Ns9P.js",
 			"/assets/tslib.es6-BbejuPAg.js",
@@ -32,7 +32,7 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-Fok5H_Kp.js"
+			src: "/assets/index-C6XUyq9Q.js"
 		} }]
 	},
 	"/": {
@@ -48,14 +48,14 @@ var tsrStartManifest = () => ({ routes: {
 			"/_authenticated/dashboard",
 			"/_authenticated/cwip-qr/$token"
 		],
-		preloads: ["/assets/route-zxR9IEey.js"]
+		preloads: ["/assets/route-CXiJSMXB.js"]
 	},
 	"/auth": {
 		filePath: "/dev-server/src/routes/auth.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/auth-I_n-WREV.js",
-			"/assets/label-Bc3iLug-.js",
+			"/assets/auth-D53ohVed.js",
+			"/assets/label-C93IKxwy.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/circle-check-DJtFCJcD.js",
 			"/assets/mail-BKtoldar.js",
@@ -67,53 +67,53 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/dev-server/src/routes/reset-password.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/reset-password-DhOiwO5t.js",
-			"/assets/label-Bc3iLug-.js",
+			"/assets/reset-password-Ckjc7mEF.js",
+			"/assets/label-C93IKxwy.js",
 			"/assets/eye-INF6WFIH.js",
-			"/assets/user-management.functions-mlRnB7b2.js"
+			"/assets/user-management.functions-BFGpQnox.js"
 		]
 	},
 	"/_authenticated/cwip": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-BcS_Q1Zu.js",
-			"/assets/workspace-CzGduslW.js",
-			"/assets/cwip-Dh1MWAnr.js",
-			"/assets/cwip-DqK88Cwz.js"
+			"/assets/cwip-9U4rZN1y.js",
+			"/assets/workspace-BR81xACf.js",
+			"/assets/cwip-Cq3CDgHZ.js",
+			"/assets/cwip-Dh1MWAnr.js"
 		]
 	},
 	"/_authenticated/cwip-dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-dashboard-CNyUjG6D.js",
-			"/assets/workspace-CzGduslW.js",
-			"/assets/cwip-dashboard-Dh1MWAnr.js",
-			"/assets/cwip-dashboard-DqK88Cwz.js"
+			"/assets/cwip-dashboard-7sKQZVo9.js",
+			"/assets/workspace-BR81xACf.js",
+			"/assets/cwip-dashboard-Cq3CDgHZ.js",
+			"/assets/cwip-dashboard-Dh1MWAnr.js"
 		]
 	},
 	"/_authenticated/dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/dashboard.tsx",
 		children: void 0,
 		preloads: [
+			"/assets/dashboard-8L6XpXYd.js",
 			"/assets/dashboard-B1BApcOx.js",
-			"/assets/dashboard-CbMtC1hL.js",
-			"/assets/workspace-CzGduslW.js",
-			"/assets/dashboard-DT87gfVn.js"
+			"/assets/dashboard-CHxMr-AY.js",
+			"/assets/workspace-BR81xACf.js"
 		]
 	},
 	"/a/$token": {
 		filePath: "/dev-server/src/routes/a.$token.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/a._token-BPPq9pmX.js",
-			"/assets/label-Bc3iLug-.js",
+			"/assets/a._token-CACAa2pd.js",
+			"/assets/label-C93IKxwy.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/circle-check-DJtFCJcD.js",
-			"/assets/textarea-DVKY1Px6.js",
-			"/assets/a._token-f3yKykrD.js",
-			"/assets/a._token-KJIl5DnO.js"
+			"/assets/textarea-DATynGXB.js",
+			"/assets/a._token-D2aBKuEt.js",
+			"/assets/a._token-eihqJab3.js"
 		]
 	},
 	"/_authenticated/cwip-qr/$token": {
@@ -121,9 +121,9 @@ var tsrStartManifest = () => ({ routes: {
 		children: void 0,
 		preloads: [
 			"/assets/cwip-qr._token-B7L6ZfT7.js",
-			"/assets/cwip-qr._token-DCY7AIeA.js",
-			"/assets/asset-register-columns-kT6LxuAf.js",
-			"/assets/cwip-qr._token-QIXF2NOB.js"
+			"/assets/cwip-qr._token-C_D4b9xU.js",
+			"/assets/cwip-qr._token-CxCIVhyL.js",
+			"/assets/asset-register-columns-kT6LxuAf.js"
 		]
 	}
 } });

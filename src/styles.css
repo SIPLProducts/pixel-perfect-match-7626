@@ -268,6 +268,11 @@
 }
 .hbl-google { background: var(--hbl-google-background); color: var(--hbl-google-text); border: 1px solid var(--hbl-google-border); }
 .hbl-google:hover { background: var(--hbl-google-background); filter: brightness(0.96); }
+.hbl-wordmark { width: 112px; height: auto; object-fit: contain; }
+.hbl-login[data-appearance="dark"] .hbl-wordmark { background: var(--hbl-google-text); border-radius: 4px; padding: 4px; }
+.hbl-arrow-label { display: none; }
+.hbl-arrow[data-login="true"]:is(:hover, :focus-visible):not(:disabled) { width: 116px; background: var(--success); color: var(--primary-foreground); }
+.hbl-arrow[data-login="true"]:is(:hover, :focus-visible):not(:disabled) .hbl-arrow-label { display: inline; }
 @media (prefers-reduced-motion: no-preference) {
   .hbl-login, .hbl-login .hbl-auth-card, .hbl-login .hbl-brochure, .hbl-login button { transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
 }
@@ -313,7 +318,7 @@
 @media (min-width: 768px) and (max-height: 850px) {
   .hbl-login > [data-testid="login-left"] { padding-block: 10px; }
   .hbl-login header { gap: 8px; }
-  .hbl-login header img { width: 32px; height: 32px; }
+  .hbl-login header .hbl-wordmark { width: 100px; height: auto; }
   .hbl-login header .text-2xl { font-size: 18px; line-height: 20px; }
   .hbl-login header .max-w-56 { font-size: 10px; line-height: 11px; }
   .hbl-login section { padding-block: 4px; }

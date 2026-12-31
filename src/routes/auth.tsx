@@ -5,14 +5,18 @@ import { parseSignInIdentifier } from "@/lib/sign-in-identifier";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, Fingerprint, LoaderCircle, LockKeyhole, Mail, Moon, Sun, ShieldCheck } from "lucide-react";
 import { loginStepAction, type LoginStep } from "@/lib/login-step";
+import { loginRequest } from "@/lib/login-request";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import brochure from "@/assets/hbl-corporate-brochure.jpg.asset.json";
+import wordmark from "@/assets/hbl-wordmark.png.asset.json";
 
 const brochureUrl = `https://pixel-perfect-match-7626.lovable.app${brochure.url}`;
+
+const wordmarkUrl = `https://pixel-perfect-match-7626.lovable.app${wordmark.url}`;
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -58,7 +62,7 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "forgot") {
-        await recovery({ data: { identifier: email.trim() } });
+        await loginRequest(recovery({ data: { identifier: email.trim() } }));
         setNotice("If an account exists for this SAP code or email, you’ll receive a password reset link shortly."); return;
       }
       if (mode === "sign-up") {
@@ -68,12 +72,12 @@ function AuthPage() {
       } else {
         const id = parseSignInIdentifier(email);
         if (id?.kind === "username") {
-          const r = await usernameSignIn({ data: { username: id.username, password } });
+          const r = await loginRequest(usernameSignIn({ data: { username: id.username, password } }));
           if (!r.ok) throw new Error("Invalid login credentials");
-          const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+          const { error } = await loginRequest(supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token }));
           if (error) throw error;
         } else {
-          const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+          const { error } = await loginRequest(supabase.auth.signInWithPassword({ email: email.trim(), password }));
           if (error) throw error;
         }
       }
@@ -96,8 +100,7 @@ function AuthPage() {
   return <main className="hbl-login grid min-h-svh bg-auth-surface text-foreground" data-appearance={darkAppearance ? "dark" : "light"}>
     <div className="flex min-w-0 flex-col px-5 py-6 sm:px-8 lg:px-8 lg:py-7" data-testid="login-left">
       <header className="flex items-center justify-between gap-4"><div className="flex min-w-0 items-center gap-3">
-        <img src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 rounded-lg" />
-        <div><p className="font-display text-2xl font-bold tracking-tight">HBL</p><p className="mt-0.5 max-w-56 text-[11px] leading-4 text-muted-foreground">Workspace access to Assets web portal management</p></div></div>
+        <div><img src={wordmarkUrl} alt="HBL" width={1456} height={415} className="hbl-wordmark" /><p className="mt-0.5 max-w-56 text-[11px] leading-4 text-muted-foreground">Workspace access to Assets web portal management</p></div></div>
         <Button type="button" variant="ghost" className="hbl-theme shrink-0 rounded-full" onClick={() => setDarkAppearance(!darkAppearance)} aria-label={darkAppearance ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkAppearance}><span className="hbl-theme-knob">{darkAppearance ? <Moon className="size-4"/> : <Sun className="size-4"/>}</span></Button>
       </header>
       <section className="soft-enter mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-8 lg:py-10" aria-labelledby="auth-title">
@@ -118,17 +121,17 @@ function AuthPage() {
           <fieldset disabled={loading} className="space-y-5">
             {mode === "sign-up" && <div><Label htmlFor="name">Full name</Label><Input id="name" className="mt-2 h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface" placeholder="Your full name" value={fullName} onChange={e => setFullName(e.target.value)} minLength={2} maxLength={100} required autoComplete="name" /></div>}
             {(mode !== "sign-in" || step === "identifier") && <div className="soft-enter"><Label htmlFor="email">{mode === "sign-in" ? "Email or username" : mode === "forgot" ? "SAP code (username) or email" : "Email address"}</Label><div className="relative mt-2"><Mail className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="email" className="h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10" placeholder={mode === "sign-in" ? "you@company.com or username" : mode === "forgot" ? "0056, username or you@company.com" : "you@company.com"} type={mode === "sign-up" ? "email" : "text"} value={email} onChange={e => setEmail(e.target.value)} maxLength={255} required autoComplete={mode === "sign-up" ? "email" : "username"} spellCheck={false} autoCapitalize="none" /></div></div>}
-            {mode !== "forgot" && (mode !== "sign-in" || step === "password") && <div className="soft-enter"><div className="flex items-center justify-between gap-2"><Label htmlFor="password">Password</Label>{mode === "sign-in" && <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => changeMode("forgot")}>Forgot password?</Button>}</div><div className="relative mt-2"><LockKeyhole className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="password" className="h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10 pr-12" placeholder={mode === "sign-up" ? "At least 8 characters" : "Enter your password"} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyUp={e => setCapsLock(e.getModifierState("CapsLock"))} onKeyDown={e => setCapsLock(e.getModifierState("CapsLock"))} minLength={8} maxLength={72} required autoComplete={mode === "sign-up" ? "new-password" : "current-password"}/><Button type="button" size="icon" variant="ghost" className="absolute right-1.5 top-1.5 text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff/> : <Eye/>}</Button></div>{capsLock && <p className="mt-2 text-xs text-warning" role="status">Caps Lock is on.</p>}</div>}
+            {mode !== "forgot" && (mode !== "sign-in" || step === "password") && <div className="soft-enter"><div className="flex items-center justify-between gap-2"><Label htmlFor="password">Password</Label></div><div className="relative mt-2"><LockKeyhole className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="password" className="h-12 hbl-recessed rounded-full border-auth-border bg-auth-surface pl-10 pr-12" placeholder={mode === "sign-up" ? "At least 8 characters" : "Enter your password"} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyUp={e => setCapsLock(e.getModifierState("CapsLock"))} onKeyDown={e => setCapsLock(e.getModifierState("CapsLock"))} minLength={8} maxLength={72} required autoComplete={mode === "sign-up" ? "new-password" : "current-password"}/><Button type="button" size="icon" variant="ghost" className="absolute right-1.5 top-1.5 text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff/> : <Eye/>}</Button></div>{capsLock && <p className="mt-2 text-xs text-warning" role="status">Caps Lock is on.</p>}</div>}
             {mode === "sign-in" && <div className="hbl-dots flex items-center justify-center gap-2" aria-label={`Sign-in step ${step === "identifier" ? 1 : step === "password" ? 2 : 3} of 3`}>{(["identifier", "password", "success"] as const).map(value => <span key={value} data-active={step === value}/>)}</div>}
-            <div className="flex justify-center pt-2"><Button size="icon" className="hbl-arrow relative rounded-full" aria-label={mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : mode === "forgot" ? "Send recovery link" : "Create account"} title={mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : "Send recovery link"} disabled={loading}>
-              {loading ? <LoaderCircle className="size-6 animate-spin"/> : <ArrowRight className="size-6"/>}
+            <div className="flex justify-center pt-2"><Button size="icon" className="hbl-arrow relative rounded-full" data-login={mode === "sign-in" && step !== "success"} aria-label={mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : mode === "forgot" ? "Send recovery link" : "Create account"} title={mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : "Send recovery link"} disabled={loading}>
+              {loading ? <LoaderCircle className="size-6 animate-spin" aria-label="Signing in"/> : <>{mode === "sign-in" && step !== "success" && <span className="hbl-arrow-label" aria-hidden="true">Login</span>}<ArrowRight className="size-6"/></>}
               {step === "success" && <svg className="hbl-arrow-arc" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37"/></svg>}
             </Button></div>
             {mode === "sign-in" && step === "password" && <div className="text-center"><Button type="button" variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => { setStep("identifier"); setErrorMessage(""); setPassword(""); }}><ArrowLeft className="size-3"/>Change email or username</Button></div>}
           </fieldset>
         </form>
         {mode !== "forgot" && step !== "success" && <><div className="my-6 flex items-center gap-4 text-xs text-muted-foreground"><span className="h-px flex-1 bg-auth-border"/>or continue with<span className="h-px flex-1 bg-auth-border"/></div><Button variant="outline" size="lg" className="hbl-google h-12 w-full gap-2.5 rounded-full px-3" onClick={signInGoogle} disabled={loading}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>Google</Button></>}
-        {mode === "forgot" ? <div className="mt-7 flex justify-center"><Button variant="link" className="h-auto gap-2 px-1 py-1 font-semibold" disabled={loading} onClick={() => changeMode("sign-in")}><ArrowLeft/>Back to sign in</Button></div> : <p className="mt-7 text-center text-sm text-muted-foreground">New to Asset360? Ask your workspace administrator for an invitation.</p>}
+        {mode === "forgot" ? <div className="mt-7 flex justify-center"><Button variant="link" className="h-auto gap-2 px-1 py-1 font-semibold" disabled={loading} onClick={() => changeMode("sign-in")}><ArrowLeft/>Back to sign in</Button></div> : null}
         </div>
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-auth-border pt-5 text-[11px] text-muted-foreground"><span>© 2026 HBL</span><span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5"/>Secure workspace access</span></footer>

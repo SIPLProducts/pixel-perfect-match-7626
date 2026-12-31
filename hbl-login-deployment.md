@@ -4,6 +4,10 @@ Deploy the complete dist folder (public and server together) to Quality and Prod
 
 The login uses HBL branding, the requested wording and unchanged Email or username / Password labels. It starts light and has a login-only dark-mode pill toggle. The form follows the uploaded reel frames with coral progress rings, fingerprint/checkmark, step dots and circular arrow; identifier, password and authenticated success are separate steps. Desktop uses 40% form / 60% brochure with 16–32px surrounding space and the complete image visible; mobile stacks the panels. Forgot password keeps the secure email-link recovery flow.
 
+The uploaded maroon HBL wordmark replaces the blue header icon and separate HBL heading; its padded square copy is the browser-tab icon. The invitation sentence and duplicate Forgot password link beside Password are removed. Hover or keyboard focus expands the sign-in arrow into a green “Login →” button; the separate Forgot password tab and its Back control remain.
+
+Login and recovery requests now have a 30-second deadline with a retryable error. The fingerprint arc is a step indicator, not a loading spinner. Controlled browser responses exercised pending, failure, timeout and success (using a real temporary session for session installation), confirming the spinner clears and controls are re-enabled. No cause for the previously reported stuck spinner was reproduced; real password entry and Google sign-in remain unverified. Eleven login regression tests passed.
+
 The complete corporate brochure is served from a stable absolute asset URL on the published Lovable host, so private deployments do not require a local asset proxy. Those servers must be able to reach that HTTPS host; private-server connectivity has not been checked here.
 
 Verified: desktop and mobile light/dark views, brochure image loading, field wording, password visibility, generic recovery confirmation and rejection of a reset page without a recovery link. 36 account/recovery/step tests passed. Sequential identifier/password entry, Back and the 40/60 cover-image layout were checked in the browser. The complete server build succeeded.

@@ -1,3 +1,8 @@
+# HBL logo and login controls
+- [x] Replace header logo and favicon; remove invitation text and duplicate recovery link.
+- [x] Add green Login arrow hover/focus feedback; verify controlled pending/failure/30-second timeout/success completion with real session installation.
+- [x] Check desktop/mobile layouts and 11 login regressions; prepare complete dist.
+
 # Screen-fit HBL login
 - [x] Fit laptop/desktop login without scrolling and show the entire brochure with surrounding space.
 - [x] Verify 949×495, 1280×720 and 1280×1800 login/password/recovery/light-dark views, mobile stacking and complete brochure; prepare complete dist.
