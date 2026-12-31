@@ -8,7 +8,7 @@
 - After successful authentication, make both the checkmark and its complete surrounding circle green.
 - When a username/password sign-in attempt fails, show a red failure icon and red surrounding circle with a clear error message. Do not identify which credential is wrong. Clear the failure feedback when the user edits the credentials or retries.
 - Preserve the existing action: the final arrow opens the workspace after successful authentication.
-- Make the right-side brochure feel larger within its 60% panel. Final image sizing is pending the choice between preserving the whole image, cropping to fill, or stretching to fill; do not change it until that choice is answered.
+- Size the right-side brochure as large as possible within its 60% panel while showing every photo and the bottom caption without cropping or stretching. Keep space around it; unused space above or below is acceptable.
 
 ## Preserve
 - Uploaded HBL logo, full uncropped brochure, 40% / 60% desktop layout and screen-height fit.
@@ -20,6 +20,7 @@
 - Enable the existing green expanding arrow style for the success step, using the label “Sign in”.
 - Remove the success-arrow SVG and its unused arc styles.
 - Give the fingerprint/checkmark indicator explicit neutral, pending, success and failure presentations, using the existing authentication result. Success uses a green checkmark/full ring; failure uses a red failure icon/full ring. Keep pending distinct from the decorative step progress.
+- Keep proportional image containment in the right panel, fitting the complete brochure within the available width and height.
 
 ## Verification
 - Check the header and both appearance modes at 949 × 495 and 1280 × 1800; confirm no desktop scrolling or brochure cropping.
