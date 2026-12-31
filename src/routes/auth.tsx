@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { signInWithUsername } from "@/lib/sign-in.functions";
+import { requestPasswordRecovery, signInWithUsername } from "@/lib/sign-in.functions";
 import { parseSignInIdentifier } from "@/lib/sign-in-identifier";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
@@ -34,6 +34,7 @@ function AuthPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [notice, setNotice] = useState("");
   const usernameSignIn = useServerFn(signInWithUsername);
+  const recovery = useServerFn(requestPasswordRecovery);
 
   function changeMode(next: typeof mode) {
     setMode(next); setErrorMessage(""); setNotice(""); setPassword(""); setShowPassword(false); setCapsLock(false);
@@ -43,9 +44,8 @@ function AuthPage() {
     event.preventDefault(); setLoading(true); setErrorMessage(""); setNotice("");
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) throw error;
-        setNotice("If an account exists for this email, you’ll receive a password reset link shortly."); return;
+        await recovery({ data: { identifier: email.trim() } });
+        setNotice("If an account exists for this SAP code or email, you’ll receive a password reset link shortly."); return;
       }
       if (mode === "sign-up") {
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin, data: { full_name: fullName.trim() } } });
@@ -87,13 +87,13 @@ function AuthPage() {
       <section className="soft-enter mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12 lg:py-16" aria-labelledby="auth-title">
         <div className="mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary"><span className="h-px w-6 bg-primary"/>Workspace access</div>
         <h1 id="auth-title" className="font-display text-3xl font-bold sm:text-4xl">{mode === "sign-in" ? "Welcome back." : mode === "sign-up" ? "Create your account." : "Forgot your password?"}</h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">{mode === "sign-in" ? "Sign in to your HBL Asset360 workspace." : mode === "sign-up" ? "Start with your name and work email." : "Enter your account email to receive a recovery link."}</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">{mode === "sign-in" ? "Sign in to your HBL Asset360 workspace." : mode === "sign-up" ? "Start with your name and work email." : "Enter your SAP code (username) or account email to receive a recovery link."}</p>
         {notice && <div role="status" className="mt-6 flex items-start gap-3 rounded-lg border border-success/25 bg-success/5 p-4 text-sm leading-6"><CheckCircle2 className="mt-1 size-4 shrink-0 text-success"/>{notice}</div>}
         {errorMessage && <div role="alert" className="mt-6 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage}</div>}
         <form onSubmit={submit} className="mt-8 space-y-5" aria-busy={loading}>
           <fieldset disabled={loading} className="space-y-5">
             {mode === "sign-up" && <div><Label htmlFor="name">Full name</Label><Input id="name" className="mt-2 h-12 border-auth-border bg-auth-surface" placeholder="Your full name" value={fullName} onChange={e => setFullName(e.target.value)} minLength={2} maxLength={100} required autoComplete="name" /></div>}
-            <div><Label htmlFor="email">{mode === "sign-in" ? "Email or username" : "Email address"}</Label><div className="relative mt-2"><Mail className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="email" className="h-12 border-auth-border bg-auth-surface pl-10" placeholder={mode === "sign-in" ? "you@company.com or username" : "you@company.com"} type={mode === "sign-in" ? "text" : "email"} value={email} onChange={e => setEmail(e.target.value)} maxLength={255} required autoComplete={mode === "sign-in" ? "username" : "email"} spellCheck={false} autoCapitalize="none" /></div></div>
+            <div><Label htmlFor="email">{mode === "sign-in" ? "Email or username" : mode === "forgot" ? "SAP code (username) or email" : "Email address"}</Label><div className="relative mt-2"><Mail className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="email" className="h-12 border-auth-border bg-auth-surface pl-10" placeholder={mode === "sign-in" ? "you@company.com or username" : mode === "forgot" ? "0056, username or you@company.com" : "you@company.com"} type={mode === "sign-up" ? "email" : "text"} value={email} onChange={e => setEmail(e.target.value)} maxLength={255} required autoComplete={mode === "sign-up" ? "email" : "username"} spellCheck={false} autoCapitalize="none" /></div></div>
             {mode !== "forgot" && <div><div className="flex items-center justify-between gap-2"><Label htmlFor="password">Password</Label>{mode === "sign-in" && <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => changeMode("forgot")}>Forgot password?</Button>}</div><div className="relative mt-2"><LockKeyhole className="absolute left-3.5 top-4 size-4 text-muted-foreground"/><Input id="password" className="h-12 border-auth-border bg-auth-surface pl-10 pr-12" placeholder={mode === "sign-up" ? "At least 8 characters" : "Enter your password"} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyUp={e => setCapsLock(e.getModifierState("CapsLock"))} onKeyDown={e => setCapsLock(e.getModifierState("CapsLock"))} minLength={8} maxLength={72} required autoComplete={mode === "sign-up" ? "new-password" : "current-password"}/><Button type="button" size="icon" variant="ghost" className="absolute right-1.5 top-1.5 text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff/> : <Eye/>}</Button></div>{capsLock && <p className="mt-2 text-xs text-warning" role="status">Caps Lock is on.</p>}</div>}
             <Button size="lg" className="h-12 w-full justify-between px-5" disabled={loading}><span>{mode === "sign-in" ? "Sign in" : mode === "sign-up" ? "Create account" : "Send recovery link"}</span>{loading ? <LoaderCircle className="animate-spin"/> : <ArrowRight/>}</Button>
           </fieldset>

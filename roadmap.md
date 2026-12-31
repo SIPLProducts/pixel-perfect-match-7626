@@ -1,3 +1,8 @@
+# QR sticker consistency, password guidance and account recovery
+- [x] Use one bold font size for every Asset/CWIP sticker block while preserving 2px gaps and all outputs.
+- [x] Add Create/Edit user password guidance and SAP-code-or-email recovery through secure email links.
+- [x] Run 48 regression tests, verify both user forms and recovery, check all label outputs and prepare the complete dist folder.
+
 # Bold QR stickers with 2px spacing
 - [x] Make every sticker text block bold with 2px spacing in Assets and CWIP preview, PDF and print.
 - [x] Verify both registers and generated printer/PDF output; 23 tests passed and updated complete dist prepared.

@@ -13,7 +13,7 @@ Deploy both `dist/server/index.mjs` and `dist/public/` together. In Quality firs
 ## Verification
 
 - Open Assets and CWIP; check both a single record's QR label and selected-row batch labels.
-- All text is bold, including Plant, Capitalized on and serial number. The gap after each text block is two CSS pixels at physical sticker scale. Preview scales it proportionally; a wrapped description receives the gap after its last line.
+- Every text block on a label uses the same bold font size, including the asset number, description, Plant, Capitalized on and serial number. The gap after each text block is two CSS pixels at physical sticker scale. Preview scales it proportionally; a wrapped description receives the gap after its last line.
 - For CWIP 950001599, confirm `Plant: 2100 - HBL JANAMPET` and `Capitalized on: 30/12/2022` match in preview, PDF and print.
 - Use actual-size printing (100%, no fit-to-page), the selected paper size, and no extra browser headers/footers.
 - Scan a regenerated label on your phone without VPN. New labels encode seven text fields rather than a server link. The scanner controls how that text is displayed.
@@ -21,6 +21,6 @@ Deploy both `dist/server/index.mjs` and `dist/public/` together. In Quality firs
 
 ## Checks completed here
 
-Asset single-record and batch previews, CWIP single-record and batch previews, both mobile layouts, downloaded Asset/CWIP PDFs, all three generated print sizes, and QR decoding from live previews, print samples and PDF images were checked. The example's plant/date text was complete in each PDF and print size. A Standard-size description initially shortened; the shared line limit now retains the full example description. Shared gap/fit/payload/print-history tests pass.
+Asset and CWIP previews were checked at Compact, Standard and Large sizes, with identical bold font sizes and proportional 2px gaps in every block. Downloaded Asset/CWIP PDFs and all three generated print/PDF sizes were checked for full text, one bold font size and correct spacing. Earlier checks also covered single-record/batch labels, mobile layouts and seven-field QR decoding. Shared gap/fit/payload/print-history tests pass.
 
 Physical printer output, phone scanner presentation and private Quality/Production deployment remain unverified; these require the owner's devices and servers.

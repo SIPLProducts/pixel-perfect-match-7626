@@ -28,9 +28,7 @@ export type LabelLayout = {
   paddingY: number;
   gap: number;
   qrSize: number;
-  idPt: number;
-  namePt: number;
-  metaPt: number;
+  textPt: number;
   lineHeightMm: number;
   nameLines: number;
   textGapMm: number;
@@ -38,9 +36,9 @@ export type LabelLayout = {
 
 export function labelLayout(size: LabelSize): LabelLayout {
   const { width, height } = labelSizes[size];
-  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
-  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
-  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 3, textGapMm: 2 * 25.4 / 96 };
+  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, textPt: 4.6, lineHeightMm: 2.1, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
+  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, textPt: 8, lineHeightMm: 4, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
+  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, textPt: 5.2, lineHeightMm: 3, nameLines: 3, textGapMm: 2 * 25.4 / 96 };
 }
 
 export function labelMetaLines(asset: LabelAsset, _organization: string, size: LabelSize) {
@@ -140,21 +138,16 @@ export function labelTextLayout(asset: LabelAsset, size: LabelSize, organization
   const widthMm = layout.width - layout.paddingX * 2 - layout.qrSize - layout.gap;
   const pdf = new jsPDF({ unit: "mm" });
   const specs = [
-    { kind: "id" as const, text: asset.asset_id, fontPt: layout.idPt, bold: true, maxLines: 1 },
-    { kind: "name" as const, text: asset.name, fontPt: layout.namePt, bold: true, maxLines: layout.nameLines },
-    ...labelMetaLines(asset, organization, size).map(text => ({ kind: "meta" as const, text, fontPt: layout.metaPt, bold: true, maxLines: 1 })),
+    { kind: "id" as const, text: asset.asset_id, fontPt: layout.textPt, bold: true, maxLines: 1 },
+    { kind: "name" as const, text: asset.name, fontPt: layout.textPt, bold: true, maxLines: layout.nameLines },
+    ...labelMetaLines(asset, organization, size).map(text => ({ kind: "meta" as const, text, fontPt: layout.textPt, bold: true, maxLines: 1 })),
   ];
   const blocks: LabelTextBlock[] = specs.map(spec => {
     pdf.setFont("helvetica", spec.bold ? "bold" : "normal");
     pdf.setFontSize(spec.fontPt);
-    const measuredWidth = pdf.getTextWidth(spec.text);
-    const fontPt = spec.kind === "meta" && measuredWidth > widthMm
-      ? Math.max(spec.fontPt * 0.8, spec.fontPt * widthMm / measuredWidth)
-      : spec.fontPt;
-    pdf.setFontSize(fontPt);
     const lines = fitPdfLines(pdf, spec.text, widthMm, spec.kind === "meta" ? 2 : spec.maxLines);
-    const lineHeightMm = Math.max(layout.lineHeightMm, fontPt * 25.4 / 72 * 1.2);
-    return { kind: spec.kind, lines, fontPt, bold: spec.bold, lineHeightMm, heightMm: lines.length * lineHeightMm };
+    const lineHeightMm = Math.max(layout.lineHeightMm, spec.fontPt * 25.4 / 72 * 1.2);
+    return { kind: spec.kind, lines, fontPt: spec.fontPt, bold: spec.bold, lineHeightMm, heightMm: lines.length * lineHeightMm };
   });
   const heightMm = blocks.reduce((sum, block) => sum + block.heightMm + layout.textGapMm, 0);
   if (heightMm > layout.height - layout.paddingY * 2) throw new Error("Label text does not fit the selected sticker size");

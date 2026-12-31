@@ -105,6 +105,18 @@ test("each text block has exactly two physical CSS pixels gap, including after w
   }
 });
 
+test("every sticker block uses the same bold font size", () => {
+  for (const size of ["compact", "standard", "large"] as const) {
+    const layout = labelLayout(size);
+    const text = labelTextLayout(stickerAsset, size, "HBL");
+    assert.ok(text.blocks.length >= 4);
+    for (const block of text.blocks) {
+      assert.equal(block.bold, true);
+      assert.equal(block.fontPt, layout.textPt);
+    }
+  }
+});
+
 test("long descriptions keep both metadata rows within the smallest sticker", () => {
   const text = labelTextLayout({ ...stickerAsset, name: stickerAsset.name.repeat(8) }, "compact", "HBL");
   assert.equal(text.blocks.find(block => block.kind === "name")?.lines.length, 2);
