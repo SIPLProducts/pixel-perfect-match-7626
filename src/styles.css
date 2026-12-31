@@ -217,7 +217,7 @@
   --auth-border: oklch(0.86 0.005 85);
   --foreground: oklch(0.26 0.012 260);
   --muted-foreground: oklch(0.48 0.012 260);
-  --primary: oklch(0.546 0.245 262.9);
+  --primary: oklch(0.68 0.19 32);
   --primary-foreground: oklch(0.99 0 0);
   --accent: oklch(0.91 0.015 260);
   --accent-foreground: var(--foreground);
@@ -235,7 +235,7 @@
   --auth-border: oklch(0.33 0.008 260);
   --foreground: oklch(0.94 0.004 260);
   --muted-foreground: oklch(0.73 0.01 260);
-  --primary: oklch(0.72 0.17 265);
+  --primary: oklch(0.74 0.17 32);
   --accent: oklch(0.28 0.01 260);
   --hbl-highlight: oklch(0.33 0.007 260 / 55%);
   --hbl-shadow: oklch(0.12 0.008 260 / 70%);
@@ -266,4 +266,25 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hbl-login *, .hbl-login { transition: none !important; animation: none !important; }
+}
+
+/* Reel reference: raised controls, sequential fields and coral progress. */
+.hbl-theme { width: 70px; height: 34px; padding: 4px; justify-content: flex-start; box-shadow: inset 3px 3px 6px var(--hbl-shadow), inset -3px -3px 6px var(--hbl-highlight); }
+.hbl-theme-knob { display: flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 50%; background: var(--auth-surface); color: var(--primary); box-shadow: 3px 3px 6px var(--hbl-shadow), -3px -3px 6px var(--hbl-highlight); }
+.hbl-login[data-appearance="dark"] .hbl-theme-knob { transform: translateX(35px); }
+.hbl-orbit { position: relative; width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 7px 7px 14px var(--hbl-shadow), inset -7px -7px 14px var(--hbl-highlight); }
+.hbl-security { width: 108px; height: 108px; box-shadow: 6px 6px 12px var(--hbl-shadow), -6px -6px 12px var(--hbl-highlight); }
+.hbl-orbit-progress { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(110deg); }
+.hbl-orbit-progress circle { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 402; stroke-dashoffset: 402; }
+.hbl-orbit[data-step="password"] circle { stroke-dashoffset: 325; }
+.hbl-orbit[data-step="success"] circle { stroke-dashoffset: 0; }
+.hbl-dots span { width: 5px; height: 5px; border-radius: 20px; background: var(--muted-foreground); opacity: 0.45; }
+.hbl-dots span[data-active="true"] { width: 17px; background: var(--primary); opacity: 1; }
+.hbl-arrow { width: 72px; height: 72px; color: var(--foreground); background: var(--auth-surface); box-shadow: 7px 7px 14px var(--hbl-shadow), -7px -7px 14px var(--hbl-highlight); }
+.hbl-arrow:hover { background: var(--auth-surface); color: var(--primary); }
+.hbl-arrow-arc { position: absolute; inset: -4px; width: 80px; height: 80px; transform: rotate(-90deg); }
+.hbl-arrow-arc circle { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 110 233; }
+@media (prefers-reduced-motion: no-preference) {
+  .hbl-orbit-progress circle { transition: stroke-dashoffset 450ms ease; }
+  .hbl-theme-knob { transition: transform 200ms ease; }
 }

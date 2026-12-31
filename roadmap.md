@@ -1,3 +1,8 @@
+# Reel-style HBL login
+- [ ] Match reference-frame stepped login, coral ring, dots, circular action and theme slider.
+- [ ] Apply 40/60 desktop panels and full-cover brochure with space on all four sides.
+- [ ] Verify login/recovery, desktop/mobile layouts and prepare complete dist.
+
 # HBL login presentation
 - [x] Apply HBL wording, unchanged field labels, light/dark soft-shadow form and corporate brochure.
 - [x] Verify desktop/mobile light and dark login, brochure loading, password visibility and recovery; 33 regression tests passed and complete dist prepared.
