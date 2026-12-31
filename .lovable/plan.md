@@ -21,7 +21,7 @@ Make the signed-in workspace more compact and easier to read, especially at the 
 - Place Asset Dashboard Year wise adding and Month wise adding in one two-column row on desktop/laptop screens, including selected-tile detail views. Stack on phones.
 - Reduce chart height while keeping axis labels, counts and tooltips legible; use consistent heights for the paired charts.
 - Keep Top 20 data, year grouping, selected-year behavior and tooltip contents unchanged.
-- CWIP pairing is pending the answer about adding a Month-wise chart; its current screen displays Year-wise additions but no Month-wise chart.
+- Add Month-wise additions to CWIP Dashboard beside Year-wise additions, including selected-tile detail views. Match Asset Dashboard’s January–December display, year selector, counts and End book val tooltips. Keep CWIP ageing as a separate card.
 
 ## Tables and workspace spacing
 - Use approximately 11–12px table body text, 10–11px headers and 5–6px vertical / 8px horizontal cell spacing.
@@ -34,8 +34,9 @@ Make the signed-in workspace more compact and easier to read, especially at the 
 - Scope compact styling to the signed-in workspace and explicit list/filter/table/card classes, not global HTML selectors that affect login, sticker printing or unrelated dialogs.
 - Update the shared filter presentation, summary-card presentation, dashboard card renderer and both dashboard tile renderers; update native tables as well as tables using shared controls.
 - Reuse the shared dashboard renderers for the PDF, keeping PDF downloads limited to tiles/cards/charts and excluding filters and tables. Excel still exports all matching table rows.
-- Do not alter data loading, calculations, access checks, screen permissions, filtering or the End book val minimum of 1.00.
-- If a CWIP Month-wise chart is requested, first confirm how the existing authenticated summary can supply complete monthly totals; use complete matching data rather than the visible table page. Include any required change explicitly before implementation.
+- Leave existing data loading, calculations, access checks, screen permissions, filtering and the End book val minimum of 1.00 unchanged, except for the new CWIP monthly summary described below.
+- First verify the deployed CWIP summary definition. The project’s summary migration groups by year but not month; add an additive forward migration for monthly count and End book val groups based on Capitalized On, preserving the deployed definition’s scope and value predicates. No new table or stored asset column is needed.
+- Feed the new CWIP chart from the authenticated summary across every matching record, never from the visible table page. Show all twelve months for the selected year, including zero months; keep unknown dates in existing unknown-date/ageing reporting rather than inventing a month.
 
 ## Verification and deployment
 - Check Asset Dashboard and CWIP Dashboard overview/detail views at 949 × 495 and 1280 × 1800: two tile rows, readable labels/counts/amounts, filter fields in one row and paired charts where available.
@@ -44,3 +45,5 @@ Make the signed-in workspace more compact and easier to read, especially at the 
 - Exercise filter selection/reset, tile-to-detail/Back navigation, column controls, pagination and existing row actions without changing records.
 - Verify representative PDF and Excel downloads retain the existing contents and matching data; keep print-label sizing unchanged.
 - Run relevant existing tests and check application errors. Prepare the complete dist folder and deployment notes for Quality/Production.
+- Add and run monthly-summary tests for separate years, zero months, counts and End book val totals, records beyond one table page, the 1.00 cutoff and retained tenant/user restrictions.
+- Include the new CWIP monthly-summary migration in Quality/Production instructions alongside the complete dist deployment; the remaining compact-layout changes are presentation-only.
