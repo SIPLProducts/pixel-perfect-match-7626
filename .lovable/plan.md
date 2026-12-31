@@ -8,6 +8,7 @@
 - After successful authentication, make both the checkmark and its complete surrounding circle green.
 - When a username/password sign-in attempt fails, show a red failure icon and red surrounding circle with a clear error message. Do not identify which credential is wrong. Clear the failure feedback when the user edits the credentials or retries.
 - Preserve the existing action: the final arrow opens the workspace after successful authentication.
+- Make the right-side brochure feel larger within its 60% panel. Final image sizing is pending the choice between preserving the whole image, cropping to fill, or stretching to fill; do not change it until that choice is answered.
 
 ## Preserve
 - Uploaded HBL logo, full uncropped brochure, 40% / 60% desktop layout and screen-height fit.
