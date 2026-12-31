@@ -1,3 +1,8 @@
+# QR sticker consistency
+- [x] Match 1px text-block gaps and shared wrapping in Asset/CWIP preview, PDF and print.
+- [x] Verify both registers’ single/batch labels, mobile previews, PDF downloads, all print sizes and seven-field QR decoding; 23 tests passed and complete dist prepared.
+- [ ] Physical printer/scanner and private Quality/Production checks require the owner’s devices and servers (not available here).
+
 # Dashboard tile detail screens and downloads
 - [x] Add selected-tile screens with related cards, matching tables and Back restoration on both dashboards.
 - [x] Separate complete-table Excel from cards-only PDF downloads on overview and detail screens.

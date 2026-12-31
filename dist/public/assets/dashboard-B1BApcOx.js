@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DREnUpxT.js";var t=e(),n=()=>(0,t.jsx)(`main`,{className:`p-8`,children:`Workspace not found.`});export{n as notFoundComponent};

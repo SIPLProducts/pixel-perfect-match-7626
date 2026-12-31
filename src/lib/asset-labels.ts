@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
-import { assetRegisterColumns, registerDisplayValue } from "./asset-register-columns";
+import { assetRegisterColumns, registerDisplayValue, registerRawValue } from "./asset-register-columns";
 
 export type LabelAsset = {
   qr_kind?: "assets" | "cwip";
@@ -33,13 +33,14 @@ export type LabelLayout = {
   metaPt: number;
   lineHeightMm: number;
   nameLines: number;
+  textGapMm: number;
 };
 
 export function labelLayout(size: LabelSize): LabelLayout {
   const { width, height } = labelSizes[size];
-  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2 };
-  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2 };
-  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 2 };
+  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2, textGapMm: 25.4 / 96 };
+  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2, textGapMm: 25.4 / 96 };
+  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 3, textGapMm: 25.4 / 96 };
 }
 
 export function labelMetaLines(asset: LabelAsset, _organization: string, size: LabelSize) {
@@ -47,8 +48,13 @@ export function labelMetaLines(asset: LabelAsset, _organization: string, size: L
   const capitalizedOn = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
     ? date.split("-").reverse().join("/")
     : date;
+  const plantColumn = assetRegisterColumns.find(column => column.heading === "Plant")!;
+  const plantNameColumn = assetRegisterColumns.find(column => column.heading === "Plant Name")!;
+  const code = registerRawValue(asset as never, plantColumn);
+  const name = registerRawValue(asset as never, plantNameColumn);
+  const plant = [code, name].filter(Boolean).join(" - ");
   return [
-    asset.plant ? `Plant: ${asset.plant}` : "",
+    plant ? `Plant: ${plant}` : "",
     `Capitalized on: ${capitalizedOn || "—"}`,
     size === "compact" ? "" : `S.NO: ${asset.serial_number?.trim() || "—"}`,
   ].filter(Boolean);
@@ -119,6 +125,42 @@ function fitPdfLines(pdf: jsPDF, text: string, maxWidth: number, maxLines: numbe
   return kept;
 }
 
+export type LabelTextBlock = {
+  kind: "id" | "name" | "meta";
+  lines: string[];
+  fontPt: number;
+  bold: boolean;
+  lineHeightMm: number;
+  heightMm: number;
+};
+
+/** Measured once for every renderer: wrapped names are one block, each followed by 1px. */
+export function labelTextLayout(asset: LabelAsset, size: LabelSize, organization: string) {
+  const layout = labelLayout(size);
+  const widthMm = layout.width - layout.paddingX * 2 - layout.qrSize - layout.gap;
+  const pdf = new jsPDF({ unit: "mm" });
+  const specs = [
+    { kind: "id" as const, text: asset.asset_id, fontPt: layout.idPt, bold: true, maxLines: 1 },
+    { kind: "name" as const, text: asset.name, fontPt: layout.namePt, bold: true, maxLines: layout.nameLines },
+    ...labelMetaLines(asset, organization, size).map(text => ({ kind: "meta" as const, text, fontPt: layout.metaPt, bold: false, maxLines: 1 })),
+  ];
+  const blocks: LabelTextBlock[] = specs.map(spec => {
+    pdf.setFont("helvetica", spec.bold ? "bold" : "normal");
+    pdf.setFontSize(spec.fontPt);
+    const measuredWidth = pdf.getTextWidth(spec.text);
+    const fontPt = spec.kind === "meta" && measuredWidth > widthMm
+      ? Math.max(spec.fontPt * 0.8, spec.fontPt * widthMm / measuredWidth)
+      : spec.fontPt;
+    pdf.setFontSize(fontPt);
+    const lines = fitPdfLines(pdf, spec.text, widthMm, spec.kind === "meta" ? 2 : spec.maxLines);
+    const lineHeightMm = Math.max(layout.lineHeightMm, fontPt * 25.4 / 72 * 1.2);
+    return { kind: spec.kind, lines, fontPt, bold: spec.bold, lineHeightMm, heightMm: lines.length * lineHeightMm };
+  });
+  const heightMm = blocks.reduce((sum, block) => sum + block.heightMm + layout.textGapMm, 0);
+  if (heightMm > layout.height - layout.paddingY * 2) throw new Error("Label text does not fit the selected sticker size");
+  return { blocks, widthMm, heightMm, topMm: (layout.height - heightMm) / 2 };
+}
+
 export async function buildLabelsPdf(assets: LabelAsset[], size: LabelSize, organization: string) {
   if (!assets.length) throw new Error("Select at least one asset");
   const layout = labelLayout(size);
@@ -131,20 +173,15 @@ export async function buildLabelsPdf(assets: LabelAsset[], size: LabelSize, orga
     const qrY = (layout.height - layout.qrSize) / 2;
     pdf.addImage(await labelQr(asset), "PNG", layout.paddingX, qrY, layout.qrSize, layout.qrSize);
     const textX = layout.paddingX + layout.qrSize + layout.gap;
-    const textWidth = layout.width - textX - layout.paddingX;
-    let textY = layout.paddingY + layout.lineHeightMm;
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(layout.idPt);
-    pdf.text(fitPdfLines(pdf, asset.asset_id, textWidth, 1), textX, textY);
-    textY += layout.lineHeightMm + 0.5;
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(layout.namePt);
-    const nameLines = fitPdfLines(pdf, asset.name, textWidth, layout.nameLines);
-    pdf.text(nameLines, textX, textY);
-    textY += nameLines.length * layout.lineHeightMm + 0.5;
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(layout.metaPt);
-    for (const line of labelMetaLines(asset, organization, size)) {
-      if (textY > layout.height - layout.paddingY) break;
-      pdf.text(fitPdfLines(pdf, line, textWidth, 1), textX, textY);
-      textY += layout.lineHeightMm;
+    const text = labelTextLayout(asset, size, organization);
+    let top = text.topMm;
+    for (const block of text.blocks) {
+      pdf.setFont("helvetica", block.bold ? "bold" : "normal");
+      pdf.setFontSize(block.fontPt);
+      for (const [lineIndex, line] of block.lines.entries()) {
+        pdf.text(line, textX, top + lineIndex * block.lineHeightMm + block.fontPt * 25.4 / 72, { baseline: "alphabetic" });
+      }
+      top += block.heightMm + layout.textGapMm;
     }
   }
   return pdf;
@@ -159,8 +196,8 @@ export async function buildLabelsPrintDocument(assets: LabelAsset[], size: Label
   const layout = labelLayout(size);
   const qrImages = await Promise.all(assets.map(labelQr));
   const labels = assets.map((asset, index) => {
-    const meta = labelMetaLines(asset, organization, size);
-    return `<article class="label"><img src="${qrImages[index]}" alt=""/><div class="details"><div class="asset-id">${escapeHtml(asset.asset_id)}</div><div class="asset-name">${escapeHtml(asset.name)}</div>${meta.map(line => `<div class="meta">${escapeHtml(line)}</div>`).join("")}</div></article>`;
+    const text = labelTextLayout(asset, size, organization);
+    return `<article class="label"><img src="${qrImages[index]}" alt=""/><div class="details" style="height:${text.heightMm}mm">${text.blocks.map(block => `<div class="text-block" style="font-size:${block.fontPt}pt;font-weight:${block.bold ? 700 : 400};line-height:${block.lineHeightMm}mm;height:${block.heightMm}mm">${block.lines.map(line => `<div>${escapeHtml(line)}</div>`).join("")}</div>`).join("")}</div></article>`;
   });
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { size: ${layout.width}mm ${layout.height}mm; margin: 0; }
@@ -169,10 +206,8 @@ export async function buildLabelsPrintDocument(assets: LabelAsset[], size: Label
     .label { width: ${layout.width}mm; height: ${layout.height}mm; display: grid; grid-template-columns: ${layout.qrSize}mm minmax(0, 1fr); align-items: center; column-gap: ${layout.gap}mm; padding: ${layout.paddingY}mm ${layout.paddingX}mm; overflow: hidden; break-after: page; page-break-after: always; }
     .label:last-child { break-after: auto; page-break-after: auto; }
     .label img { display: block; width: ${layout.qrSize}mm; height: ${layout.qrSize}mm; }
-    .details { min-width: 0; max-height: 100%; overflow: hidden; font-family: Arial, sans-serif; line-height: 1.2; color: #000; }
-    .asset-id { font-size: ${layout.idPt}pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .asset-name { margin-top: 0.5mm; font-size: ${layout.namePt}pt; font-weight: 600; display: -webkit-box; -webkit-line-clamp: ${layout.nameLines}; -webkit-box-orient: vertical; overflow: hidden; }
-    .meta { margin-top: 0.4mm; font-size: ${layout.metaPt}pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .details { min-width: 0; font-family: Arial, Helvetica, sans-serif; color: #000; }
+    .text-block { margin: 0 0 ${layout.textGapMm}mm; white-space: nowrap; }
   </style></head><body>${labels.join("")}</body></html>`;
 }
 
