@@ -93,7 +93,7 @@ function AuthPage() {
     finally { setLoading(false); }
   }
 
-  return <main className="hbl-login grid min-h-svh bg-auth-surface text-foreground lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-appearance={darkAppearance ? "dark" : "light"}>
+  return <main className="hbl-login grid min-h-svh bg-auth-surface text-foreground" data-appearance={darkAppearance ? "dark" : "light"}>
     <div className="flex min-w-0 flex-col px-5 py-6 sm:px-8 lg:px-8 lg:py-7" data-testid="login-left">
       <header className="flex items-center justify-between gap-4"><div className="flex min-w-0 items-center gap-3">
         <img src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 rounded-lg" />
@@ -134,8 +134,8 @@ function AuthPage() {
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-auth-border pt-5 text-[11px] text-muted-foreground"><span>© 2026 HBL</span><span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5"/>Secure workspace access</span></footer>
     </div>
     <aside className="hbl-brochure min-w-0 p-5 sm:p-8 lg:p-8" aria-label="HBL corporate brochure" data-testid="login-right">
-      <div className="hbl-brochure-frame relative h-full min-h-[360px] overflow-hidden rounded-3xl" data-testid="brochure-frame">
-        <img src={brochureUrl} alt="HBL corporate brochure featuring aviation, data centres, telecommunications, energy, rail and defence applications" width={1389} height={768} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="hbl-brochure-frame relative overflow-hidden rounded-3xl" data-testid="brochure-frame">
+        <img src={brochureUrl} alt="HBL corporate brochure featuring aviation, data centres, telecommunications, energy, rail and defence applications" width={1389} height={768} fetchPriority="high" className="absolute inset-0 h-full w-full object-contain" />
       </div>
     </aside>
   </main>;

@@ -259,6 +259,13 @@
 }
 .hbl-segment-button[aria-pressed="false"] { color: var(--muted-foreground); }
 .hbl-brochure { background: var(--hbl-brochure-surface); }
+.hbl-brochure-frame { aspect-ratio: 1389 / 768; }
+@media (min-width: 768px) {
+  .hbl-login { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); min-height: 100svh; }
+  .hbl-login > [data-testid="login-left"] { min-height: 0; padding-inline: clamp(16px, 2.5vw, 32px); }
+  .hbl-login > [data-testid="login-right"] { min-height: 0; padding: clamp(16px, 2.5vw, 32px); }
+  .hbl-brochure-frame { height: 100%; min-height: 0; aspect-ratio: auto; }
+}
 .hbl-google { background: var(--hbl-google-background); color: var(--hbl-google-text); border: 1px solid var(--hbl-google-border); }
 .hbl-google:hover { background: var(--hbl-google-background); filter: brightness(0.96); }
 @media (prefers-reduced-motion: no-preference) {
@@ -288,7 +295,7 @@
   .hbl-orbit-progress circle { transition: stroke-dashoffset 450ms ease; }
   .hbl-theme-knob { transition: transform 200ms ease; }
 }
-@media (min-width: 1024px) and (max-height: 850px) {
+@media (min-width: 768px) and (max-height: 850px) {
   .hbl-login > [data-testid="login-left"] { padding-top: 18px; padding-bottom: 18px; }
   .hbl-login section { padding-top: 20px; padding-bottom: 20px; }
   .hbl-auth-card { padding-top: 22px; padding-bottom: 22px; }
@@ -302,4 +309,33 @@
   .hbl-arrow-arc { width: 64px; height: 64px; }
   .hbl-auth-card .my-6 { margin-top: 16px; margin-bottom: 16px; }
   .hbl-auth-card .mt-7 { margin-top: 16px; font-size: 11px; }
+}
+@media (min-width: 768px) and (max-height: 850px) {
+  .hbl-login > [data-testid="login-left"] { padding-block: 10px; }
+  .hbl-login header { gap: 8px; }
+  .hbl-login header img { width: 32px; height: 32px; }
+  .hbl-login header .text-2xl { font-size: 18px; line-height: 20px; }
+  .hbl-login header .max-w-56 { font-size: 10px; line-height: 11px; }
+  .hbl-login section { padding-block: 4px; }
+  .hbl-auth-card { position: relative; padding: 12px 20px; border-radius: 32px; }
+  .hbl-segment { margin-bottom: 10px; padding: 4px; }
+  .hbl-segment-button { height: 30px; font-size: 11px; padding-inline: 8px; }
+  .hbl-orbit { position: absolute; top: 60px; left: 20px; width: 44px; height: 44px; margin-bottom: 0; }
+  .hbl-security { width: 34px; height: 34px; }
+  .hbl-security svg { width: 26px; height: 26px; }
+  .hbl-auth-card h1 { padding-left: 56px; text-align: left; font-size: 20px; line-height: 26px; }
+  .hbl-auth-card h1 + p { padding-left: 56px; text-align: left; margin-top: 4px; font-size: 12px; line-height: 18px; min-height: 36px; }
+  .hbl-auth-card input { height: 40px; }
+  .hbl-auth-card input + button { top: 2px; }
+  .hbl-auth-card .relative > svg { top: 12px; }
+  .hbl-auth-card form { margin-top: 8px; }
+  .hbl-auth-card fieldset > :not(:last-child) { margin-bottom: 6px; }
+  .hbl-auth-card fieldset > .pt-2 { padding-top: 0; }
+  .hbl-arrow { width: 44px; height: 44px; }
+  .hbl-arrow-arc { width: 52px; height: 52px; }
+  .hbl-auth-card .my-6 { margin-block: 8px; }
+  .hbl-google { height: 36px; }
+  .hbl-auth-card .mt-7 { margin-top: 6px; font-size: 10px; line-height: 12px; }
+  .hbl-auth-card [role="status"], .hbl-auth-card [role="alert"] { margin-top: 8px; padding: 8px; font-size: 11px; line-height: 16px; }
+  .hbl-login footer { padding-top: 8px; font-size: 10px; gap: 6px; }
 }

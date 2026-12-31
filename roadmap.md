@@ -1,3 +1,7 @@
+# Screen-fit HBL login
+- [x] Fit laptop/desktop login without scrolling and show the entire brochure with surrounding space.
+- [x] Verify 949×495, 1280×720 and 1280×1800 login/password/recovery/light-dark views, mobile stacking and complete brochure; prepare complete dist.
+
 # Reel-style HBL login
 - [x] Match reference-frame stepped login, coral ring, dots, circular action and theme slider.
 - [x] Apply 40/60 desktop panels and full-cover brochure with space on all four sides.

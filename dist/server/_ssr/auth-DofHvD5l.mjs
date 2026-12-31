@@ -11,7 +11,7 @@ import { F as LoaderCircle, O as Moon, P as LockKeyhole, St as ArrowRight, W as 
 import { t as parseSignInIdentifier } from "./sign-in-identifier-BaODD5sC.mjs";
 import { t as supabase } from "./client-D5MKdwts.mjs";
 import { t as createLovableAuth } from "../_libs/lovable.dev__cloud-auth-js.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-CoIHfCXr.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-DofHvD5l.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var signInWithUsername = createServerFn({ method: "POST" }).inputValidator((d) => objectType({
@@ -160,7 +160,7 @@ function AuthPage() {
 		}
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-		className: "hbl-login grid min-h-svh bg-auth-surface text-foreground lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+		className: "hbl-login grid min-h-svh bg-auth-surface text-foreground",
 		"data-appearance": darkAppearance ? "dark" : "light",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex min-w-0 flex-col px-5 py-6 sm:px-8 lg:px-8 lg:py-7",
@@ -477,7 +477,7 @@ function AuthPage() {
 			"aria-label": "HBL corporate brochure",
 			"data-testid": "login-right",
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "hbl-brochure-frame relative h-full min-h-[360px] overflow-hidden rounded-3xl",
+				className: "hbl-brochure-frame relative overflow-hidden rounded-3xl",
 				"data-testid": "brochure-frame",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 					src: brochureUrl,
@@ -485,7 +485,7 @@ function AuthPage() {
 					width: 1389,
 					height: 768,
 					fetchPriority: "high",
-					className: "absolute inset-0 h-full w-full object-cover"
+					className: "absolute inset-0 h-full w-full object-contain"
 				})
 			})
 		})]
