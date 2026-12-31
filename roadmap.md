@@ -1,3 +1,7 @@
+# Fixed CWIP selection columns
+- [x] Keep checkbox and Asset ID fixed side by side in the shared CWIP table.
+- [x] Verified register and dashboard detail horizontal scrolling, no overlap, individual selection and Select all at 1280×1800, 949×495 and 390×844, plus dark mode; 10 CWIP regressions passed and complete dist prepared.
+
 # Chart labels and table Edit column
 - [x] Remove bottom year/count pills and retain accessible chart tooltips.
 - [x] Remove Asset master Edit column; retain detail editing and table alignment.

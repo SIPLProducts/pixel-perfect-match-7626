@@ -51,3 +51,9 @@ The migration is already applied in Lovable Cloud. The other density changes are
 - Chart breakdowns close when focus leaves the chart, so a keyboard-opened tooltip cannot obstruct the heading buttons.
 - Deploy the complete new dist and restart Quality/Production. This cleanup requires no SQL or saved-data changes.
 - Verification passed: both dashboards and tile details without bottom pills, keyboard breakdowns closing on blur, four cards-only PDFs, Asset master Status-last headers, matching cell counts, selection/QR controls, detail editing without saving, empty-table alignment, column chooser and Excel export, desktop/phone layouts, 55 regressions and complete dist generation.
+
+### Fixed CWIP checkbox column
+
+- CWIP register and dashboard detail tables keep selection checkboxes fixed on the left, with Asset ID fixed immediately alongside. Opaque backgrounds prevent scrolling data showing through.
+- Verified horizontal scrolling without overlap, individual selection, Select all and QR-label button state at 1280×1800, 949×495 and 390×844, including dark mode. All 10 CWIP/selection regressions passed.
+- Complete dist generation passed. Upload the entire new dist and restart Quality/Production; no new SQL is required. Private-server deployment remains unverified.

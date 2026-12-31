@@ -43,7 +43,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-CAOrD18J.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-BbmFzYhi.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
@@ -2249,7 +2249,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 								className: "bg-primary/5 text-left text-xs text-primary",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
-										className: "px-4 py-3",
+										className: "sticky left-0 z-20 w-10 min-w-10 max-w-10 bg-background px-4 py-3",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Checkbox, {
 											"aria-label": "Select all displayed CWIP records",
 											checked: !!rows.data?.rows.length && rows.data.rows.every((r) => selectedIds.includes(r.id)),
@@ -2257,7 +2257,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 										})
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
-										className: "sticky left-0 z-10 bg-background px-4 py-3",
+										className: "sticky left-10 z-20 bg-background px-4 py-3",
 										children: "Asset ID"
 									}),
 									columns.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
@@ -2279,7 +2279,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 								onClick: () => setSelected(r),
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "px-4 py-3",
+										className: "sticky left-0 z-10 w-10 min-w-10 max-w-10 bg-background px-4 py-3",
 										onClick: (e) => e.stopPropagation(),
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Checkbox, {
 											"aria-label": `Select CWIP ${cwipAssetId(r)}`,
@@ -2288,7 +2288,7 @@ function CwipScreen({ dashboard = false, workspace }) {
 										})
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "sticky left-0 bg-background px-4 py-3 font-bold text-primary",
+										className: "sticky left-10 z-10 bg-background px-4 py-3 font-bold text-primary",
 										style: { borderLeft: `4px solid ${tone(r.asset_class)}` },
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
