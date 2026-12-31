@@ -6,6 +6,8 @@ Refresh the login page using the uploaded corporate brochure and the soft-shadow
 ## Design and wording
 - Keep the login form on the left and replace the current right-side campus picture with `Corporate_Brochure_01.jpg`.
 - Display **HBL** as the login brand and **Workspace access to Assets web portal management** as the supporting text. Limit this rename to the login page, not the rest of the app.
+- Keep the existing field labels exactly **Email or username** and **Password**, and retain other control labels unless explicitly requested otherwise.
+- Replace **Sign in to your HBL Asset360 workspace.** with **Sign in to your Asset web portal**.
 - Use a rounded, softly raised login card with recessed rounded inputs, restrained shadows and clear typography inspired by the screenshots.
 - Start in light mode and provide an accessible sun/moon switch for the matching dark charcoal appearance. This switch affects the login page only.
 - Use the existing blue-to-violet brand accents instead of introducing the reference’s orange as an app-wide color.
@@ -37,6 +39,7 @@ Forgot password continues to send a secure recovery link to the account email wi
 
 ## Verification
 - Check light and dark appearance, theme switching and legibility at desktop and narrow widths.
+- Confirm the unchanged **Email or username** and **Password** labels and exact **Sign in to your Asset web portal** introduction.
 - Check Sign in/Forgot password switching, keyboard focus, password visibility, error and confirmation messages.
 - Confirm SAP code and email recovery retain generic confirmation and missing recovery links still cannot open a usable reset form.
 - Verify the brochure is complete, sharp and reachable, with no missing assets or overflow.
