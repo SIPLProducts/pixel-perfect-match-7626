@@ -38,9 +38,9 @@ export type LabelLayout = {
 
 export function labelLayout(size: LabelSize): LabelLayout {
   const { width, height } = labelSizes[size];
-  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2, textGapMm: 25.4 / 96 };
-  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2, textGapMm: 25.4 / 96 };
-  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 3, textGapMm: 25.4 / 96 };
+  if (size === "compact") return { width, height, paddingX: 2, paddingY: 1.8, gap: 2, qrSize: 20, idPt: 6.5, namePt: 5.2, metaPt: 4.6, lineHeightMm: 2.1, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
+  if (size === "large") return { width, height, paddingX: 4, paddingY: 4, gap: 4, qrSize: 48, idPt: 11, namePt: 9, metaPt: 8, lineHeightMm: 4, nameLines: 2, textGapMm: 2 * 25.4 / 96 };
+  return { width, height, paddingX: 3, paddingY: 3, gap: 3, qrSize: 32, idPt: 8.5, namePt: 7, metaPt: 6.2, lineHeightMm: 3, nameLines: 3, textGapMm: 2 * 25.4 / 96 };
 }
 
 export function labelMetaLines(asset: LabelAsset, _organization: string, size: LabelSize) {
@@ -134,7 +134,7 @@ export type LabelTextBlock = {
   heightMm: number;
 };
 
-/** Measured once for every renderer: wrapped names are one block, each followed by 1px. */
+/** Measured once for every renderer: wrapped names are one block, each followed by 2px. */
 export function labelTextLayout(asset: LabelAsset, size: LabelSize, organization: string) {
   const layout = labelLayout(size);
   const widthMm = layout.width - layout.paddingX * 2 - layout.qrSize - layout.gap;
@@ -142,7 +142,7 @@ export function labelTextLayout(asset: LabelAsset, size: LabelSize, organization
   const specs = [
     { kind: "id" as const, text: asset.asset_id, fontPt: layout.idPt, bold: true, maxLines: 1 },
     { kind: "name" as const, text: asset.name, fontPt: layout.namePt, bold: true, maxLines: layout.nameLines },
-    ...labelMetaLines(asset, organization, size).map(text => ({ kind: "meta" as const, text, fontPt: layout.metaPt, bold: false, maxLines: 1 })),
+    ...labelMetaLines(asset, organization, size).map(text => ({ kind: "meta" as const, text, fontPt: layout.metaPt, bold: true, maxLines: 1 })),
   ];
   const blocks: LabelTextBlock[] = specs.map(spec => {
     pdf.setFont("helvetica", spec.bold ? "bold" : "normal");

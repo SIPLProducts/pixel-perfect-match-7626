@@ -91,12 +91,12 @@ test("sticker plant code/name and slash date are identical for all sizes", () =>
   }
 });
 
-test("each text block has exactly one physical CSS pixel gap, including after wrapped descriptions", () => {
+test("each text block has exactly two physical CSS pixels gap, including after wrapped descriptions", () => {
   for (const size of ["compact", "standard", "large"] as const) {
     const layout = labelLayout(size);
     const text = labelTextLayout(stickerAsset, size, "HBL");
-    assert.equal(layout.textGapMm * 96 / 25.4, 1);
-    assert.ok(Math.abs(text.heightMm - text.blocks.reduce((sum, block) => sum + block.heightMm, 0) - text.blocks.length * 25.4 / 96) < 1e-10);
+    assert.equal(layout.textGapMm * 96 / 25.4, 2);
+    assert.ok(Math.abs(text.heightMm - text.blocks.reduce((sum, block) => sum + block.heightMm, 0) - text.blocks.length * 2 * 25.4 / 96) < 1e-10);
     assert.ok(text.topMm >= layout.paddingY);
     assert.ok(text.topMm + text.heightMm <= layout.height - layout.paddingY);
     assert.equal(text.blocks.filter(block => block.kind === "name").length, 1);

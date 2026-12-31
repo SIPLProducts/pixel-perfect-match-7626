@@ -1,3 +1,7 @@
+# Bold QR stickers with 2px spacing
+- [x] Make every sticker text block bold with 2px spacing in Assets and CWIP preview, PDF and print.
+- [x] Verify both registers and generated printer/PDF output; 23 tests passed and updated complete dist prepared.
+
 # QR sticker consistency
 - [x] Match 1px text-block gaps and shared wrapping in Asset/CWIP preview, PDF and print.
 - [x] Verify both registers’ single/batch labels, mobile previews, PDF downloads, all print sizes and seven-field QR decoding; 23 tests passed and complete dist prepared.

@@ -43,7 +43,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-DrKBHQDG.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-BEb7geSK.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_lib = /* @__PURE__ */ __toESM(require_lib());
@@ -212,7 +212,7 @@ function labelLayout(size) {
 		metaPt: 4.6,
 		lineHeightMm: 2.1,
 		nameLines: 2,
-		textGapMm: 25.4 / 96
+		textGapMm: 50.8 / 96
 	};
 	if (size === "large") return {
 		width,
@@ -226,7 +226,7 @@ function labelLayout(size) {
 		metaPt: 8,
 		lineHeightMm: 4,
 		nameLines: 2,
-		textGapMm: 25.4 / 96
+		textGapMm: 50.8 / 96
 	};
 	return {
 		width,
@@ -240,7 +240,7 @@ function labelLayout(size) {
 		metaPt: 6.2,
 		lineHeightMm: 3,
 		nameLines: 3,
-		textGapMm: 25.4 / 96
+		textGapMm: 50.8 / 96
 	};
 }
 function labelMetaLines(asset, _organization, size) {
@@ -289,7 +289,7 @@ function fitPdfLines(pdf, text, maxWidth, maxLines) {
 	kept[maxLines - 1] = `${last.trimEnd()}…`;
 	return kept;
 }
-/** Measured once for every renderer: wrapped names are one block, each followed by 1px. */
+/** Measured once for every renderer: wrapped names are one block, each followed by 2px. */
 function labelTextLayout(asset, size, organization) {
 	const layout = labelLayout(size);
 	const widthMm = layout.width - layout.paddingX * 2 - layout.qrSize - layout.gap;
@@ -313,7 +313,7 @@ function labelTextLayout(asset, size, organization) {
 			kind: "meta",
 			text,
 			fontPt: layout.metaPt,
-			bold: false,
+			bold: true,
 			maxLines: 1
 		}))
 	].map((spec) => {

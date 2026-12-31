@@ -13,7 +13,7 @@ Deploy both `dist/server/index.mjs` and `dist/public/` together. In Quality firs
 ## Verification
 
 - Open Assets and CWIP; check both a single record's QR label and selected-row batch labels.
-- The gap after each text block is one CSS pixel at physical sticker scale. Preview scales it proportionally; a wrapped description receives the gap after its last line.
+- All text is bold, including Plant, Capitalized on and serial number. The gap after each text block is two CSS pixels at physical sticker scale. Preview scales it proportionally; a wrapped description receives the gap after its last line.
 - For CWIP 950001599, confirm `Plant: 2100 - HBL JANAMPET` and `Capitalized on: 30/12/2022` match in preview, PDF and print.
 - Use actual-size printing (100%, no fit-to-page), the selected paper size, and no extra browser headers/footers.
 - Scan a regenerated label on your phone without VPN. New labels encode seven text fields rather than a server link. The scanner controls how that text is displayed.
