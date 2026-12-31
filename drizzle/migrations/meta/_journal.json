@@ -421,6 +421,13 @@
       "when": 1798629189245,
       "tag": "0059_positive_end_book_value_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798700088595,
+      "tag": "0060_end_book_value_minimum_one",
+      "breakpoints": true
     }
   ]
 }

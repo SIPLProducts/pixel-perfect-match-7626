@@ -1,3 +1,8 @@
+# End book val cutoff: 1.00 and above
+- [x] Apply the shared Asset and CWIP minimum-value rule without deleting records.
+- [x] Test 0.99, exactly 1.00 and 1.01 across summaries, pages, options and QR reads (26 tests passed).
+- [x] Verify all four running screens and document Quality/Production SQL deployment.
+
 # Dashboard and direct-text QR updates
 - [x] Rename Top 20 Equipments and align its report/download wording.
 - [x] Group Asset and CWIP year-wise cards into pre-2000, decade and five-year bars.
