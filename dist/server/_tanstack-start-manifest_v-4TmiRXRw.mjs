@@ -1,4 +1,4 @@
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-_rQ4NO0B.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-4TmiRXRw.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/dev-server/src/routes/__root.tsx",
@@ -11,7 +11,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/public/jobs/sap-sync"
 		],
 		preloads: [
-			"/assets/index-C6XUyq9Q.js",
+			"/assets/index-C0dl-qHm.js",
 			"/assets/rolldown-runtime-Dd_uD5pT.js",
 			"/assets/useRouter-o6A_Ns9P.js",
 			"/assets/tslib.es6-BbejuPAg.js",
@@ -32,7 +32,7 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-C6XUyq9Q.js"
+			src: "/assets/index-C0dl-qHm.js"
 		} }]
 	},
 	"/": {
@@ -48,16 +48,16 @@ var tsrStartManifest = () => ({ routes: {
 			"/_authenticated/dashboard",
 			"/_authenticated/cwip-qr/$token"
 		],
-		preloads: ["/assets/route-CXiJSMXB.js"]
+		preloads: ["/assets/route-CgE1St1o.js"]
 	},
 	"/auth": {
 		filePath: "/dev-server/src/routes/auth.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/auth-D53ohVed.js",
-			"/assets/label-C93IKxwy.js",
+			"/assets/auth-B1cUiynL.js",
+			"/assets/label-D3bJyVrT.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
-			"/assets/circle-check-DJtFCJcD.js",
+			"/assets/x-CBdZ6iSx.js",
 			"/assets/mail-BKtoldar.js",
 			"/assets/eye-INF6WFIH.js",
 			"/assets/shield-check-CQIIfgYF.js"
@@ -67,29 +67,29 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/dev-server/src/routes/reset-password.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/reset-password-Ckjc7mEF.js",
-			"/assets/label-C93IKxwy.js",
+			"/assets/reset-password-S1jOZ0yK.js",
+			"/assets/label-D3bJyVrT.js",
 			"/assets/eye-INF6WFIH.js",
-			"/assets/user-management.functions-BFGpQnox.js"
+			"/assets/user-management.functions-CpKJvdtL.js"
 		]
 	},
 	"/_authenticated/cwip": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-9U4rZN1y.js",
-			"/assets/workspace-BR81xACf.js",
-			"/assets/cwip-Cq3CDgHZ.js",
-			"/assets/cwip-Dh1MWAnr.js"
+			"/assets/cwip-BMNyGo2q.js",
+			"/assets/cwip-Dh1MWAnr.js",
+			"/assets/cwip-gL92B5LX.js",
+			"/assets/workspace-BvPXTDIU.js"
 		]
 	},
 	"/_authenticated/cwip-dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-dashboard-7sKQZVo9.js",
-			"/assets/workspace-BR81xACf.js",
-			"/assets/cwip-dashboard-Cq3CDgHZ.js",
+			"/assets/cwip-dashboard-BMNyGo2q.js",
+			"/assets/cwip-dashboard-BMPNoUtg.js",
+			"/assets/workspace-BvPXTDIU.js",
 			"/assets/cwip-dashboard-Dh1MWAnr.js"
 		]
 	},
@@ -97,33 +97,33 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/dev-server/src/routes/_authenticated/dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/dashboard-8L6XpXYd.js",
 			"/assets/dashboard-B1BApcOx.js",
-			"/assets/dashboard-CHxMr-AY.js",
-			"/assets/workspace-BR81xACf.js"
+			"/assets/dashboard-DKto0Dtm.js",
+			"/assets/workspace-BvPXTDIU.js",
+			"/assets/dashboard-DvNmR875.js"
 		]
 	},
 	"/a/$token": {
 		filePath: "/dev-server/src/routes/a.$token.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/a._token-CACAa2pd.js",
-			"/assets/label-C93IKxwy.js",
+			"/assets/a._token-DUWZmFT6.js",
+			"/assets/label-D3bJyVrT.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
-			"/assets/circle-check-DJtFCJcD.js",
-			"/assets/textarea-DATynGXB.js",
-			"/assets/a._token-D2aBKuEt.js",
-			"/assets/a._token-eihqJab3.js"
+			"/assets/x-CBdZ6iSx.js",
+			"/assets/textarea-DiVZY9oG.js",
+			"/assets/a._token-BmgABY_v.js",
+			"/assets/a._token-VGZHwDbc.js"
 		]
 	},
 	"/_authenticated/cwip-qr/$token": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-qr.$token.tsx",
 		children: void 0,
 		preloads: [
+			"/assets/cwip-qr._token-B1BbygKv.js",
+			"/assets/asset-register-columns-kT6LxuAf.js",
 			"/assets/cwip-qr._token-B7L6ZfT7.js",
-			"/assets/cwip-qr._token-C_D4b9xU.js",
-			"/assets/cwip-qr._token-CxCIVhyL.js",
-			"/assets/asset-register-columns-kT6LxuAf.js"
+			"/assets/cwip-qr._token-BsQMUX4C.js"
 		]
 	}
 } });

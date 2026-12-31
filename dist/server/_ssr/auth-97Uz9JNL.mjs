@@ -7,11 +7,11 @@ import { P as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+
 import { t as Button } from "./button-hDCtgy_2.mjs";
 import { n as Label, r as useServerFn, t as Input } from "./label-qnXlIeKW.mjs";
 import { t as createSsrRpc } from "./createSsrRpc-dIqBzviY.mjs";
-import { F as LoaderCircle, O as Moon, P as LockKeyhole, St as ArrowRight, W as FingerprintPattern, X as EyeOff, Y as Eye, d as ShieldCheck, ft as Check, j as Mail, l as Sun, ot as CircleCheck, wt as ArrowLeft } from "../_libs/lucide-react.mjs";
+import { F as LoaderCircle, O as Moon, P as LockKeyhole, St as ArrowRight, W as FingerprintPattern, X as EyeOff, Y as Eye, d as ShieldCheck, ft as Check, j as Mail, l as Sun, ot as CircleCheck, t as X, wt as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { t as parseSignInIdentifier } from "./sign-in-identifier-BaODD5sC.mjs";
 import { t as supabase } from "./client-D5MKdwts.mjs";
 import { t as createLovableAuth } from "../_libs/lovable.dev__cloud-auth-js.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-DhxCypwO.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/auth-97Uz9JNL.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var signInWithUsername = createServerFn({ method: "POST" }).inputValidator((d) => objectType({
@@ -194,16 +194,13 @@ function AuthPage() {
 					className: "flex items-center justify-between gap-4",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "flex min-w-0 items-center gap-3",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 							src: wordmarkUrl,
 							alt: "HBL",
 							width: 1456,
 							height: 415,
 							className: "hbl-wordmark"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-0.5 max-w-56 text-[11px] leading-4 text-muted-foreground",
-							children: "Workspace access to Assets web portal management"
-						})] })
+						}) })
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						type: "button",
 						variant: "ghost",
@@ -249,6 +246,9 @@ function AuthPage() {
 								className: "hbl-orbit mx-auto mb-6",
 								"data-step": mode === "sign-in" ? step : "identifier",
 								"data-testid": "login-ring",
+								"data-result": mode !== "sign-in" ? "neutral" : loading ? "pending" : errorMessage ? "failure" : step === "success" ? "success" : "neutral",
+								role: "img",
+								"aria-label": mode !== "sign-in" ? "Account access" : loading ? "Sign-in pending" : errorMessage ? "Sign-in failed" : step === "success" ? "Sign-in successful" : "Sign-in progress",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
 									className: "hbl-orbit-progress",
 									viewBox: "0 0 140 140",
@@ -261,7 +261,10 @@ function AuthPage() {
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "hbl-security flex items-center justify-center rounded-full",
 									children: step === "success" && mode === "sign-in" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, {
-										className: "size-10 text-primary",
+										className: "size-10",
+										strokeWidth: 1.6
+									}) : errorMessage && mode === "sign-in" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, {
+										className: "size-10",
 										strokeWidth: 1.6
 									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FingerprintPattern, {
 										className: "size-10",
@@ -276,7 +279,7 @@ function AuthPage() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "mt-2 text-center text-sm leading-6 text-muted-foreground",
-								children: mode === "sign-in" ? step === "success" ? "Signed in securely" : "Sign in to your Asset web portal" : mode === "sign-up" ? "Start with your name and work email." : "Enter your SAP code (username) or account email to receive a recovery link."
+								children: mode === "sign-in" ? step === "success" ? "Click to Sign in securely" : "Sign in to your Asset web portal" : mode === "sign-up" ? "Start with your name and work email." : "Enter your SAP code (username) or account email to receive a recovery link."
 							}),
 							notice && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								role: "status",
@@ -323,7 +326,10 @@ function AuthPage() {
 													placeholder: mode === "sign-in" ? "you@company.com or username" : mode === "forgot" ? "0056, username or you@company.com" : "you@company.com",
 													type: mode === "sign-up" ? "email" : "text",
 													value: email,
-													onChange: (e) => setEmail(e.target.value),
+													onChange: (e) => {
+														setEmail(e.target.value);
+														setErrorMessage("");
+													},
 													maxLength: 255,
 													required: true,
 													autoComplete: mode === "sign-up" ? "email" : "username",
@@ -352,7 +358,10 @@ function AuthPage() {
 															placeholder: mode === "sign-up" ? "At least 8 characters" : "Enter your password",
 															type: showPassword ? "text" : "password",
 															value: password,
-															onChange: (e) => setPassword(e.target.value),
+															onChange: (e) => {
+																setPassword(e.target.value);
+																setErrorMessage("");
+															},
 															onKeyUp: (e) => setCapsLock(e.getModifierState("CapsLock")),
 															onKeyDown: (e) => setCapsLock(e.getModifierState("CapsLock")),
 															minLength: 8,
@@ -390,30 +399,21 @@ function AuthPage() {
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 											className: "flex justify-center pt-2",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 												size: "icon",
 												className: "hbl-arrow relative rounded-full",
-												"data-login": mode === "sign-in" && step !== "success",
+												"data-login": mode === "sign-in",
 												"aria-label": mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : mode === "forgot" ? "Send recovery link" : "Create account",
 												title: mode === "sign-in" ? step === "identifier" ? "Continue to password" : step === "password" ? "Sign in" : "Open workspace" : "Send recovery link",
 												disabled: loading,
-												children: [loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
+												children: loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
 													className: "size-6 animate-spin",
 													"aria-label": "Signing in"
-												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [mode === "sign-in" && step !== "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [mode === "sign-in" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 													className: "hbl-arrow-label",
 													"aria-hidden": "true",
-													children: "Login"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-6" })] }), step === "success" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-													className: "hbl-arrow-arc",
-													viewBox: "0 0 80 80",
-													"aria-hidden": "true",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-														cx: "40",
-														cy: "40",
-														r: "37"
-													})
-												})]
+													children: step === "success" ? "Sign in" : "Login"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-6" })] })
 											})
 										}),
 										mode === "sign-in" && step === "password" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {

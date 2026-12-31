@@ -1,3 +1,8 @@
+# Login header and success feedback
+- [x] Remove subtitle, update success wording and green Sign in arrow; remove final decorative arc.
+- [x] Add green success and red failure ring/icon; clear failures on edit/retry.
+- [x] Verify full brochure, desktop/mobile layouts, 11 login regressions and prepare complete dist.
+
 # HBL logo and login controls
 - [x] Replace header logo and favicon; remove invitation text and duplicate recovery link.
 - [x] Add green Login arrow hover/focus feedback; verify controlled pending/failure/30-second timeout/success completion with real session installation.
