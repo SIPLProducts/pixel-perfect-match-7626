@@ -43,3 +43,11 @@ The migration is already applied in Lovable Cloud. The other density changes are
 - 55 regression tests passed. Browser checks covered twelve workspace screens, filters, heading actions, retained rows, mobile widths and sidebar layouts. Both dashboard overview/detail chart rows, year selection, bar widths, distinct month colors and yearly tooltips passed at 949×495, 1280×1800 and 390×844, with light/dark screenshots reviewed.
 - All eight overview/detail Excel/PDF downloads completed; complete dist generation passed.
 - This update requires only the complete new dist and an application restart, no new SQL. Existing migration 0061 remains necessary wherever CWIP monthly summaries have not yet been installed. Private Quality/Production deployment remains unverified.
+
+### Year-label and Asset master column cleanup
+
+- Removed the repeated year-range/count pills below the shared Year-wise additions chart on both dashboards, tile detail screens and cards-only PDFs. Chart axis ranges, counts, colors and keyboard/mouse yearly breakdowns remain.
+- Removed Asset master's trailing Edit/pencil column, making Status the last table column; adjusted the empty row span. Row selection, detail opening, column controls and exports retain their behavior. Permitted users can still choose Edit asset inside Asset details.
+- Chart breakdowns close when focus leaves the chart, so a keyboard-opened tooltip cannot obstruct the heading buttons.
+- Deploy the complete new dist and restart Quality/Production. This cleanup requires no SQL or saved-data changes.
+- Verification passed: both dashboards and tile details without bottom pills, keyboard breakdowns closing on blur, four cards-only PDFs, Asset master Status-last headers, matching cell counts, selection/QR controls, detail editing without saving, empty-table alignment, column chooser and Excel export, desktop/phone layouts, 55 regressions and complete dist generation.

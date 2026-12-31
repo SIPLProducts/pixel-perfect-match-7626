@@ -5,7 +5,7 @@ import { assetOptionsQuery,assetPageQuery,exportMatchingAssets } from "@/lib/ass
 import {toast} from "sonner";
 import { useScreenAccess } from "@/lib/screen-access";
 import { useMemo, useState } from "react";
-import { Download, Pencil, Search, Settings, X, QrCode } from "lucide-react";
+import { Download, Search, Settings, X, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,11 +18,10 @@ type RegisterRow = { id: string; asset_id: string; qr_print_count?: number | nul
 const headings = assetRegisterColumns.map((c) => c.heading);
 const PRIMARY = ["Plant", "Asset Class", "Location"];
 
-export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels, workspace, loading = false }: {
+export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onLabels, workspace, loading = false }: {
   assets: T[]; allAssets: T[]; search: string; setSearch: (s: string) => void; hidden: string[]; onHiddenChange: (n: string[]) => void;
-  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onEdit: (a: T) => void; onLabels: (rows: T[]) => void; workspace?: string; loading?: boolean;
+  selected: string[]; setSelected: (ids: string[]) => void; onAsset: (a: T) => void; onLabels: (rows: T[]) => void; workspace?: string; loading?: boolean;
 }) {
-  const canEdit = useScreenAccess("assets").edit;
   const canLabel = useScreenAccess("qr").edit;
   const canExport = useScreenAccess("excel").view;
   const [filters, setFilters] = useState<Record<string, string[]>>({});
@@ -77,7 +76,7 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
           <th className="sticky left-0 z-30 w-10 min-w-10 max-w-10 bg-[#2563EB] px-3 py-3.5"><input type="checkbox" aria-label="Select all filtered assets" className="size-4 accent-primary" checked={rows.length > 0 && rows.every((a) => selected.includes(a.id))} onChange={(e) => selectRows(e.target.checked ? Array.from(new Set([...selected, ...rows.map((a) => a.id)])) : selected.filter((id) => !rows.some((a) => a.id === id)))} /></th>
           <th className="sticky left-10 z-30 border-r border-primary-foreground/20 bg-[linear-gradient(90deg,#2563EB,#3B5BEF)] px-3 py-3.5 font-bold">Asset ID</th>
           {visible.map((c) => <th key={c.heading} className={`whitespace-nowrap px-3 py-3 font-semibold ${c.kind === "number" ? "text-right" : ""}`}>{c.heading}</th>)}
-          <th className="px-3 py-3 text-right font-semibold">QR prints</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3" />
+          <th className="px-3 py-3 text-right font-semibold">QR prints</th><th className="px-3 py-3 font-semibold">Status</th>
         </tr></thead>
         <tbody>{rows.map((a, i) => { const st = assetSapStatus(a as never); const zebra = i % 2 ? "bg-card/40" : "bg-card"; const solid = selected.includes(a.id) ? "bg-[#EDE9FE]" : i % 2 ? "bg-[#F1F5FB]" : "bg-white dark:bg-slate-900"; return <tr key={a.id} onClick={() => onAsset(a)} className={`group cursor-pointer ${zebra} hover:bg-accent/50`}>
           <td className={`sticky left-0 z-[2] w-10 min-w-10 max-w-10 border-t border-border px-3 py-2.5 ${solid} group-hover:bg-[#E0E7FF]`} onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${a.asset_id}`} className="size-4 accent-primary" checked={selected.includes(a.id)} onChange={(e) => selectRows(e.target.checked ? [...selected, a.id] : selected.filter((id) => id !== a.id))} /></td>
@@ -85,9 +84,8 @@ export function AssetRegister<T extends RegisterRow>({ assets, allAssets, search
           {visible.map((c) => { const v = registerDisplayValue(a, c); return <td key={c.heading} className={`border-t border-border px-3 py-2.5 ${c.kind === "number" ? "whitespace-nowrap text-right tabular-nums" : c.heading === "Asset Description" ? "min-w-72 font-medium" : "whitespace-nowrap"} ${v === "—" ? "text-muted-foreground/60" : ""} ${c.kind === "number" && v.startsWith("-") ? "text-destructive" : ""}`}>{v}</td>; })}
           <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">{a.qr_print_count ?? 0}</td>
           <td className="border-t border-border px-3 py-2.5"><span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${st === "active" ? "bg-success/15 text-success" : st === "inactive" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>{st.replace(/_/g, " ")}</span></td>
-          <td className="border-t border-border px-3 py-2.5" onClick={(e) => e.stopPropagation()}><Button disabled={!canEdit} size="sm" variant="ghost" aria-label={`Edit ${a.asset_id}`} onClick={() => onEdit(a)}><Pencil /></Button></td>
         </tr>; })}
-        {rows.length === 0 && <tr><td colSpan={visible.length + 5} className="p-10 text-center text-sm text-muted-foreground">{result.isPending?<div className="h-8 animate-pulse rounded bg-muted/40"/>:"No assets match these filters."}</td></tr>}</tbody>
+        {rows.length === 0 && <tr><td colSpan={visible.length + 4} className="p-10 text-center text-sm text-muted-foreground">{result.isPending?<div className="h-8 animate-pulse rounded bg-muted/40"/>:"No assets match these filters."}</td></tr>}</tbody>
       </table>
     </div>
     <div className="flex items-center justify-between border-t border-border p-4 text-xs text-muted-foreground"><span>{result.data?.total?.toLocaleString("en-IN")??"—"} of {choices.data?.total.toLocaleString("en-IN")??"—"} assets · page {current + 1} of {pageCount}</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={current + 1 >= pageCount} onClick={() => setPage(current + 1)}>Next</Button></div></div>

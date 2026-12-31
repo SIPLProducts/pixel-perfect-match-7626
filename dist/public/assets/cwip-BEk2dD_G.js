@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DREnUpxT.js";import{t}from"./workspace-D0sYaYYZ.js";var n=e();function r(){return(0,n.jsx)(t,{initialScreen:`cwip`})}export{r as component};

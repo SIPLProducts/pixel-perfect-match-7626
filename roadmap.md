@@ -1,3 +1,8 @@
+# Chart labels and table Edit column
+- [x] Remove bottom year/count pills and retain accessible chart tooltips.
+- [x] Remove Asset master Edit column; retain detail editing and table alignment.
+- [x] Verify both overview/detail charts, four PDFs, keyboard tooltips, detail editing, selection, table export and empty alignment; 55 tests passed and complete dist prepared.
+
 # Screen-fit visibility update
 - [x] Group three CWIP charts in one laptop row and use distinct slim year/month bars.
 - [x] Tighten workspace typography and spacing without hiding data.

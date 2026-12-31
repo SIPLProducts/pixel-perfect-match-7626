@@ -19,17 +19,15 @@ function DecadeTip({ row, noun }: { row: DecadeAddition; noun: string }) {
 export function DecadeAdditionsChart({ years, noun = 'Assets' }: { years: readonly YearAddition[]; noun?: string }) {
   const gradientId = `decade-${useId().replace(/:/g, '')}`;
   const data = useMemo(() => decadeAdditions(years), [years]);
-  const [focused, setFocused] = useState<string | null>(null);
-  const focusedRow = data.find(row => row.name === focused);
+  const [showTooltip, setShowTooltip] = useState(true);
   if (!data.length) return <p className="py-10 text-center text-sm text-muted-foreground">No dated records in this selection.</p>;
-  return <div role="region" aria-label="Year-wise additions chart">
+  return <div role="region" aria-label="Year-wise additions chart" onFocus={() => setShowTooltip(true)} onBlur={() => setShowTooltip(false)} onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
     <div className="h-[180px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 24, left: 4, right: 12 }} accessibilityLayer>
       <defs>{spectrum.map(([light, middle, deep], i) => <linearGradient key={i} id={`${gradientId}-${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={light}/><stop offset="18%" stopColor={middle}/><stop offset="100%" stopColor={deep}/></linearGradient>)}</defs>
       <CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--foreground)' }}/><YAxis width={52} tickFormatter={shortInr} tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}/>
-      <Tooltip allowEscapeViewBox={{ x: true, y: true }} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} content={({ active, payload }) => active && payload?.[0]?.payload && !focusedRow ? <DecadeTip row={payload[0].payload as DecadeAddition} noun={noun}/> : null}/>
+      <Tooltip allowEscapeViewBox={{ x: true, y: true }} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} content={({ active, payload }) => showTooltip && active && payload?.[0]?.payload ? <DecadeTip row={payload[0].payload as DecadeAddition} noun={noun}/> : null}/>
       <Bar isAnimationActive={false} dataKey="value" radius={[4, 4, 1, 1]} maxBarSize={20}>{data.map((row, i) => <Cell key={row.name} fill={`url(#${gradientId}-${i % spectrum.length})`}/>) }<LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: 'var(--foreground)', fontWeight: 600 }}/></Bar>
     </BarChart></ResponsiveContainer></div>
-    <div className="mt-1 flex flex-wrap justify-center gap-1">{data.map((row, i) => <button type="button" key={row.name} aria-label={`${row.name} yearly breakdown`} className="rounded-lg border border-border bg-background/50 px-2 py-1 text-[10px] tabular-nums focus-visible:outline-2 focus-visible:outline-ring" onMouseEnter={() => setFocused(row.name)} onMouseLeave={() => setFocused(null)} onFocus={() => setFocused(row.name)} onBlur={() => setFocused(null)} onClick={() => setFocused(focused === row.name ? null : row.name)}><span className="mr-2 inline-block size-2 rounded-full" style={{ background: `linear-gradient(135deg, ${spectrum[i % spectrum.length]?.join(', ')})` }}/>{row.name} · {row.count.toLocaleString('en-IN')} {noun.toLowerCase()}</button>)}</div>
-    {focusedRow && <DecadeTip row={focusedRow} noun={noun}/>}
+
   </div>;
 }

@@ -43,7 +43,7 @@ import { a as Trigger$2, i as Root3, n as Portal$1, r as Provider, t as Content2
 import { i as Trigger$3, n as List, r as Root2$3, t as Content } from "../_libs/radix-ui__react-tabs.mjs";
 import { n as Root, t as Indicator } from "../_libs/radix-ui__react-progress.mjs";
 import { n as SwitchThumb, t as Switch$1 } from "../_libs/radix-ui__react-switch.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-DlOdNdQn.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/workspace-CAOrD18J.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom());
@@ -1068,137 +1068,110 @@ function DecadeTip({ row, noun }) {
 function DecadeAdditionsChart({ years, noun = "Assets" }) {
 	const gradientId = `decade-${(0, import_react.useId)().replace(/:/g, "")}`;
 	const data = (0, import_react.useMemo)(() => decadeAdditions(years), [years]);
-	const [focused, setFocused] = (0, import_react.useState)(null);
-	const focusedRow = data.find((row) => row.name === focused);
+	const [showTooltip, setShowTooltip] = (0, import_react.useState)(true);
 	if (!data.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 		className: "py-10 text-center text-sm text-muted-foreground",
 		children: "No dated records in this selection."
 	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		role: "region",
 		"aria-label": "Year-wise additions chart",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "h-[180px]",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
-					width: "100%",
-					height: "100%",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(BarChart, {
-						data,
-						margin: {
-							top: 24,
-							left: 4,
-							right: 12
-						},
-						accessibilityLayer: true,
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: additionGradients.map(([light, middle, deep], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
-								id: `${gradientId}-${i}`,
-								x1: "0",
-								y1: "0",
-								x2: "1",
-								y2: "1",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-										offset: "0%",
-										stopColor: light
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-										offset: "18%",
-										stopColor: middle
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-										offset: "100%",
-										stopColor: deep
-									})
-								]
-							}, i)) }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CartesianGrid, {
-								vertical: false,
-								stroke: "var(--border)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(XAxis, {
-								dataKey: "name",
-								tick: {
-									fontSize: 10,
-									fill: "var(--foreground)"
-								}
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(YAxis, {
-								width: 52,
-								tickFormatter: shortInr,
-								tick: {
-									fontSize: 10,
-									fill: "var(--muted-foreground)"
-								}
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tooltip, {
-								allowEscapeViewBox: {
-									x: true,
-									y: true
-								},
-								wrapperStyle: {
-									zIndex: 100,
-									pointerEvents: "none"
-								},
-								content: ({ active, payload }) => active && payload?.[0]?.payload && !focusedRow ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeTip, {
-									row: payload[0].payload,
-									noun
-								}) : null
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Bar, {
-								isAnimationActive: false,
-								dataKey: "value",
-								radius: [
-									4,
-									4,
-									1,
-									1
-								],
-								maxBarSize: 20,
-								children: [data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cell, { fill: `url(#${gradientId}-${i % additionGradients.length})` }, row.name)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelList, {
-									dataKey: "count",
-									position: "top",
-									style: {
-										fontSize: 10,
-										fill: "var(--foreground)",
-										fontWeight: 600
-									}
-								})]
-							})
-						]
-					})
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "mt-1 flex flex-wrap justify-center gap-1",
-				children: data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					"aria-label": `${row.name} yearly breakdown`,
-					className: "rounded-lg border border-border bg-background/50 px-2 py-1 text-[10px] tabular-nums focus-visible:outline-2 focus-visible:outline-ring",
-					onMouseEnter: () => setFocused(row.name),
-					onMouseLeave: () => setFocused(null),
-					onFocus: () => setFocused(row.name),
-					onBlur: () => setFocused(null),
-					onClick: () => setFocused(focused === row.name ? null : row.name),
+		onFocus: () => setShowTooltip(true),
+		onBlur: () => setShowTooltip(false),
+		onMouseEnter: () => setShowTooltip(true),
+		onMouseLeave: () => setShowTooltip(false),
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "h-[180px]",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ResponsiveContainer, {
+				width: "100%",
+				height: "100%",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(BarChart, {
+					data,
+					margin: {
+						top: 24,
+						left: 4,
+						right: 12
+					},
+					accessibilityLayer: true,
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "mr-2 inline-block size-2 rounded-full",
-							style: { background: `linear-gradient(135deg, ${additionGradients[i % additionGradients.length]?.join(", ")})` }
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: additionGradients.map(([light, middle, deep], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+							id: `${gradientId}-${i}`,
+							x1: "0",
+							y1: "0",
+							x2: "1",
+							y2: "1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+									offset: "0%",
+									stopColor: light
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+									offset: "18%",
+									stopColor: middle
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+									offset: "100%",
+									stopColor: deep
+								})
+							]
+						}, i)) }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CartesianGrid, {
+							vertical: false,
+							stroke: "var(--border)"
 						}),
-						row.name,
-						" · ",
-						row.count.toLocaleString("en-IN"),
-						" ",
-						noun.toLowerCase()
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(XAxis, {
+							dataKey: "name",
+							tick: {
+								fontSize: 10,
+								fill: "var(--foreground)"
+							}
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(YAxis, {
+							width: 52,
+							tickFormatter: shortInr,
+							tick: {
+								fontSize: 10,
+								fill: "var(--muted-foreground)"
+							}
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tooltip, {
+							allowEscapeViewBox: {
+								x: true,
+								y: true
+							},
+							wrapperStyle: {
+								zIndex: 100,
+								pointerEvents: "none"
+							},
+							content: ({ active, payload }) => showTooltip && active && payload?.[0]?.payload ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeTip, {
+								row: payload[0].payload,
+								noun
+							}) : null
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Bar, {
+							isAnimationActive: false,
+							dataKey: "value",
+							radius: [
+								4,
+								4,
+								1,
+								1
+							],
+							maxBarSize: 20,
+							children: [data.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cell, { fill: `url(#${gradientId}-${i % additionGradients.length})` }, row.name)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelList, {
+								dataKey: "count",
+								position: "top",
+								style: {
+									fontSize: 10,
+									fill: "var(--foreground)",
+									fontWeight: 600
+								}
+							})]
+						})
 					]
-				}, row.name))
-			}),
-			focusedRow && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DecadeTip, {
-				row: focusedRow,
-				noun
+				})
 			})
-		]
+		})
 	});
 }
 /** All Asset QR Report API response keys with readable labels, in the API document's order. Values live in assets.sap_fields. */
@@ -2606,8 +2579,7 @@ var PRIMARY = [
 	"Asset Class",
 	"Location"
 ];
-function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onEdit, onLabels, workspace, loading = false }) {
-	const canEdit = useScreenAccess("assets").edit;
+function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenChange, selected, setSelected, onAsset, onLabels, workspace, loading = false }) {
 	const canLabel = useScreenAccess("qr").edit;
 	const canExport = useScreenAccess("excel").view;
 	const [filters, setFilters] = (0, import_react.useState)({});
@@ -2847,8 +2819,7 @@ function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenC
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 									className: "px-3 py-3 font-semibold",
 									children: "Status"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { className: "px-3 py-3" })
+								})
 							] })
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", { children: [rows.map((a, i) => {
 							const st = assetSapStatus(a);
@@ -2893,23 +2864,11 @@ function AssetRegister({ assets, allAssets, search, setSearch, hidden, onHiddenC
 											className: `inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${st === "active" ? "bg-success/15 text-success" : st === "inactive" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`,
 											children: st.replace(/_/g, " ")
 										})
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border-t border-border px-3 py-2.5",
-										onClick: (e) => e.stopPropagation(),
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-											disabled: !canEdit,
-											size: "sm",
-											variant: "ghost",
-											"aria-label": `Edit ${a.asset_id}`,
-											onClick: () => onEdit(a),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, {})
-										})
 									})
 								]
 							}, a.id);
 						}), rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-							colSpan: visible.length + 5,
+							colSpan: visible.length + 4,
 							className: "p-10 text-center text-sm text-muted-foreground",
 							children: result.isPending ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-8 animate-pulse rounded bg-muted/40" }) : "No assets match these filters."
 						}) })] })]
@@ -11450,8 +11409,7 @@ function Workspace({ carPage = false, initialScreen = "dashboard" }) {
 										assets: filtered,
 										search,
 										setSearch,
-										onAsset: setSelectedAsset,
-										onEdit: (asset) => setEditingAsset(asset)
+										onAsset: setSelectedAsset
 									}) : current === "cwip-dashboard" || current === "cwip" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CwipScreen, {
 										dashboard: current === "cwip-dashboard",
 										workspace: data.organization?.name ?? "HBL Asset360"
@@ -11799,7 +11757,7 @@ function Topbar({ data, assets, syncStatus, onMenu, onSelectAsset }) {
 		]
 	});
 }
-function Assets({ loading, data, assets, search, setSearch, onAsset, onEdit }) {
+function Assets({ loading, data, assets, search, setSearch, onAsset }) {
 	const [selected, setSelected] = (0, import_react.useState)([]);
 	const [labelsOpen, setLabelsOpen] = (0, import_react.useState)(false);
 	const [labelAssets, setLabelAssets] = (0, import_react.useState)([]);
@@ -11837,7 +11795,6 @@ function Assets({ loading, data, assets, search, setSearch, onAsset, onEdit }) {
 		selected,
 		setSelected,
 		onAsset,
-		onEdit,
 		onLabels: (rows) => {
 			setLabelAssets(rows);
 			setLabelsOpen(true);
