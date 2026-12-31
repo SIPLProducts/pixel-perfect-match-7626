@@ -1,3 +1,8 @@
+# HBL sidebar and four-screen minimum value
+- [x] Reuse HBL wordmark and Asset Portal label in shared sidebar.
+- [x] Verified HBL sidebar expanded/collapsed, dark and mobile; 28 cutoff regressions passed including 0.02, and complete dist prepared.
+- [ ] Verify Quality active read functions and apply existing cutoff migration if missing — waits on owner’s Quality SQL output/access.
+
 # Fixed CWIP selection columns
 - [x] Keep checkbox and Asset ID fixed side by side in the shared CWIP table.
 - [x] Verified register and dashboard detail horizontal scrolling, no overlap, individual selection and Select all at 1280×1800, 949×495 and 390×844, plus dark mode; 10 CWIP regressions passed and complete dist prepared.

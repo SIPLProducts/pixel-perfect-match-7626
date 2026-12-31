@@ -21,3 +21,16 @@ SELECT
 ```
 
 Both should return true. Check all four screens as an affected user: exactly 1.00 and larger decimal values must appear, while 0.99 and smaller values must not. Also check counts and Excel downloads. Private Quality and Production servers cannot be verified from this workspace.
+
+## Quality screenshot showing 0.02
+The screenshot from port 8085 shows saved SAP values below 1.00. Lovable Cloud’s current CWIP read function has the correct cutoff and its QR-count table wrapper delegates to that function. This does not verify Quality’s separate database or deployed code.
+
+Run the verification query above in **Quality**, then also inspect the table wrapper:
+
+```sql
+SELECT pg_get_functiondef('public.cwip_qr_page_data(jsonb,integer,integer)'::regprocedure);
+```
+
+It must call `public.cwip_read_data` for page data. If a cutoff flag is false, apply 0060 as the authorized function owner (0059 first if required). Preserve the 0061 monthly summary. If both flags are true but low values remain after refresh, capture the CWIP table request and the deployed server read path before changing SQL. Do not merely filter the rendered table: summaries, pagination and exports must use the same rule.
+
+The shared sidebar now uses the existing HBL wordmark and **Asset Portal**. Deploy the complete new `dist/public` and `dist/server` together for this presentation change, using a dated backup of the old dist and restarting the matching Quality/Production PM2 process. This sidebar change itself needs no SQL.

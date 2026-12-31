@@ -26,8 +26,8 @@ test('CWIP summary, filter and paged table use all matching rows',async()=>{awai
 test('CWIP sidebar counts all accessible statuses while reading only one row',async()=>{const request=cwipSidebarRequest();const result=await read(request.filters,request.mode,request.offset,request.limit);assert.equal(result.total,3);assert.equal(result.rows.length,1);assert.equal((await read({status:['active']})).total,2);});
 test('CWIP code groups do not split when SAP names vary and unchanged sync refreshes its timestamp',async()=>{await sync([{...row,ANLN1:'95000010',WERKS:'1400',ASSTYP_DESC:'CWIP alternate spelling',BTR17:300}]);const s=await read({status:['active']});assert.equal(s.groups.filter((g:any)=>g.kind==='classes').length,1);await db.exec(`RESET ROLE;UPDATE cwip_assets SET synced_at='2000-01-01' WHERE organization_id='${org}';SET ROLE authenticated;`);assert.equal((await sync([{...row,BTR17:200}])).skipped,1);assert.ok((await read()).lastSyncedAt>'2000-01-01');});
 test('CWIP Dashboard and CWIP show End book val 1.00 and above while sync retains hidden rows and QR tokens',async()=>{
- const numbers=['VALUE-ZERO','VALUE-NEGATIVE','VALUE-FRACTION','VALUE-EXACT-ONE','VALUE-DECIMAL'];
- await sync(numbers.map((ANLN1,i)=>({...row,ANLN1,BTR17:[0,-10,0.99,1,1.01][i],WERKS:'VALUE-PLANT'})));
+ const numbers=['VALUE-ZERO','VALUE-NEGATIVE','VALUE-FRACTION','VALUE-EXACT-ONE','VALUE-DECIMAL','VALUE-SCREENSHOT'];
+ await sync(numbers.map((ANLN1,i)=>({...row,ANLN1,BTR17:[0,-10,0.99,1,1.01,0.02][i],WERKS:'VALUE-PLANT'})));
  try {
   const summary=await read({plants:['VALUE-PLANT']});assert.equal(summary.total,2);assert.equal(summary.value,2.01);
   assert.equal(summary.groups.find((g:any)=>g.kind==='ageing').count,2);
@@ -40,7 +40,7 @@ test('CWIP Dashboard and CWIP show End book val 1.00 and above while sync retain
   assert.equal((await read({plants:['VALUE-PLANT']},'options')).groups.find((g:any)=>g.kind==='plants').count,2);
   const nav=cwipSidebarRequest();assert.equal((await read(nav.filters,nav.mode,nav.offset,nav.limit)).total,5);
   await db.exec('RESET ROLE');const saved=await db.query<{end_book_value:number;qr_token:string}>('SELECT end_book_value,qr_token FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);
-  assert.equal(saved.rows.length,5);assert.ok(saved.rows.every(r=>r.qr_token));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===-10));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0.99));
+  assert.equal(saved.rows.length,6);assert.ok(saved.rows.every(r=>r.qr_token));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===-10));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0.99));assert.ok(saved.rows.some(r=>Number(r.end_book_value)===0.02));
  } finally {await db.exec('RESET ROLE');await db.query('DELETE FROM cwip_assets WHERE asset_number=ANY($1)',[numbers]);await db.exec('SET ROLE authenticated');}
 });
 test('CWIP never accepts non-IN95 records or writes another workspace',async()=>{await assert.rejects(sync([{...row,ANLKL:'IN2000'}]),/Invalid IN95/);await assert.rejects(sync([row],other),/CWIP edit access required/);});
