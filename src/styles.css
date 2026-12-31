@@ -210,3 +210,60 @@
 @utility bg-brand-gradient {
   background-image: var(--gradient-brand);
 }
+
+/* Login appearance is isolated from workspace screens. */
+.hbl-login {
+  --auth-surface: oklch(0.935 0.004 85);
+  --auth-border: oklch(0.86 0.005 85);
+  --foreground: oklch(0.26 0.012 260);
+  --muted-foreground: oklch(0.48 0.012 260);
+  --primary: oklch(0.546 0.245 262.9);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.91 0.015 260);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+  --hbl-highlight: oklch(1 0 0 / 85%);
+  --hbl-shadow: oklch(0.63 0.01 85 / 40%);
+  --hbl-brochure-surface: oklch(0.96 0.006 260);
+  --hbl-google-background: oklch(1 0 0);
+  --hbl-google-text: oklch(0.239 0 0);
+  --hbl-google-border: oklch(0.564 0.005 150);
+  background: var(--auth-surface);
+}
+.hbl-login[data-appearance="dark"] {
+  --auth-surface: oklch(0.225 0.006 260);
+  --auth-border: oklch(0.33 0.008 260);
+  --foreground: oklch(0.94 0.004 260);
+  --muted-foreground: oklch(0.73 0.01 260);
+  --primary: oklch(0.72 0.17 265);
+  --accent: oklch(0.28 0.01 260);
+  --hbl-highlight: oklch(0.33 0.007 260 / 55%);
+  --hbl-shadow: oklch(0.12 0.008 260 / 70%);
+  --hbl-brochure-surface: oklch(0.245 0.007 260);
+  --hbl-google-background: oklch(0.188 0.003 285);
+  --hbl-google-text: oklch(0.913 0.005 85);
+  --hbl-google-border: oklch(0.653 0.005 150);
+}
+.hbl-auth-card, .hbl-theme, .hbl-security, .hbl-brochure-frame {
+  background: var(--auth-surface);
+  box-shadow: 12px 12px 28px var(--hbl-shadow), -10px -10px 26px var(--hbl-highlight);
+}
+.hbl-recessed, .hbl-segment {
+  border-color: transparent;
+  box-shadow: inset 4px 4px 8px var(--hbl-shadow), inset -4px -4px 8px var(--hbl-highlight);
+}
+.hbl-segment-button[aria-pressed="true"] {
+  background: var(--auth-surface);
+  box-shadow: 3px 3px 7px var(--hbl-shadow), -3px -3px 7px var(--hbl-highlight);
+  color: var(--foreground);
+}
+.hbl-segment-button[aria-pressed="false"] { color: var(--muted-foreground); }
+.hbl-brochure { background: var(--hbl-brochure-surface); }
+.hbl-google { background: var(--hbl-google-background); color: var(--hbl-google-text); border: 1px solid var(--hbl-google-border); }
+.hbl-google:hover { background: var(--hbl-google-background); filter: brightness(0.96); }
+@media (prefers-reduced-motion: no-preference) {
+  .hbl-login, .hbl-login .hbl-auth-card, .hbl-login .hbl-brochure, .hbl-login button { transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbl-login *, .hbl-login { transition: none !important; animation: none !important; }
+}

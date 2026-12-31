@@ -1,7 +1,7 @@
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { P as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
 import { t as Button } from "./button-hDCtgy_2.mjs";
-import { u as ShieldCheck } from "../_libs/lucide-react.mjs";
+import { d as ShieldCheck } from "../_libs/lucide-react.mjs";
 //#region ../persist/node_modules/.nitro/vite/services/ssr/assets/a._token-mLw_w7Jq.js
 var import_jsx_runtime = require_jsx_runtime();
 function PublicAssetError() {

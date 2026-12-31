@@ -1,4 +1,4 @@
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-gViiTxI-.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-FWphFYoW.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/dev-server/src/routes/__root.tsx",
@@ -11,7 +11,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/public/jobs/sap-sync"
 		],
 		preloads: [
-			"/assets/index-6EF7c5ZW.js",
+			"/assets/index-CEh45Ifz.js",
 			"/assets/rolldown-runtime-Dd_uD5pT.js",
 			"/assets/useRouter-o6A_Ns9P.js",
 			"/assets/tslib.es6-BbejuPAg.js",
@@ -32,7 +32,7 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-6EF7c5ZW.js"
+			src: "/assets/index-CEh45Ifz.js"
 		} }]
 	},
 	"/": {
@@ -48,14 +48,14 @@ var tsrStartManifest = () => ({ routes: {
 			"/_authenticated/dashboard",
 			"/_authenticated/cwip-qr/$token"
 		],
-		preloads: ["/assets/route-DEQHn2mI.js"]
+		preloads: ["/assets/route-Dp7daSSW.js"]
 	},
 	"/auth": {
 		filePath: "/dev-server/src/routes/auth.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/auth-CvyCvw_0.js",
-			"/assets/label-C4vTafg6.js",
+			"/assets/auth-boHpjb_y.js",
+			"/assets/label-BLrJ-PP-.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/circle-check-DJtFCJcD.js",
 			"/assets/eye-INF6WFIH.js",
@@ -67,53 +67,53 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/dev-server/src/routes/reset-password.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/reset-password-DI85Vn1s.js",
-			"/assets/label-C4vTafg6.js",
+			"/assets/reset-password-xodzOjSN.js",
+			"/assets/label-BLrJ-PP-.js",
 			"/assets/eye-INF6WFIH.js",
-			"/assets/user-management.functions-CyPvzfu3.js"
+			"/assets/user-management.functions-D4jlLo0k.js"
 		]
 	},
 	"/_authenticated/cwip": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-CzXKMC-A.js",
-			"/assets/cwip-DR0DrM7c.js",
-			"/assets/workspace-CzKLGRIC.js",
-			"/assets/cwip-Dh1MWAnr.js"
+			"/assets/cwip-DdbgFCpT.js",
+			"/assets/cwip-Dh1MWAnr.js",
+			"/assets/cwip-EQKqa3Nu.js",
+			"/assets/workspace-DNt0_OpP.js"
 		]
 	},
 	"/_authenticated/cwip-dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/cwip-dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/cwip-dashboard-CzXKMC-A.js",
-			"/assets/cwip-dashboard-DGvzNrfr.js",
-			"/assets/workspace-CzKLGRIC.js",
-			"/assets/cwip-dashboard-Dh1MWAnr.js"
+			"/assets/cwip-dashboard-DdbgFCpT.js",
+			"/assets/cwip-dashboard-Dh1MWAnr.js",
+			"/assets/cwip-dashboard-Y0oTTwkl.js",
+			"/assets/workspace-DNt0_OpP.js"
 		]
 	},
 	"/_authenticated/dashboard": {
 		filePath: "/dev-server/src/routes/_authenticated/dashboard.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/dashboard-B-6BcA4b.js",
-			"/assets/workspace-CzKLGRIC.js",
 			"/assets/dashboard-B1BApcOx.js",
-			"/assets/dashboard-Dcr-DsGZ.js"
+			"/assets/dashboard-DS_sZSni.js",
+			"/assets/workspace-DNt0_OpP.js",
+			"/assets/dashboard-uCmeHCmO.js"
 		]
 	},
 	"/a/$token": {
 		filePath: "/dev-server/src/routes/a.$token.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/a._token-B-m0rVx8.js",
-			"/assets/a._token-CeTlKmP-.js",
-			"/assets/a._token-CUw_T9bp.js",
-			"/assets/label-C4vTafg6.js",
+			"/assets/a._token-BGEkl-V2.js",
+			"/assets/a._token-BivGFvJP.js",
+			"/assets/a._token-D72cNAmr.js",
+			"/assets/label-BLrJ-PP-.js",
 			"/assets/createLucideIcon-BeMli1Z4.js",
 			"/assets/circle-check-DJtFCJcD.js",
-			"/assets/textarea-CyOzZ34y.js"
+			"/assets/textarea-nQExdIkr.js"
 		]
 	},
 	"/_authenticated/cwip-qr/$token": {
@@ -121,9 +121,9 @@ var tsrStartManifest = () => ({ routes: {
 		children: void 0,
 		preloads: [
 			"/assets/cwip-qr._token-B7L6ZfT7.js",
-			"/assets/cwip-qr._token-Ddiu95UR.js",
+			"/assets/cwip-qr._token-DbKKlRuC.js",
 			"/assets/asset-register-columns-kT6LxuAf.js",
-			"/assets/cwip-qr._token-DvK_UTrM.js"
+			"/assets/cwip-qr._token-i_p_m0mS.js"
 		]
 	}
 } });

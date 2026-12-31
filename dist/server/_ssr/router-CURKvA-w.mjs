@@ -11,7 +11,7 @@ import { o as QueryClientProvider } from "../_libs/tanstack__react-query.mjs";
 import { b as workspaceQueryOptions, n as assetOptionsQuery, o as assetSummaryQuery, v as validateDashboardSearch } from "./asset-read-query-BL_ch3Jr.mjs";
 import { t as Toaster } from "../_libs/sonner.mjs";
 import { t as Route$10 } from "./cwip-qr._token--4OYVFdi.mjs";
-//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/router-DIhflaVk.js
+//#region ../persist/node_modules/.nitro/vite/services/ssr/assets/router-CURKvA-w.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var Toaster$1 = ({ ...props }) => {
@@ -48,7 +48,7 @@ async function registerAsset360ServiceWorker() {
 		onOfflineReady: () => window.dispatchEvent(new CustomEvent("asset360-offline-ready"))
 	});
 }
-var styles_default = "/assets/styles-6XjzPoub.css";
+var styles_default = "/assets/styles-3ouTaM-q.css";
 function reportLovableError(error, context = {}) {
 	if (typeof window === "undefined") return;
 	window.__lovableEvents?.captureException?.(error, {
@@ -271,17 +271,17 @@ var Route$6 = createFileRoute("/_authenticated")({
 	},
 	component: lazyRouteComponent($$splitComponentImporter$5, "component")
 });
-var $$splitComponentImporter$4 = () => import("./auth-7577eFSq.mjs");
+var $$splitComponentImporter$4 = () => import("./auth-4Q3XQYXQ.mjs");
 var Route$5 = createFileRoute("/auth")({
 	head: () => ({ meta: [
-		{ title: "Sign in | HBL Asset360" },
+		{ title: "Sign in | HBL" },
 		{
 			name: "description",
-			content: "Secure access to HBL Asset360 enterprise asset management."
+			content: "Workspace access to Assets web portal management."
 		},
 		{
 			property: "og:title",
-			content: "Sign in to HBL Asset360"
+			content: "Sign in to HBL"
 		},
 		{
 			property: "og:description",

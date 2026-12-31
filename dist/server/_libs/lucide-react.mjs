@@ -1243,6 +1243,16 @@ var Minus = createLucideIcon("minus", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Moon = createLucideIcon("moon", [["path", {
+	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+	key: "kfwtm"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Paperclip = createLucideIcon("paperclip", [["path", {
 	d: "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551",
 	key: "1miecu"
@@ -1628,6 +1638,52 @@ var Sofa = createLucideIcon("sofa", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Sun = createLucideIcon("sun", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "4",
+		key: "4exip2"
+	}],
+	["path", {
+		d: "M12 2v2",
+		key: "tus03m"
+	}],
+	["path", {
+		d: "M12 20v2",
+		key: "1lh1kg"
+	}],
+	["path", {
+		d: "m4.93 4.93 1.41 1.41",
+		key: "149t6j"
+	}],
+	["path", {
+		d: "m17.66 17.66 1.41 1.41",
+		key: "ptbguv"
+	}],
+	["path", {
+		d: "M2 12h2",
+		key: "1t8f8n"
+	}],
+	["path", {
+		d: "M20 12h2",
+		key: "1q8mjw"
+	}],
+	["path", {
+		d: "m6.34 17.66-1.41 1.41",
+		key: "1m8zz5"
+	}],
+	["path", {
+		d: "m19.07 4.93-1.41 1.41",
+		key: "1shlcs"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Trash2 = createLucideIcon("trash-2", [
 	["path", {
 		d: "M10 11v6",
@@ -1823,4 +1879,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { ClipboardList as $, LogOut as A, Funnel as B, Plug as C, Archive as Ct, Minus as D, Paperclip as E, Layers as F, Factory as G, FileText as H, Laptop as I, Download as J, Eye as K, IndianRupee as L, LockKeyhole as M, LoaderCircle as N, Menu as O, LayoutDashboard as P, Clock3 as Q, History as R, Plus as S, ArrowDown as St, Pencil as T, FileSpreadsheet as U, Fuel as V, FileBraces as W, Cog as X, Columns3 as Y, CodeXml as Z, RotateCcw as _, ArrowUp as _t, UserPlus as a, ChevronUp as at, Printer as b, ArrowRightLeft as bt, Trash2 as c, ChevronDown as ct, Shapes as d, Camera as dt, ClipboardCheck as et, Settings as f, CalendarDays as ft, Save as g, Bell as gt, Scale as h, Boxes as ht, UserRound as i, CircleAlert as it, Lock as j, Mail as k, Sofa as l, Check as lt, Search as m, Building2 as mt, Wrench as n, CircleDollarSign as nt, UserCog as o, ChevronRight as ot, Settings2 as p, CalendarClock as pt, EyeOff as q, Users as r, CircleCheck as rt, Upload as s, ChevronLeft as st, X as t, Circle as tt, ShieldCheck as u, Car as ut, RefreshCw as v, ArrowUpRight as vt, Play as w, Activity as wt, Power as x, ArrowLeft as xt, QrCode as y, ArrowRight as yt, Hammer as z };
+export { CodeXml as $, Menu as A, History as B, Plus as C, ArrowLeft as Ct, Paperclip as D, Pencil as E, Activity as Et, LoaderCircle as F, FileSpreadsheet as G, Funnel as H, LayoutDashboard as I, Eye as J, FileBraces as K, Layers as L, LogOut as M, Lock as N, Moon as O, LockKeyhole as P, Cog as Q, Laptop as R, Power as S, ArrowRightLeft as St, Play as T, Archive as Tt, Fuel as U, Hammer as V, FileText as W, Download as X, EyeOff as Y, Columns3 as Z, Save as _, Boxes as _t, UserPlus as a, CircleCheck as at, QrCode as b, ArrowUpRight as bt, Trash2 as c, ChevronRight as ct, ShieldCheck as d, Check as dt, Clock3 as et, Shapes as f, Car as ft, Scale as g, Building2 as gt, Search as h, CalendarClock as ht, UserRound as i, CircleDollarSign as it, Mail as j, Minus as k, Sun as l, ChevronLeft as lt, Settings2 as m, CalendarDays as mt, Wrench as n, ClipboardCheck as nt, UserCog as o, CircleAlert as ot, Settings as p, Camera as pt, Factory as q, Users as r, Circle as rt, Upload as s, ChevronUp as st, X as t, ClipboardList as tt, Sofa as u, ChevronDown as ut, RotateCcw as v, Bell as vt, Plug as w, ArrowDown as wt, Printer as x, ArrowRight as xt, RefreshCw as y, ArrowUp as yt, IndianRupee as z };

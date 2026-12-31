@@ -1,3 +1,7 @@
+# HBL login presentation
+- [x] Apply HBL wording, unchanged field labels, light/dark soft-shadow form and corporate brochure.
+- [x] Verify desktop/mobile light and dark login, brochure loading, password visibility and recovery; 33 regression tests passed and complete dist prepared.
+
 # QR sticker consistency, password guidance and account recovery
 - [x] Use one bold font size for every Asset/CWIP sticker block while preserving 2px gaps and all outputs.
 - [x] Add Create/Edit user password guidance and SAP-code-or-email recovery through secure email links.

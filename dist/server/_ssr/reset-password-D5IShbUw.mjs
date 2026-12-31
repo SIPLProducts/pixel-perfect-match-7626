@@ -5,7 +5,7 @@ import { P as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+
 import { t as Button } from "./button-hDCtgy_2.mjs";
 import { n as Label, r as useServerFn, t as Input } from "./label-qnXlIeKW.mjs";
 import { x as firstLoginPasswordSchema } from "./app-auth-_TJFnUwS.mjs";
-import { K as Eye, N as LoaderCircle, q as EyeOff } from "../_libs/lucide-react.mjs";
+import { F as LoaderCircle, J as Eye, Y as EyeOff } from "../_libs/lucide-react.mjs";
 import { t as supabase } from "./client-D5MKdwts.mjs";
 import { a as passwordChangeStatus, t as completeFirstLoginPassword } from "./user-management.functions-CdOidQaA.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
